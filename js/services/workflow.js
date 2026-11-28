@@ -4,7 +4,7 @@ import { PIPELINE, statusIndex, defaultBrandConfig, LEGACY_STATUS } from '../cor
 import { ensureBrandDocs, baseDocId, templateFor } from './branddocs.js';
 import { nowISO, todayISO, clone, similarity, daysBetween } from '../core/utils.js';
 import { normalizeScript, emptyScript, scriptFromStructure } from './scriptkit.js';
-import { STRUCTURES, byId, PUBLISH_FILTER } from './methodology.js';
+import { STRUCTURES, byId, structureById, PUBLISH_FILTER } from './methodology.js';
 
 export function brandConfig(brandId) {
   let cfg = store.find('brandConfigs', (c) => c.brandId === brandId);
@@ -100,7 +100,7 @@ export async function addVersion(idea, data, { origin = 'manual', label = '' } =
 }
 
 export async function newBlankVersion(idea, structureId = '') {
-  const st = byId(STRUCTURES, structureId);
+  const st = structureById(structureId);
   const data = st ? scriptFromStructure(idea, st.id) : emptyScript(idea);
   return addVersion(idea, data, { origin: 'manual', label: st ? `Estructura: ${st.name}` : 'En blanco' });
 }
@@ -216,4 +216,4 @@ export function contentBundle(ideaId) {
   };
 }
 
-export function structureName(id) { return byId(STRUCTURES, id)?.name || id || '—'; }
+export function structureName(id) { return structureById(id)?.name || id || '—'; }

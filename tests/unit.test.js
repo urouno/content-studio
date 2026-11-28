@@ -471,3 +471,85 @@ test('scriptFromStructure: genera bloques guiados desde una estructura base y so
   assert.ok(fallback.sections.length >= 1);
 });
 
+test('manual: contexto selectivo por tarea (ideas vs guion, corto vs largo, estructura única)', async () => {
+  const { structuresFor, structureById } = await import('../js/services/methodology.js');
+  assert.equal(structuresFor('corto').length, 15);
+  assert.equal(structuresFor('largo').length, 5);
+  assert.equal(structureById('paso-a-paso')?.id, 'proceso');
+
+  const ctx = { brand: { name: 'Marca Test' }, config: { voice: {}, visual: {} } };
+  // Ideas en corto: incluye E1–E15 y mezcla 80/20, pero NO técnicas T1–T7 ni estructuras largas.
+  const sysIdeas = systemPrompt(ctx, 'estratega', { task: 'ideas', lengthMode: 'corto' });
+  assert.ok(sysIdeas.includes('MEZCLA 80/20'));
+  assert.ok(sysIdeas.includes('E1:'));
+  assert.ok(!sysIdeas.includes('L1:'));
+  assert.ok(!sysIdeas.includes('TÉCNICAS DE ESCRITURA'));
+
+  // Guion en largo con estructura elegida (L2): inyecta SOLO L2, reglas de largo, y NO las demás estructuras ni E1–E15.
+  const sysLong = systemPrompt(ctx, 'guionista', { task: 'guion', lengthMode: 'largo', structureId: 'largo-tutorial', patternId: 'lista' });
+  assert.ok(sysLong.includes('REGLAS DE VIDEO LARGO'));
+  assert.ok(sysLong.includes('ESTRUCTURA ELEGIDA (largo-tutorial'));
+  assert.ok(!sysLong.includes('largo-caso'));
+  assert.ok(!sysLong.includes('tres-actos'));
+  assert.ok(sysLong.includes('PATRÓN DE HOOK ELEGIDO (lista)'));
+});
+
+test('manual: scriptPrompt soporta corto/largo, lente propia (T7) y final primero (T6)', () => {
+  const longP = scriptPrompt({
+    idea: { title: 'Guía de café', objective: 'confianza', pitch: { lengthMode: 'largo', lens: 'Nadie habla del agua', finalLine: 'El agua hace el café.' } },
+    platform: 'youtube_long', durationSec: 600, structureId: 'largo-tutorial', knowledgeLevel: 1,
+  });
+  assert.ok(longP.includes('Video LARGO'));
+  assert.ok(longP.includes('Nadie habla del agua'));
+  assert.ok(longP.includes('El agua hace el café.'));
+  assert.ok(!longP.includes('RECURSOS VISUALES'));
+
+  const shortP = scriptPrompt({
+    idea: { title: 'Café quemado', objective: 'alcance' },
+    platform: 'tiktok', durationSec: 40, structureId: 'problema-solucion', patternId: 'si-dolor', knowledgeLevel: 1,
+  });
+  assert.ok(shortP.includes('Video CORTO'));
+  assert.ok(shortP.includes('Patrón de hook elegido: si-dolor'));
+  assert.ok(shortP.includes('RECURSOS VISUALES'));
+});
+
+test('manual: evaluador local detecta ganchos vacíos, falta de PERO/POR LO TANTO y respeta formato largo', async () => {
+  const { scriptFromStructure } = await import('../js/services/scriptkit.js');
+  const bad = normalizeScript({
+    lengthMode: 'corto', promise: 'Aprenderás a moler',
+    hook: { narrado: 'No vas a creer lo que pasa con tu café', visual: 'taza', textual: 'Café' },
+    sections: [
+      { act: 'inicio', voice: 'Primero compra grano fresco en tu tienda local favorita.', peak: 1 },
+      { act: 'nudo', voice: 'Luego muele los granos finos con un molino manual.', peak: 2 },
+      { act: 'desenlace', voice: 'Sirve el café caliente y disfruta el sabor diario.', peak: 3 },
+    ],
+    cta: { type: 'guardados', text: 'Guárdalo.' },
+  });
+  const findings = localEvaluate(bad, { durationTarget: 25 });
+  assert.ok(findings.some((x) => x.criterion === 'hook' && /Gancho vacío/.test(x.text)));
+  assert.ok(findings.some((x) => x.criterion === 'ritmo' && /PERO \/ POR LO TANTO/.test(x.text)));
+
+  // En formato largo: hook de ~25 palabras es válido y no exige recursos visuales de Reels ni bucle corto.
+  const longBase = scriptFromStructure({ title: 'Guía larga' }, 'largo-esqueleto');
+  assert.equal(longBase.lengthMode, 'largo');
+  longBase.promise = 'Dominarás el método completo';
+  longBase.hook.narrado = 'Si quieres multiplicar tus ventas orgánicas sin depender de anuncios pagados, en los próximos diez minutos te enseño el sistema completo que usamos cada semana.';
+  longBase.hook.visual = 'Gráfica real de crecimiento';
+  longBase.hook.textual = 'Sistema orgánico';
+  longBase.sections[0].voice = 'Muchos creen que subir más videos resuelve el problema, pero sin retención nadie llega al final.';
+  longBase.cta.text = 'Comenta GUÍA y te mando el enlace.';
+  const longF = localEvaluate(longBase, { durationTarget: 480 });
+  assert.ok(!longF.some((x) => x.criterion === 'hook' && x.severity === 'problema'));
+  assert.ok(!longF.some((x) => x.criterion === 'recursos'));
+  assert.ok(!longF.some((x) => x.criterion === 'bucle'));
+});
+
+test('manual: ideaPitch conserva lengthMode, lens y finalLine', async () => {
+  const { ideaPitch } = await import('../js/services/assistant.js');
+  const p = ideaPitch({ lengthMode: 'largo', lens: 'Postura propia', finalLine: 'Frase final memorable', firstFrameText: 'Miniatura' });
+  assert.equal(p.lengthMode, 'largo');
+  assert.equal(p.lens, 'Postura propia');
+  assert.equal(p.finalLine, 'Frase final memorable');
+});
+
+

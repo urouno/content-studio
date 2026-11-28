@@ -2,7 +2,7 @@
 import { store } from '../core/store.js';
 import { app, go } from '../core/app.js';
 import { PIPELINE, ALL_STATUSES, statusInfo, PRIORITIES } from '../core/schema.js';
-import { OBJECTIVES, FUNNEL, CONTENT_TYPES, STRUCTURES, PLATFORMS, KNOWLEDGE_LEVELS, byId, PRODUCTION_TYPES, HOOK_4P } from '../services/methodology.js';
+import { OBJECTIVES, FUNNEL, CONTENT_TYPES, STRUCTURES, PLATFORMS, KNOWLEDGE_LEVELS, LENGTH_MODES, byId, PRODUCTION_TYPES, HOOK_4P } from '../services/methodology.js';
 import { icon, modal, renderFields, readFields, validateFields, toast, badge, withBusy } from '../core/ui.js';
 import { esc, fmtDate, todayISO, deepGet } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
@@ -25,7 +25,7 @@ export function brandTag(brandId) {
   return b ? `<span class="btag"><span class="brand-dot" style="background:${esc(b.color)}"></span><span class="small">${esc(b.name)}</span></span>` : '';
 }
 export const platformLabel = (id) => byId(PLATFORMS, id)?.name || id || '—';
-export const platformShort = (id) => ({ tiktok: 'TT', instagram: 'IG', facebook: 'FB', youtube: 'YT', linkedin: 'IN' }[id] || id);
+export const platformShort = (id) => ({ tiktok: 'TT', instagram: 'IG', facebook: 'FB', youtube: 'YT', youtube_long: 'YT Largo', linkedin: 'IN' }[id] || id);
 export const priorityLabel = (p) => PRIORITIES.find((x) => String(x.id) === String(p))?.name || '—';
 
 export function pageHeader({ title, sub = '', actions = '', crumbs = '' }) {
@@ -59,7 +59,10 @@ export function ideaFields(brandId) {
     { name: 'experimental', label: 'Contenido experimental (20 %)', type: 'checkbox', advanced: true },
     { name: 'references', label: 'Referencias y datos verificados', type: 'textarea', rows: 3, span: 3, hint: 'Enlaces, datos comprobados, fichas técnicas. La IA solo usará esto como fuente.', advanced: true },
     { name: 'notes', label: 'Notas', type: 'textarea', rows: 2, span: 3, advanced: true },
-    // Empaque (método de Sloth): en el feed no hay título; lo que cuenta es el primer cuadro y su texto.
+    // Empaque y dirección del manual (formato, lente propia T7, final primero T6, primer cuadro y 4 P).
+    { name: 'pitch.lengthMode', label: 'Formato', type: 'select', options: LENGTH_MODES.map((m) => ({ value: m.id, label: m.name })), empty: false, group: 'pitch' },
+    { name: 'pitch.lens', label: 'Lente propia / postura (T7)', span: 2, placeholder: 'Qué dato, experiencia o postura única aporta la marca', group: 'pitch' },
+    { name: 'pitch.finalLine', label: 'Última frase / final primero (T6)', span: 3, placeholder: 'El mensaje memorable con el que cierra (en corto, conecta en bucle con el inicio)', group: 'pitch' },
     { name: 'pitch.firstFrameText', label: 'Texto del primer cuadro', placeholder: '≤ 7 palabras, grandes', span: 3, group: 'pitch' },
     { name: 'pitch.firstFrameVisual', label: 'Qué se ve en el primer cuadro', type: 'textarea', rows: 2, span: 3, hint: 'Máximo 3 elementos, con el resultado ya enseñado.', group: 'pitch' },
     { name: 'pitch.variants', label: 'Variantes del texto del primer cuadro', type: 'textarea', rows: 3, span: 3, hint: 'Una por línea. Para probar una cada día o una en cada red.', group: 'pitch' },
