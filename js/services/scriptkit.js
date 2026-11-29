@@ -43,6 +43,9 @@ export function scriptFromStructure(idea = {}, structureId = '') {
 }
 
 const RES = { type: '', what: '', anchor: '' };
+// Tipo de toma de cada bloque: a cámara (A-roll), de apoyo (B-roll) o pantalla (captura/gráfico).
+export const SHOTS = ['acamara', 'apoyo', 'pantalla'];
+export const SHOT_LABELS = { acamara: 'A cámara', apoyo: 'Toma de apoyo', pantalla: 'Pantalla' };
 export const normalizeResource = (r) => (r && typeof r === 'object' ? { ...RES, ...r } : { ...RES });
 
 export function normalizeScript(s = {}) {
@@ -56,10 +59,13 @@ export function normalizeScript(s = {}) {
     structureId: s.structureId || '', contentType: s.contentType || '', hook,
     productionType: s.productionType || 'cabeza', graphics: s.graphics || 'equilibrado',
     hookAlternatives: (s.hookAlternatives || []).map((h) => ({ patternId: '', narrado: '', visual: '', textual: '', auditivo: '', ...h })),
-    sections: (s.sections || []).map((x) => ({ act: 'nudo', beat: '', function: '', voice: '', onScreenText: '', visual: '', edit: '', peak: 0, ...x, peak: Number(x.peak) || 0, resource: normalizeResource(x.resource) })),
+    sections: (s.sections || []).map((x) => ({ act: 'nudo', beat: '', function: '', voice: '', shot: '', onScreenText: '', visual: '', edit: '', peak: 0, ...x, shot: SHOTS.includes(x.shot) ? x.shot : '', peak: Number(x.peak) || 0, resource: normalizeResource(x.resource) })),
     cta: { type: '', text: '', visual: '', ...(s.cta || {}) },
     verify: (s.verify || []).map((v) => (typeof v === 'string' ? { claim: v, reason: '' } : v)),
     visualNotes: s.visualNotes || '', editingNotes: s.editingNotes || '',
+    // Listo para grabar: qué preparar y la lista de tomas (a cámara / de apoyo).
+    prep: s.prep || '',
+    shotList: (Array.isArray(s.shotList) ? s.shotList : []).map((t) => (typeof t === 'string' ? { type: 'apoyo', what: t, angle: '', where: '' } : { type: t?.type === 'acamara' ? 'acamara' : 'apoyo', what: t?.what || '', angle: t?.angle || '', where: t?.where || '' })).filter((t) => t.what),
   };
 }
 

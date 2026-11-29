@@ -18,3 +18,11 @@ Archivos: `css/tokens.css` y `css/pulse.css` (capas anteriores) y `css/studio.cs
 - Aprobadas = estado «aprobada». Algún día = estado «idea» con prioridad 3. En valoración = estado «idea» con otra prioridad.
 - Referencias de la idea (enlace, nota, imagen) = filas de «Referencias» con `ideaId`. Las imágenes subidas se guardan solo en el dispositivo («Recursos»).
 - La IA, antes de aprobar, solo propone el texto de la idea. Al aprobarla, «Desarrollar ficha con IA» llena título, problema, objetivo, gancho, etc.
+
+## Contenidos y guion (v3.1)
+
+- **Contenidos** es solo una lista de las ideas aprobadas. Nada se llena ahí: etapa, guion, grabado, editado, publicado y **avance (%)** se calculan solos (`progressOf` en `js/services/workflow.js`).
+- Avance en 4 pasos de 25 % cada uno: **Guion** (aprobado), **Grabación**, **Edición**, **Publicación** (guion generado sin aprobar = 10 %; programado = +15 %).
+- Al abrir un contenido: línea de 4 pasos (Grabación y Edición se marcan con un clic), pestaña **Idea** con los datos para el guion y botón **Generar guion**.
+- Datos que usa la IA para el guion (`js/views/content-idea.js`): formato, plataforma, duración, a quién le habla y qué le pasa, qué se lleva, ángulo propio, objetivo, tipo, cómo se graba, qué se puede mostrar o grabar, llamado a la acción y datos verificados. Si faltan los esenciales, se completan con IA antes de escribir.
+- El guion sale **listo para grabar**: gancho, bloques con lo que se dice + tipo de toma (a cámara / de apoyo / pantalla) + cómo se graba, cierre, «Antes de grabar» y lista de tomas. Sin tiempos por bloque. Lineamientos en `RECORDING_GUIDE` (`js/services/prompts.js`).

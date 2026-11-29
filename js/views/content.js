@@ -2,14 +2,11 @@
 import { store } from '../core/store.js';
 import { go } from '../core/app.js';
 import { on } from '../core/events.js';
-import { PIPELINE, statusIndex, statusInfo, ALL_STATUSES } from '../core/schema.js';
-import { icon, tabs, toast, confirmDialog, bindAutosave, withBusy, emptyState, modal } from '../core/ui.js';
+import { icon, tabs, toast, confirmDialog, emptyState, modal } from '../core/ui.js';
 import { esc, fmtDateTime, fmtRelative } from '../core/utils.js';
-import { PUBLISH_FILTER } from '../services/methodology.js';
-import { contentBundle, setStatus, nextStatus, scriptFor, ensureScript, productionState, setRecorded, setEdited } from '../services/workflow.js';
-import { aiResearch, aiDevelopIdea } from '../services/assistant.js';
-import { laneOf, approveIdea, ideaRefs, refImage, refsForAi } from '../services/ideas.js';
-import { brandTag, statusBadge, ideaFields, aiGuard, renderIdeaForm } from './shared.js';
+import { contentBundle, scriptFor, productionState, setRecorded, setEdited, progressOf } from '../services/workflow.js';
+import { brandTag, statusBadge } from './shared.js';
+import * as ideaTab from './content-idea.js';
 import * as scriptTab from './content-script.js';
 import * as pubTab from './content-publish.js';
 import * as editTab from './content-edit.js';
@@ -23,8 +20,10 @@ const BASE_TABS = [
   { id: 'resultados', label: 'Resultados', icon: 'chart' },
 ];
 
-function defaultTabFor(status) {
-  if (['guion', 'guion_aprobado', 'por_grabar', 'grabado'].includes(status)) return 'guion';
+function defaultTabFor(status, hasScript) {
+  if (['aprobada', 'idea'].includes(status) || !hasScript) return 'estrategia';
+  if (['guion', 'guion_aprobado', 'por_grabar'].includes(status)) return 'guion';
+  if (status === 'grabado') return 'edicion';
   if (['listo', 'calendarizado'].includes(status)) return 'publicar';
   if (['publicado', 'analizado'].includes(status)) return 'resultados';
   return 'estrategia';
@@ -38,7 +37,7 @@ export function render(main, { params }) {
   if (b0.idea.deletedAt) { main.innerHTML = `<div class="notice warn">${icon('trash')}<div><b>Este contenido está en la papelera.</b><p><button class="btn btn-sm" data-restore>Restaurar</button></p></div></div>`; main.querySelector('[data-restore]').onclick = async () => { await store.restore('ideas', id); go(`/contenido/${id}`); }; return; }
 
   let pubSub = tabParam === 'copies' ? 'copies' : 'fechas';
-  let tab = defaultTabFor(b0.idea.status);
+  let tab = defaultTabFor(b0.idea.status, b0.versions.length > 0);
   if (tabParam === 'copies' || tabParam === 'publicacion') tab = 'publicar';
   else if (tabParam === 'historial' || BASE_TABS.some((t) => t.id === tabParam)) tab = tabParam;
 
@@ -58,31 +57,38 @@ export function render(main, { params }) {
   const drawHead = () => {
     const b = contentBundle(id); if (!b) return;
     const { idea } = b;
-    const idx = statusIndex(idea.status);
-    const nx = nextStatus(idea.status);
+    const pr = progressOf(idea);
     const ps = productionState(idea);
-    const flag = (key, label, ic, on, hint) => `<label class="pflag ${on ? 'on' : ''} ${ps.locked ? 'locked' : ''}" title="${esc(hint)}"><input type="checkbox" data-flag="${key}" ${on ? 'checked' : ''} ${ps.locked ? 'disabled' : ''}>${icon(ic, 'ic-sm')}<span>${label}</span></label>`;
-    const nextBtn = nx && idea.status !== 'descartada' ? `<button class="btn btn-primary" data-next>Avanzar a: ${esc(statusInfo(nx).name)}${icon('right', 'ic-sm')}</button>` : '';
+    const hint = { guion: (st) => (st.done ? 'Aprobado' : b.versions.length ? 'Elige y aprueba' : 'Por generar'),
+      grabacion: (st) => (st.done ? 'Grabado' : pr.steps[0].done && !ps.locked ? 'Marcar grabado' : 'Pendiente'),
+      edicion: (st) => (st.done ? 'Editado' : ps.recorded && !ps.locked ? 'Marcar editado' : 'Pendiente'),
+      publicacion: (st) => (st.done ? 'Publicado' : idea.status === 'calendarizado' ? 'Programado' : 'Pendiente') };
     head.innerHTML = `<div class="crumbs"><a href="#/contenidos">Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
-      <h1 class="content-title">${esc(idea.title)}</h1>
-      <div class="content-meta">
-        <div class="row small muted">${statusBadge(idea.status)}<span>Actualizado ${fmtRelative(idea.updatedAt)}</span>
-          ${idea.status === 'descartada' ? '' : `<span class="row pflags">${flag('rec', 'Grabado', 'camera', ps.recorded, ps.locked ? 'Ya está publicado' : 'Grabado con el teléfono')}${flag('edit', 'Editado', 'scissors', ps.edited, ps.locked ? 'Ya está publicado' : 'Editado con Claude')}</span>`}</div>
-        <div class="head-actions">${nextBtn}
-          <select class="input input-sm" data-status aria-label="Cambiar etapa" title="Cambiar a cualquier etapa (no se pierde información)">${ALL_STATUSES.map((s) => `<option value="${s.id}" ${s.id === idea.status ? 'selected' : ''}>${s.id === idea.status ? 'Etapa: ' : ''}${esc(s.name)}</option>`).join('')}</select>
+      <div class="content-top"><h1 class="content-title">${esc(idea.title)}</h1>
+        <div class="head-actions"><span class="pct-pill" title="Avance">${pr.pct} %</span>
           <button class="icon-btn" data-hist title="Historial de cambios" aria-label="Historial de cambios">${icon('history')}</button>
-          <button class="icon-btn" data-del title="Enviar a la papelera" aria-label="Enviar a la papelera">${icon('trash')}</button>
-        </div></div>
-      <ol class="stepper" aria-label="Etapa ${idx + 1} de ${PIPELINE.length}">${PIPELINE.map((p, i) => `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}" title="${esc(p.name)}"><span></span><em>${esc(p.name)}</em></li>`).join('')}</ol>
-      ${idx >= 0 ? `<p class="stepper-m xs muted">Etapa ${idx + 1} de ${PIPELINE.length}: <b>${esc(PIPELINE[idx].name)}</b></p>` : ''}`;
-    head.querySelector('[data-next]')?.addEventListener('click', () => setStatus(id, nx));
-    head.querySelector('[data-status]').addEventListener('change', (e) => setStatus(id, e.target.value, 'Cambio manual'));
+          <button class="icon-btn" data-del title="Enviar a la papelera" aria-label="Enviar a la papelera">${icon('trash')}</button></div></div>
+      <div class="row small muted" style="margin:4px 0 14px">${statusBadge(idea.status)}<span>Actualizado ${fmtRelative(idea.updatedAt)}</span></div>
+      <ol class="process" aria-label="Avance del contenido">${pr.steps.map((st, n) => `<li class="${st.done ? 'done' : st.current ? 'cur' : ''}"><button type="button" data-step="${st.id}"><span class="pn">${st.done ? icon('check', 'ic-sm') : n + 1}</span><span class="pl"><b>${st.label}</b><small>${hint[st.id](st)}</small></span></button></li>`).join('')}</ol>`;
     head.querySelector('[data-hist]').addEventListener('click', () => openHistoryModal(id, () => { drawHead(); drawTabs(); drawBody(); }));
-    head.querySelectorAll('[data-flag]').forEach((cb) => cb.addEventListener('change', async () => {
-      const on = cb.checked;
-      if (cb.dataset.flag === 'rec') { await setRecorded(id, on); toast(on ? 'Marcado como grabado. Pendiente de editar.' : 'Marcado como pendiente de grabar', 'success'); }
-      else { await setEdited(id, on); toast(on ? 'Marcado como editado. Ya puedes preparar copies y programarlo.' : 'Marcado como pendiente de editar', 'success', on ? { action: { label: 'Publicar', fn: () => switchTab('copies') } } : undefined); }
-    }));
+    head.querySelector('.process').addEventListener('click', async (e) => {
+      const bt = e.target.closest('[data-step]'); if (!bt) return;
+      const cur = store.get('ideas', id); const p = progressOf(cur); const pst = productionState(cur);
+      const step = bt.dataset.step;
+      if (step === 'guion') { switchTab(b.versions.length ? 'guion' : 'estrategia'); return; }
+      if (step === 'publicacion') { switchTab('publicar'); return; }
+      if (pst.locked) { toast('Ya está publicado.', 'info'); return; }
+      if (step === 'grabacion') {
+        if (!p.steps[0].done) { toast('Primero aprueba el guion.', 'info'); switchTab(b.versions.length ? 'guion' : 'estrategia'); return; }
+        const on = !pst.recorded; await setRecorded(id, on);
+        toast(on ? 'Marcado como grabado' : 'Grabación desmarcada', 'success', { action: { label: 'Deshacer', fn: () => setRecorded(id, !on) } });
+      }
+      if (step === 'edicion') {
+        if (!pst.recorded) { toast('Primero marca la grabación.', 'info'); return; }
+        const on = !pst.edited; await setEdited(id, on);
+        toast(on ? 'Marcado como editado' : 'Edición desmarcada', 'success', { action: { label: 'Deshacer', fn: () => setEdited(id, !on) } });
+      }
+    });
     head.querySelector('[data-del]').addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Enviar a la papelera', message: 'El contenido y sus fichas quedarán en la papelera (Ajustes → Papelera) y podrás restaurarlo.', confirm: 'Enviar a la papelera', danger: true }))) return;
       const bb = contentBundle(id);
@@ -111,7 +117,7 @@ export function render(main, { params }) {
     const b = contentBundle(id);
     const ctx = { id, refresh: () => { drawTabs(); drawBody(); }, setTab: switchTab };
     switch (tab) {
-      case 'estrategia': cleanupTab = strategyTab(host, b, ctx); break;
+      case 'estrategia': cleanupTab = ideaTab.render(host, b, ctx); break;
       case 'guion': cleanupTab = scriptTab.render(host, b, ctx); break;
       case 'edicion': cleanupTab = editTab.render(host, b, ctx); break;
       case 'publicar': cleanupTab = publishUnifiedTab(host, b, ctx, pubSub, (sub) => { pubSub = sub; }); break;
@@ -151,90 +157,6 @@ function publishUnifiedTab(host, b, ctx, initialSub, onSubChange) {
   }));
   drawSub();
   return () => { try { innerCleanup?.(); } catch { /* */ } };
-}
-
-// ---------- Estrategia (Idea) ----------
-function strategyTab(host, b, ctx) {
-  const { idea } = b;
-  const fields = ideaFields(idea.brandId);
-  const script = scriptFor(idea.id);
-  const filter = script?.publishFilter || PUBLISH_FILTER.map(() => false);
-  const checkedCount = filter.filter(Boolean).length;
-  const wide = typeof matchMedia === 'function' ? matchMedia('(min-width: 761px)').matches : true;
-  const lane = laneOf(idea);
-  const refs = ideaRefs(idea.id);
-  const developed = !!(idea.problem || idea.objective || idea.pitch?.firstFrameText);
-  const seedCard = `<section class="card seed-card"><div class="card-h"><h3>${icon('bulb')}La idea</h3>
-      ${lane === 'someday' || lane === 'review' ? `<button class="btn btn-sm btn-ok" data-approve>${icon('check', 'ic-sm')}Aprobar idea</button>` : `<button class="btn btn-sm btn-ai" data-develop>${icon('sparkle', 'ic-sm')}${developed ? 'Volver a desarrollar con IA' : 'Desarrollar ficha con IA'}</button>`}</div>
-    <div class="card-b"><p class="seed-t">${esc(idea.title)}</p>
-      ${refs.length ? `<div class="seed-refs">${refs.map((r) => { const img = refImage(r); return r.kind === 'imagen' && img ? `<img src="${esc(img)}" alt="">` : r.kind === 'nota' ? `<span class="tag">${icon('text', 'ic-sm')}${esc(r.notes.slice(0, 80))}</span>` : `<a class="tag" href="${esc(r.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}${esc(r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>`; }).join('')}</div>` : ''}
-      ${lane === 'someday' || lane === 'review' ? '<p class="xs muted" style="margin:8px 0 0">Aún no está aprobada: la IA la desarrolla (título, problema, gancho…) cuando la apruebes.</p>' : developed ? '' : '<p class="xs muted" style="margin:8px 0 0">La IA llena la ficha a partir de la idea y sus referencias. Luego puedes ajustar lo que quieras.</p>'}</div></section>`;
-  host.innerHTML = `${seedCard}<div class="split">
-    <section class="card"><div class="card-h"><h3>Propósito de la idea</h3><span class="xs muted">Se guarda automáticamente</span></div>
-      <div class="card-b"><form class="form-grid cols-3" data-form>${renderIdeaForm(fields, idea)}</form></div></section>
-    <aside class="stack-lg sticky">
-      <section class="card"><div class="card-b">
-        <details class="more-fields" ${wide ? 'open' : ''}><summary>${icon('search', 'ic-sm')}Investigación con IA</summary>
-          <div class="stack" style="margin-top:10px">
-            <p class="small muted" style="margin:0">Busca preguntas frecuentes, mitos y datos con fuentes.</p>
-            <div class="row"><input class="input input-sm" data-topic value="${esc(idea.topic || idea.title)}" style="flex:1"><button class="btn btn-sm btn-ai" data-research>${icon('sparkle', 'ic-sm')}Investigar</button></div>
-            <div data-research-out class="research small"></div>
-          </div>
-        </details>
-      </div></section>
-      <section class="card"><div class="card-b">
-        <details class="more-fields" ${checkedCount > 0 && checkedCount < PUBLISH_FILTER.length ? 'open' : ''}><summary>${icon('check', 'ic-sm')}Filtro antes de aprobar <span class="xs muted" data-pf-count>(${checkedCount}/${PUBLISH_FILTER.length})</span></summary>
-          <div class="stack" style="margin-top:10px">
-            ${PUBLISH_FILTER.map((q, i) => `<label class="check"><input type="checkbox" data-pf="${i}" ${filter[i] ? 'checked' : ''}><span>${esc(q)}</span></label>`).join('')}
-          </div>
-        </details>
-      </div></section>
-    </aside></div>`;
-  const form = host.querySelector('[data-form]');
-  const auto = bindAutosave(form, fields, () => store.get('ideas', idea.id), (data) => store.update('ideas', idea.id, data));
-  host.querySelector('[data-approve]')?.addEventListener('click', async () => { await approveIdea(idea.id); toast('Idea aprobada', 'success'); ctx.refresh(); });
-  host.querySelector('[data-develop]')?.addEventListener('click', async (e) => {
-    if (!aiGuard()) return;
-    const cur = store.get('ideas', idea.id);
-    if (cur.problem && !(await confirmDialog({ title: 'Volver a desarrollar', message: 'La IA reescribirá la ficha (título, problema, objetivo, gancho…). La versión actual queda en el historial.', confirm: 'Desarrollar' }))) return;
-    await withBusy(e.currentTarget, async () => {
-      try {
-        const d = await aiDevelopIdea(cur, refsForAi(idea.id));
-        const { cta, ...fieldsOut } = d;
-        const notes = [cur.notes, !String(cur.notes || '').includes('Idea original:') && `Idea original: ${cur.title}`, cta && `CTA: ${cta}`].filter(Boolean).join('\n');
-        await store.update('ideas', idea.id, { ...fieldsOut, notes });
-        toast('Ficha desarrollada', 'success'); ctx.refresh();
-      } catch (err) { toast(err.message, 'error'); }
-    }, 'Desarrollando…');
-  });
-  host.querySelectorAll('[data-pf]').forEach((cb) => cb.addEventListener('change', async () => {
-    const s = await ensureScript(store.get('ideas', idea.id));
-    const arr = PUBLISH_FILTER.map((_, i) => host.querySelector(`[data-pf="${i}"]`).checked);
-    const cnt = host.querySelector('[data-pf-count]');
-    if (cnt) cnt.textContent = `(${arr.filter(Boolean).length}/${PUBLISH_FILTER.length})`;
-    await store.update('scripts', s.id, { publishFilter: arr }, { silent: true });
-  }));
-  const out = host.querySelector('[data-research-out]');
-  host.querySelector('[data-research]').addEventListener('click', async (e) => {
-    if (!aiGuard()) return;
-    const topic = host.querySelector('[data-topic]').value.trim(); if (!topic) return;
-    await withBusy(e.currentTarget, async () => {
-      try {
-        const r = await aiResearch(idea.brandId, topic, idea);
-        out.innerHTML = `<div class="md">${mdLite(r.text)}</div>${r.sources.length ? `<div class="divider-label">Fuentes</div><ul class="xs">${r.sources.map((s) => `<li><a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title || s.uri)}</a></li>`).join('')}</ul>` : '<p class="xs muted">Sin fuentes web: trata los datos como no verificados.</p>'}
-          <button class="btn btn-sm" data-save-ref>${icon('plus', 'ic-sm')}Añadir a referencias de la idea</button>`;
-        out.querySelector('[data-save-ref]').onclick = async () => {
-          const cur = store.get('ideas', idea.id);
-          const add = `\n\n--- Investigación IA (${new Date().toLocaleDateString('es')}) · verificar antes de usar ---\n${r.text}\n${r.sources.map((s) => `- ${s.title}: ${s.uri}`).join('\n')}`;
-          await store.update('ideas', idea.id, { references: `${cur.references || ''}${add}`.trim() });
-          form.querySelector('[name="references"]').value = store.get('ideas', idea.id).references;
-          form.querySelector('.more-fields')?.setAttribute('open', '');
-          toast('Añadido a referencias', 'success');
-        };
-      } catch (err) { toast(err.message, 'error'); }
-    }, 'Investigando…');
-  });
-  return () => auto.destroy();
 }
 
 // Markdown mínimo y seguro (escapa antes de formatear).

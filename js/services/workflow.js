@@ -139,6 +139,26 @@ export function productionState(idea) {
   const edited = i >= statusIndex('listo');
   return { recorded, edited, locked: LOCKED_AFTER.includes(idea.status) };
 }
+// Avance de un contenido aprobado en 4 pasos (Guion, Grabación, Edición, Publicación). Todo se calcula solo.
+export const PROCESS_STEPS = [
+  { id: 'guion', label: 'Guion' }, { id: 'grabacion', label: 'Grabación' }, { id: 'edicion', label: 'Edición' }, { id: 'publicacion', label: 'Publicación' },
+];
+export function progressOf(idea) {
+  const i = statusIndex(idea?.status);
+  const ps = productionState(idea);
+  const done = {
+    guion: i >= statusIndex('guion_aprobado'),
+    grabacion: ps.recorded,
+    edicion: ps.edited,
+    publicacion: i >= statusIndex('publicado'),
+  };
+  // Medio paso: guion generado sin aprobar, o video ya programado.
+  const partial = { guion: idea?.status === 'guion' ? 10 : 0, publicacion: idea?.status === 'calendarizado' ? 15 : 0 };
+  const curIdx = PROCESS_STEPS.findIndex((s) => !done[s.id]);
+  const steps = PROCESS_STEPS.map((s, n) => ({ ...s, done: done[s.id], current: n === curIdx }));
+  const pct = Math.min(100, steps.reduce((t, s) => t + (s.done ? 25 : (partial[s.id] || 0)), 0));
+  return { steps, pct, next: curIdx === -1 ? null : PROCESS_STEPS[curIdx] };
+}
 const hasCalendar = (ideaId) => store.filter('calendar', (c) => c.ideaId === ideaId).length > 0;
 
 export async function setRecorded(ideaId, value) {

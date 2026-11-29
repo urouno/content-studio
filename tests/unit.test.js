@@ -570,3 +570,26 @@ test('manual: ideaPitch conserva lengthMode, lens y finalLine', async () => {
 });
 
 
+
+test('contenidos: avance automático en 4 pasos (guion, grabación, edición, publicación)', async () => {
+  const { progressOf } = await import('../js/services/workflow.js');
+  assert.equal(progressOf({ status: 'aprobada' }).pct, 0);
+  assert.equal(progressOf({ status: 'aprobada' }).next.id, 'guion');
+  assert.equal(progressOf({ status: 'guion' }).pct, 10);
+  assert.equal(progressOf({ status: 'por_grabar' }).pct, 25);
+  assert.equal(progressOf({ status: 'grabado' }).pct, 50);
+  assert.equal(progressOf({ status: 'listo' }).pct, 75);
+  assert.equal(progressOf({ status: 'publicado' }).pct, 100);
+  assert.equal(progressOf({ status: 'publicado' }).next, null);
+});
+
+test('guion: listo para grabar (tomas a cámara y de apoyo, sin tiempos)', async () => {
+  const { scriptPrompt } = await import('../js/services/prompts.js');
+  const p = scriptPrompt({ idea: { title: 'X', pitch: {} }, platform: 'tiktok', durationSec: 45, lengthMode: 'corto', props: 'el kit y el taller', promise: 'saber cuándo cambiarlo' });
+  assert.match(p, /LISTO PARA GRABAR/); assert.match(p, /shotList/); assert.match(p, /NO pongas tiempos/);
+  assert.match(p, /el kit y el taller/); assert.match(p, /saber cuándo cambiarlo/);
+  const { normalizeScript } = await import('../js/services/scriptkit.js');
+  const s = normalizeScript({ sections: [{ voice: 'a', shot: 'apoyo' }, { voice: 'b', shot: 'raro' }], shotList: ['toma suelta', { type: 'acamara', what: 'a cámara' }] });
+  assert.equal(s.sections[0].shot, 'apoyo'); assert.equal(s.sections[1].shot, '');
+  assert.deepEqual(s.shotList.map((t) => t.type), ['apoyo', 'acamara']);
+});

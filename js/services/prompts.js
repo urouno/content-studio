@@ -102,9 +102,11 @@ function scriptSchemaFor(lengthMode = 'corto') {
  "knowledgeLevel": 0-3, "structureId": "id de estructura", "contentType": "venta|familiaridad|memorable",
  "hook": ${hookObj},
  "hookAlternatives": [ {"patternId": "", "narrado": "", "visual": "", "textual": "", "auditivo": ""} ],
- "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso o capítulo de la estructura", "function": "contexto|problema|dato|explicacion|ejemplo|conflicto|prueba|giro|resultado|transicion|cta", "voice": "texto hablado exacto (nota de voz a 1 persona, conectado con PERO / POR LO TANTO)", "onScreenText": "texto en pantalla", "visual": "plano / B-roll / acción / reinicio visual", "edit": "indicación de edición", "peak": 0-3${secRes} } ],
+ "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso o capítulo de la estructura", "function": "contexto|problema|dato|explicacion|ejemplo|conflicto|prueba|giro|resultado|transicion|cta", "voice": "texto hablado exacto, listo para decir (sin tiempos ni acotaciones dentro)", "shot": "acamara|apoyo|pantalla", "visual": "CÓMO SE GRABA esta toma: encuadre o ángulo + qué se ve/qué haces (ej.: «Plano detalle cenital: tus manos destapando el depósito»)", "onScreenText": "texto en pantalla (corto) o vacío", "edit": "indicación breve de edición o vacío", "peak": 0-3${secRes} } ],
  "cta": {"type": "comentarios|guardados|compartidos|seguidores|dm|web|info|venta", "text": "texto hablado", "visual": "cómo se muestra"},
  "verify": [ {"claim": "afirmación", "reason": "por qué verificar"} ],
+ "prep": "qué necesitas tener listo antes de grabar (lugar, producto, herramientas, vestuario), en 1-3 frases",
+ "shotList": [ {"type": "acamara|apoyo", "what": "la toma concreta a grabar", "angle": "encuadre/ángulo (plano medio, detalle, cenital, contrapicado, cámara en mano, trípode…)", "where": "dónde se graba"} ],
  "visualNotes": "indicaciones visuales generales", "editingNotes": "indicaciones de edición generales"
 }`;
 }
@@ -159,10 +161,24 @@ ${library.slice(0, 25).map((e) => `- ${e.id} [${e.resource || e.tipo}]${e.para ?
 Para reutilizar una: "type" = su tipo de recurso y "what" = «biblioteca: <id> · <texto nuevo con las palabras de la voz>».` : ''}`;
 }
 
+// Lineamientos para que el guion salga LISTO PARA GRABAR (incluye consejos de grabación de creadores:
+// hablar natural, alternar tomas a cámara y de apoyo, enseñar el proceso real y planear las tomas).
+export const RECORDING_GUIDE = `GUION LISTO PARA GRABAR (obligatorio):
+- Escribe el texto EXACTO que se dice, como se habla con un amigo (natural, sin sonar leído ni a anuncio). Importa más CÓMO se dice que de qué se habla: con intención y energía.
+- Nada de relleno: cada frase se gana su lugar. El error más común es hablar de más; si una frase se puede quitar y se entiende igual, quítala.
+- NO pongas tiempos, minutos ni segundos dentro del guion ni en los textos ("en el segundo 5 dices…" está prohibido). Solo lo que se dice y cómo se graba.
+- Cada bloque es UNA toma clara: "shot" = acamara (A-roll: hablando a cámara), apoyo (B-roll: haciendo cosas sin hablar a cámara, la voz va encima) o pantalla (captura, gráfico o texto). Alterna a cámara y apoyo para que haya cambio visual.
+- Las tomas de apoyo enseñan el proceso REAL y el detrás de cámaras (manos trabajando, el producto en uso, el taller, el error y cómo se resuelve): la gente conecta con el proceso, no solo con el resultado final.
+- En "visual" indica cómo se graba: encuadre o ángulo (plano medio, detalle, cenital, contrapicado, cámara fija en un lugar estratégico, en mano) y qué se ve. Varía los ángulos.
+- Si ayuda a la historia, provoca una acción o momento real frente a la cámara (probar, comparar, abrir, desarmar) en vez de solo explicarlo.
+- Detalles visuales concretos y reconocibles del lugar o del producto generan conexión: inclúyelos.
+- "shotList" = lista de tomas a grabar en orden práctico (primero a cámara, luego las de apoyo), tomas de apoyo cortas (3-6 s cada una) para que editar sea fácil. Solo tomas que la marca puede grabar de verdad con lo que tiene.
+- "prep" = lo que hay que tener listo antes de grabar.`;
+
 export function scriptPrompt({
   idea, pillar, platform, durationSec, lengthMode, structureId, patternId = '',
   contentType = '', knowledgeLevel, versions = 1, recentHooks = [], extra = '',
-  production, graphics = 'equilibrado', library = [], lens = '', finalLine = '',
+  production, graphics = 'equilibrado', library = [], lens = '', finalLine = '', promise = '', props = '', cta = '',
 }) {
   const mode = lengthModeFor({ lengthMode: lengthMode || idea.pitch?.lengthMode, platform, durationSec, structureId: structureId || idea.format });
   const isLong = mode === 'largo';
@@ -202,12 +218,16 @@ ${effLens ? `- Lente propia / postura del creador (T7): ${effLens}` : '- Aplica 
 ${effFinal ? `- Final primero / última frase deseada (T6): "${effFinal}" (construye el guion hacia ese cierre).` : '- Aplica final primero (T6): define primero la última frase en "finalLine" y dirige todo el guion hacia ella.'}
 - CTA recomendado para el objetivo: ${ctaHint || 'el más natural para el contenido'}.
 - Conecta las secciones usando PERO / POR LO TANTO (T1: contexto ↔ conflicto), nunca solo "y entonces".
-- Incluye 3 hooks alternativos con patrones distintos al principal.
 - Marca con "peak" (1-3) los momentos de mayor interés; deben ir de menor a mayor hasta el final (T2).
 
 ${isLong ? '' : resourcesBrief(production || idea.productionType || 'cabeza', graphics, library)}
 ${recentHooks.length ? `- NO repitas ni parafrasees estos hooks recientes de la marca: ${recentHooks.slice(0, 20).map((h) => `"${h}"`).join(' | ')}` : ''}
+${promise ? `- Promesa: al terminar, el espectador se lleva esto: ${promise}` : ''}
+${props ? `- Lo que la marca tiene para mostrar y grabar (usa SOLO esto en las tomas de apoyo): ${props}` : ''}
+${cta ? `- Llamado a la acción deseado: ${cta}` : ''}
 ${extra ? `- Indicaciones adicionales del usuario: ${extra}` : ''}
+
+${RECORDING_GUIDE}
 
 Devuelve JSON: ${versions > 1 ? `{"versions": [ ${schema} ]}` : schema}`;
 }
