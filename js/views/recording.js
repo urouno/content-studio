@@ -51,6 +51,8 @@ export function prepList(script, production = 'cabeza') {
 
 export function render(main, { params }) {
   const [id, mode] = params;
+  // Las indicaciones de grabación viven en la pestaña «Grabación» del contenido; aquí solo queda el teleprompter.
+  if (mode !== 'teleprompter') { location.replace(`#/contenido/${id}/grabacion`); return null; }
   const idea = store.get('ideas', id);
   const ver = idea && approvedVersion(id);
   if (!idea || !ver) {
@@ -128,7 +130,7 @@ function teleprompter(main, idea, s, wpm) {
       <div class="pr-pad"></div>${blocks.map((b) => `<p><span class="pr-label">${esc(b.label)}</span>${esc(b.text)}</p>`).join('')}<div class="pr-pad"></div></div></div>
     <div class="pr-guide"></div>
     <div class="pr-bar">
-      <a class="pr-btn" href="#/grabar/${idea.id}" title="Salir">${icon('x')}</a>
+      <a class="pr-btn" href="#/contenido/${idea.id}/grabacion" title="Salir">${icon('x')}</a>
       <button class="pr-btn" data-restart title="Desde el principio">${icon('refresh')}</button>
       <button class="pr-btn main" data-play title="Empezar o pausar (barra espaciadora)">${icon('camera')}<span>Empezar</span></button>
       <span class="pr-group"><button class="pr-btn" data-slow title="Más lento">−</button><span data-speed>${wpm} p/min</span><button class="pr-btn" data-fast title="Más rápido">+</button></span>
@@ -178,7 +180,7 @@ function teleprompter(main, idea, s, wpm) {
   const onKey = (e) => {
     if (e.code === 'Space') { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSpeed(0.1); } else if (e.key === 'ArrowDown') { e.preventDefault(); setSpeed(-0.1); }
-    else if (e.key === 'Escape' && !document.fullscreenElement) location.hash = `#/grabar/${idea.id}`;
+    else if (e.key === 'Escape' && !document.fullscreenElement) location.hash = `#/contenido/${idea.id}/grabacion`;
   };
   document.addEventListener('keydown', onKey);
   document.body.classList.add('prompter-on');

@@ -4,25 +4,28 @@ import { go } from '../core/app.js';
 import { on } from '../core/events.js';
 import { icon, tabs, toast, confirmDialog, emptyState, modal } from '../core/ui.js';
 import { esc, fmtDateTime, fmtRelative } from '../core/utils.js';
-import { contentBundle, scriptFor, productionState, setRecorded, setEdited, progressOf } from '../services/workflow.js';
+import { contentBundle, productionState, progressOf } from '../services/workflow.js';
 import { brandTag, statusBadge } from './shared.js';
 import * as ideaTab from './content-idea.js';
 import * as scriptTab from './content-script.js';
 import * as pubTab from './content-publish.js';
 import * as editTab from './content-edit.js';
-import { folderSupported } from '../services/folder.js';
+import * as recordTab from './content-record.js';
 
+// Una pestaña por etapa del recorrido: Idea → Guion → Grabación → Edición → Publicación → Resultados.
 const BASE_TABS = [
   { id: 'estrategia', label: 'Idea', icon: 'target' },
   { id: 'guion', label: 'Guion', icon: 'edit' },
+  { id: 'grabacion', label: 'Grabación', icon: 'camera' },
   { id: 'edicion', label: 'Edición', icon: 'film' },
-  { id: 'publicar', label: 'Publicar', icon: 'send' },
+  { id: 'publicar', label: 'Publicación', icon: 'send' },
   { id: 'resultados', label: 'Resultados', icon: 'chart' },
 ];
 
 function defaultTabFor(status, hasScript) {
   if (['aprobada', 'idea'].includes(status) || !hasScript) return 'estrategia';
-  if (['guion', 'guion_aprobado', 'por_grabar'].includes(status)) return 'guion';
+  if (['guion', 'guion_aprobado'].includes(status)) return 'guion';
+  if (status === 'por_grabar') return 'grabacion';
   if (status === 'grabado') return 'edicion';
   if (['listo', 'calendarizado'].includes(status)) return 'publicar';
   if (['publicado', 'analizado'].includes(status)) return 'resultados';
@@ -60,9 +63,9 @@ export function render(main, { params }) {
     const pr = progressOf(idea);
     const ps = productionState(idea);
     const hint = { guion: (st) => (st.done ? 'Aprobado' : b.versions.length ? 'Elige y aprueba' : 'Por generar'),
-      grabacion: (st) => (st.done ? 'Grabado' : pr.steps[0].done && !ps.locked ? 'Marcar grabado' : 'Pendiente'),
-      edicion: (st) => (st.done ? 'Editado' : ps.recorded && !ps.locked ? 'Marcar editado' : 'Pendiente'),
-      publicacion: (st) => (st.done ? 'Publicado' : idea.status === 'calendarizado' ? 'Programado' : 'Pendiente') };
+      grabacion: (st) => (st.done ? 'Grabado' : pr.steps[0].done ? 'Por grabar' : 'Pendiente'),
+      edicion: (st) => (st.done ? 'Editado' : ps.recorded ? 'Por editar' : 'Pendiente'),
+      publicacion: (st) => (st.done ? 'Publicado' : idea.status === 'calendarizado' ? 'Programado' : ps.edited ? 'Por publicar' : 'Pendiente') };
     head.innerHTML = `<div class="crumbs"><a href="#/contenidos">Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
       <div class="content-top"><h1 class="content-title">${esc(idea.title)}</h1>
         <div class="head-actions"><span class="pct-pill" title="Avance">${pr.pct} %</span>
@@ -71,23 +74,11 @@ export function render(main, { params }) {
       <div class="row small muted" style="margin:4px 0 14px">${statusBadge(idea.status)}<span>Actualizado ${fmtRelative(idea.updatedAt)}</span></div>
       <ol class="process" aria-label="Avance del contenido">${pr.steps.map((st, n) => `<li class="${st.done ? 'done' : st.current ? 'cur' : ''}"><button type="button" data-step="${st.id}"><span class="pn">${st.done ? icon('check', 'ic-sm') : n + 1}</span><span class="pl"><b>${st.label}</b><small>${hint[st.id](st)}</small></span></button></li>`).join('')}</ol>`;
     head.querySelector('[data-hist]').addEventListener('click', () => openHistoryModal(id, () => { drawHead(); drawTabs(); drawBody(); }));
-    head.querySelector('.process').addEventListener('click', async (e) => {
+    head.querySelector('.process').addEventListener('click', (e) => {
       const bt = e.target.closest('[data-step]'); if (!bt) return;
-      const cur = store.get('ideas', id); const p = progressOf(cur); const pst = productionState(cur);
       const step = bt.dataset.step;
       if (step === 'guion') { switchTab(b.versions.length ? 'guion' : 'estrategia'); return; }
-      if (step === 'publicacion') { switchTab('publicar'); return; }
-      if (pst.locked) { toast('Ya está publicado.', 'info'); return; }
-      if (step === 'grabacion') {
-        if (!p.steps[0].done) { toast('Primero aprueba el guion.', 'info'); switchTab(b.versions.length ? 'guion' : 'estrategia'); return; }
-        const on = !pst.recorded; await setRecorded(id, on);
-        toast(on ? 'Marcado como grabado' : 'Grabación desmarcada', 'success', { action: { label: 'Deshacer', fn: () => setRecorded(id, !on) } });
-      }
-      if (step === 'edicion') {
-        if (!pst.recorded) { toast('Primero marca la grabación.', 'info'); return; }
-        const on = !pst.edited; await setEdited(id, on);
-        toast(on ? 'Marcado como editado' : 'Edición desmarcada', 'success', { action: { label: 'Deshacer', fn: () => setEdited(id, !on) } });
-      }
+      switchTab({ grabacion: 'grabacion', edicion: 'edicion', publicacion: 'publicar' }[step]);
     });
     head.querySelector('[data-del]').addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Enviar a la papelera', message: 'El contenido y sus fichas quedarán en la papelera (Ajustes → Papelera) y podrás restaurarlo.', confirm: 'Enviar a la papelera', danger: true }))) return;
@@ -101,8 +92,7 @@ export function render(main, { params }) {
 
   const drawTabs = () => {
     const b = contentBundle(id);
-    const showEdit = folderSupported() || !!b.script?.reelFolder || tab === 'edicion';
-    const visibleTabs = BASE_TABS.filter((t) => t.id !== 'edicion' || showEdit);
+    const visibleTabs = BASE_TABS;
     const pubCount = (b.calendar.length + b.copies.length) || null;
     const counts = { guion: b.versions.length || null, publicar: pubCount, resultados: b.results.length || null };
     tabsEl.innerHTML = tabs(visibleTabs.map((t) => ({ ...t, count: counts[t.id] })), tab);
@@ -119,6 +109,7 @@ export function render(main, { params }) {
     switch (tab) {
       case 'estrategia': cleanupTab = ideaTab.render(host, b, ctx); break;
       case 'guion': cleanupTab = scriptTab.render(host, b, ctx); break;
+      case 'grabacion': cleanupTab = recordTab.render(host, b, ctx); break;
       case 'edicion': cleanupTab = editTab.render(host, b, ctx); break;
       case 'publicar': cleanupTab = publishUnifiedTab(host, b, ctx, pubSub, (sub) => { pubSub = sub; }); break;
       case 'resultados': cleanupTab = pubTab.renderResults(host, b, ctx); break;

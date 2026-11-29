@@ -4,7 +4,7 @@ import { store } from '../core/store.js';
 import { icon, toast, renderFields, readFields, withBusy, emptyState } from '../core/ui.js';
 import { esc, copyText, download, fmtRelative } from '../core/utils.js';
 import { PRODUCTION_TYPES, GRAPHICS_PRESETS, PLATFORMS } from '../services/methodology.js';
-import { approvedVersion, scriptFor, brandConfig } from '../services/workflow.js';
+import { approvedVersion, scriptFor, brandConfig, productionState, setEdited } from '../services/workflow.js';
 import * as F from '../services/folder.js';
 import { reelStatus, sendToEdit, addTake, syncStatus } from '../services/production.js';
 import { defaultVideoOpts, reelFolderName, editMessage, buildProyecto, buildGuionMd, buildPropuestaMd, buildVocab, MUSIC_STYLES, skillFor } from '../services/reels.js';
@@ -48,7 +48,15 @@ export function render(host, b, ctx) {
     const sent = !!st?.folder;
     const skill = skillFor(opts.production);
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
-    host.innerHTML = `<div class="split">
+    const ps = productionState(store.get('ideas', idea.id));
+    const stepCard = `<section class="card step-card ${ps.edited ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
+      <div><h3>${ps.edited ? `${icon('check')}Ya está editado` : 'Edita con Claude Code'}</h3>
+        <p class="small muted">${ps.edited ? 'Ahora prográmalo o publícalo.' : !ps.recorded ? 'Primero confirma la grabación en la pestaña Grabación.' : '1. Copia el mensaje y pégalo en Claude Code (carpeta «Reels con Claude»). 2. Cuando la skill termine, confirma aquí.'}</p></div>
+      <div class="step-acts">${ps.edited
+        ? `<button class="btn btn-primary" data-topub>Ir a publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}`
+        : `<button class="btn btn-ai" data-msg2>${icon('copy', 'ic-sm')}Copiar mensaje para Claude Code</button><button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
+    </div></div></section>`;
+    host.innerHTML = `${stepCard}<div class="split">
       <div class="stack-lg">
         ${folderNotice()}
         <section class="card"><div class="card-h"><h3>${icon('film')}Opciones de este video</h3><span class="xs muted">Lo edita <code>${esc(skill)}</code></span></div>
@@ -61,7 +69,7 @@ export function render(host, b, ctx) {
       <aside class="stack-lg sticky">
         <section class="card"><div class="card-h"><h3>${icon('check')}En la carpeta</h3>${fs.connected && fs.granted ? `<button class="btn btn-sm" data-check>${icon('refresh', 'ic-sm')}Comprobar</button>` : ''}</div><div class="card-b stack small">
           ${step(sent, 'Encargo', sent ? `Reels/${esc(st.folder)}/` : 'Aún no se ha enviado a edición')}
-          ${opts.production !== 'animado' ? `<a class="btn btn-sm" href="#/grabar/${idea.id}">${icon('camera', 'ic-sm')}Modo grabación (teleprompter)</a>` : ''}
+          ${opts.production !== 'animado' ? `<a class="btn btn-sm" href="#/grabar/${idea.id}/teleprompter">${icon('camera', 'ic-sm')}Teleprompter</a>` : ''}
           ${step(!!st?.takes?.length, 'Toma', st?.takes?.length ? st.takes.map((t) => `${esc(t.name)} <span class="muted">(${fmtSize(t.size)})</span>`).join('<br>') : 'Grábala y añádela aquí (se copia a Tomas/ con el id del contenido)')}
           ${step(!!st?.final, 'Video editado', st?.final ? esc(st.final.name) : 'Lo deja la skill al exportar')}
           ${fs.connected && fs.granted ? `
@@ -103,6 +111,10 @@ export function render(host, b, ctx) {
   const readOpts = () => { const f = host.querySelector('[data-opts]'); return { ...opts, ...readFields(f, fields(opts)) }; };
 
   const bind = () => {
+    host.querySelector('[data-msg2]')?.addEventListener('click', () => host.querySelector('[data-msg]')?.click());
+    host.querySelector('[data-edited]')?.addEventListener('click', async () => { await setEdited(idea.id, true); toast('Edición confirmada. Ahora prográmalo o publícalo.', 'success'); ctx.setTab('publicar'); });
+    host.querySelector('[data-unedit]')?.addEventListener('click', async () => { await setEdited(idea.id, false); toast('Edición desmarcada', 'success'); draw(); });
+    host.querySelector('[data-topub]')?.addEventListener('click', () => ctx.setTab('publicar'));
     const form = host.querySelector('[data-opts]');
     form.addEventListener('change', (e) => {
       opts = readOpts();

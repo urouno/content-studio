@@ -52,7 +52,7 @@ export function render(host, b, ctx) {
         ${lk ? `<span class="badge" style="--bc:var(--ok)">${icon('lock', 'ic-sm')}Guion aprobado</span>`
           : options.length > 1 ? `<div class="sc-opts" role="tablist" aria-label="Opciones de guion"><span class="xs muted">Elige una opción:</span>${options.map((v) => `<button type="button" role="tab" class="seg-b ${v.id === current.id ? 'on' : ''}" data-ver="${v.id}" aria-selected="${v.id === current.id}">${esc(v.label || `v${v.versionNo}`)}</button>`).join('')}</div>` : '<span></span>'}
         <div class="row">${lk
-          ? `${draft.productionType !== 'animado' ? `<a class="btn btn-primary" href="#/grabar/${idea.id}">${icon('camera', 'ic-sm')}Grabar con teleprompter</a>` : ''}<button class="btn btn-ghost" data-unlock>${icon('edit', 'ic-sm')}Editar</button>`
+          ? `<button class="btn btn-ghost" data-unlock>${icon('edit', 'ic-sm')}Editar</button><button class="btn btn-primary" data-torec>${icon('camera', 'ic-sm')}Ir a grabación</button>`
           : `<button class="btn" data-adjust>${icon('wand', 'ic-sm')}Ajustar con IA</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar este guion</button>`}</div>
       </div>
       <p class="sc-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span>Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
@@ -104,14 +104,15 @@ export function render(host, b, ctx) {
       if (!draft.hook.narrado.trim() || !draft.sections.some((x) => x.voice.trim())) { toast('El guion está vacío: escribe el gancho y al menos un bloque.', 'error'); return; }
       if (!(await confirmDialog({ title: 'Aprobar guion', message: 'Quedará como el guion final para grabar. Si luego quieres cambiarlo, pulsa «Editar».', confirm: 'Aprobar' }))) return;
       await approveVersion(idea.id, current.id);
-      toast('Guion aprobado. Listo para grabar.', 'success');
-      ctx.refresh();
+      toast('Guion aprobado. Sigue la grabación.', 'success');
+      ctx.setTab('grabacion');
     });
     host.querySelector('[data-unlock]')?.addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Editar el guion', message: 'El guion vuelve a «por aprobar» para que lo cambies. Tendrás que aprobarlo de nuevo.', confirm: 'Editar' }))) return;
       await unlockScript(idea.id); ctx.refresh();
     });
     host.querySelector('[data-adjust]')?.addEventListener('click', (e) => adjust(e.currentTarget));
+    host.querySelector('[data-torec]')?.addEventListener('click', () => ctx.setTab('grabacion'));
   };
 
   async function adjust(btn) {

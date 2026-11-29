@@ -487,3 +487,35 @@ main:focus, main:focus-visible { outline: none; }
   .ctbl tbody td:nth-child(3), .ctbl tbody td:nth-child(4), .ctbl tbody td:nth-child(5), .ctbl tbody td:nth-child(6), .ctbl tbody td:nth-child(9) { display: none !important; }
   .ctbl .prog { width: 100%; max-width: 200px; }
 }
+
+/* v3.2 · Una tarjeta de «paso» al inicio de Grabación, Edición y Publicación */
+.step-card { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.step-card.is-done { border-color: color-mix(in srgb, var(--ok) 40%, var(--border)); background: color-mix(in srgb, var(--ok) 5%, var(--surface)); }
+.step-main { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.step-main h3 { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); margin-bottom: 2px; }
+.step-card.is-done h3 .ic { color: var(--ok); }
+.step-main p { margin: 0; max-width: 560px; }
+.step-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rec-v2 { display: flex; flex-direction: column; gap: 16px; max-width: 900px; }
+.chk-list { list-style: none; padding-left: 0 !important; }
+.chk-list .check { align-items: flex-start; gap: 8px; }
+.chk-list .check input { margin-top: 3px; }
+.chk-list small { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+.chk-list input:checked + span b { text-decoration: line-through; color: var(--text-3); }
+.takes { list-style: none; margin: 0; padding: 4px 0; }
+.takes li { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.takes li:last-child { border-bottom: 0; }
+.tk-n { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--surface-3); font-size: 12px; font-weight: 700; color: var(--text-2); }
+.tk-b { min-width: 0; flex: 1; }
+.tk-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.tk-h b { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+.tk-b p { margin: 2px 0; }
+.tk-shot { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.tk-shot .ic, .tk-screen .ic { margin-top: 3px; color: var(--text-3); }
+.tk-voice { font-size: var(--fs-sm); color: var(--text-2); font-style: italic; }
+.tk-screen { display: flex; gap: 6px; font-size: var(--fs-xs); color: var(--text-3); }
+@media (max-width: 760px) {
+  .step-acts { width: 100%; }
+  .step-acts .btn { flex: 1; justify-content: center; }
+  .step-acts .btn-ghost { flex: 0 0 auto; }
+}

@@ -26,3 +26,8 @@ Archivos: `css/tokens.css` y `css/pulse.css` (capas anteriores) y `css/studio.cs
 - Al abrir un contenido: línea de 4 pasos (Grabación y Edición se marcan con un clic), pestaña **Idea** con los datos para el guion y botón **Generar guion**.
 - Datos que usa la IA para el guion (`js/views/content-idea.js`): formato, plataforma, duración, a quién le habla y qué le pasa, qué se lleva, ángulo propio, objetivo, tipo, cómo se graba, qué se puede mostrar o grabar, llamado a la acción y datos verificados. Si faltan los esenciales, se completan con IA antes de escribir.
 - El guion sale **listo para grabar**: gancho, bloques con lo que se dice + tipo de toma (a cámara / de apoyo / pantalla) + cómo se graba, cierre, «Antes de grabar» y lista de tomas. Sin tiempos por bloque. Lineamientos en `RECORDING_GUIDE` (`js/services/prompts.js`).
+
+## Recorrido de un contenido (v3.2)
+
+Idea (tuya o de la IA) → **Guion** (la IA lo desarrolla, lo ajustas y lo apruebas) → **Grabación** (teleprompter + lista de tomas + toma por toma; «Ya está grabado») → **Edición** (copias el mensaje para Claude Code, la skill edita; «Ya está editado») → **Publicación** («Publicar ahora» o «Programar»; al confirmar queda en 100 %) → Resultados.
+Cada pestaña empieza con una tarjeta de paso con su botón de confirmar. La línea de 4 pasos de arriba lleva a cada pestaña.

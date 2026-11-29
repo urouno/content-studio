@@ -88,9 +88,15 @@ export function renderPublishing(host, b, ctx) {
     const pubs = store.filter('publications', (p) => p.ideaId === idea.id);
     const approvedCopies = store.filter('copies', (c) => c.ideaId === idea.id && c.status === 'aprobado');
     const ready = ['listo', 'calendarizado', 'publicado', 'analizado'].includes(idea.status);
-    host.innerHTML = `<div class="notice" style="margin-bottom:16px">${icon('info')}<div><p>La publicación se hace manualmente en cada red. Aquí se gestiona la fecha interna, los materiales y el estado. ${ready ? '' : '<b>El video aún no está marcado como editado:</b> puedes reservar fecha igualmente.'}</p></div></div>
+    const published = pubs.length > 0;
+    const pending = cal.filter((c) => c.status !== 'publicado');
+    host.innerHTML = `<section class="card step-card ${published ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
+        <div><h3>${published ? `${icon('check')}Publicado` : pending.length ? 'Programado: confirma cuando se publique' : 'Publícalo ahora o prográmalo'}</h3>
+          <p class="small muted">${published ? `Listo. En unos días registra sus resultados.` : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Se publica a mano en cada red; aquí queda registrado.'}</p></div>
+        <div class="step-acts">${published ? `<button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button>` : `<button class="btn" data-add>${icon('calendar', 'ic-sm')}Programar</button><button class="btn btn-primary" data-now>${icon('send', 'ic-sm')}Publicar ahora</button>`}</div>
+      </div></div></section>
       <div class="split"><div class="stack-lg">
-        <section class="card"><div class="card-h"><h3>${icon('calendar')}Fechas programadas</h3><button class="btn btn-sm btn-primary" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
+        <section class="card"><div class="card-h"><h3>${icon('calendar')}Fechas programadas</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
           ${cal.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Plataforma</th><th>Fecha</th><th>Hora</th><th>Responsable</th><th>Estado</th><th></th></tr></thead><tbody>
           ${cal.map((c) => { const pub = pubs.find((p) => p.calendarId === c.id); return `<tr data-cal="${c.id}"><td>${esc(platformLabel(c.platform))}</td><td><input type="date" class="input input-sm" data-cf="date" value="${esc(c.date)}"></td><td><input type="time" class="input input-sm" data-cf="time" value="${esc(c.time || '')}"></td><td><input class="input input-sm" data-cf="owner" value="${esc(c.owner || '')}"></td>
             <td>${c.status === 'publicado' ? `<span class="badge" style="--bc:var(--ok)">Publicado ${fmtDate(pub?.publishedAt)}</span>` : c.date < todayISO() ? '<span class="badge" style="--bc:var(--danger)">Retrasado</span>' : '<span class="badge" style="--bc:var(--info)">Programado</span>'}</td>
@@ -113,7 +119,9 @@ export function renderPublishing(host, b, ctx) {
   });
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.add != null) openSchedule(idea, draw);
+    if (t.dataset.add != null) openSchedule(idea, () => { draw(); ctx.refresh(); });
+    if (t.dataset.tores != null) ctx.setTab('resultados');
+    if (t.dataset.now != null) publishNow(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await store.remove('calendar', t.dataset.delcal); draw(); ctx.refresh(); } }
     if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText([c.title, c.caption, c.description, c.ctaText, (c.hashtags || []).join(' ')].filter(Boolean).join('\n\n')); toast('Copiado', 'success'); }
     if (t.dataset.pub) {
@@ -126,6 +134,27 @@ export function renderPublishing(host, b, ctx) {
       } }] });
     }
   });
+}
+
+/** «Publicar ahora»: registra la publicación de hoy en las plataformas elegidas (con su enlace, si lo tienes). */
+export function publishNow(idea, after) {
+  const plats = idea.platforms?.length ? idea.platforms : ['tiktok'];
+  const body = document.createElement('form'); body.className = 'stack';
+  body.innerHTML = `<p class="small muted" style="margin:0">Publícalo en la red y confirma aquí. Queda con fecha de hoy.</p>
+    <div class="field"><label>Dónde lo publicaste</label><div class="chips">${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" value="${p.id}" ${plats.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div></div>
+    <div class="field"><label>Enlace de la publicación (opcional)</label><input class="input" type="url" data-url placeholder="https://…"></div>`;
+  modal({ title: 'Publicar ahora', body, size: 'sm', actions: [{ label: 'Cancelar' }, { label: 'Confirmar publicado', kind: 'primary', onClick: async () => {
+    const list = [...body.querySelectorAll('.chips input:checked')].map((i) => i.value);
+    if (!list.length) { toast('Elige al menos una plataforma', 'error'); return false; }
+    const url = body.querySelector('[data-url]').value.trim();
+    const now = new Date(); const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    for (const platform of list) {
+      const open = store.find('calendar', (c) => c.ideaId === idea.id && c.platform === platform && c.status !== 'publicado');
+      const c = open || await schedule(idea.id, { platform, date: todayISO(), time });
+      await markPublished(c.id, { url, publishedAt: todayISO() });
+    }
+    toast('¡Publicado! En unos días registra sus resultados.', 'success'); after?.(); return true;
+  } }] });
 }
 
 export function openSchedule(idea, after, preset = {}) {
