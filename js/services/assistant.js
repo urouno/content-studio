@@ -78,12 +78,6 @@ export async function aiDevelopIdea(idea, refs = []) {
   };
 }
 
-export async function aiAngles(idea, similar) {
-  const lengthMode = lengthModeFor({ lengthMode: idea.pitch?.lengthMode, platform: (idea.platforms || [])[0], structureId: idea.format });
-  const r = await generate({ task: 'ideas', system: P.systemPrompt(brandCtx(idea.brandId, 'ideas'), 'estratega de contenido', { task: 'ideas', lengthMode }), prompt: P.anglesPrompt({ idea, similar }) });
-  return r.json?.angles || [];
-}
-
 export async function aiResearch(brandId, topic, idea) {
   const r = await generate({ task: 'investigacion', system: P.systemPrompt(brandCtx(brandId, 'investigacion'), 'investigador de contenido', { compact: true }), prompt: P.researchPrompt({ topic, idea }), json: false, grounding: true, temperature: 0.4 });
   return { text: r.text, sources: r.sources };
@@ -128,21 +122,6 @@ export async function aiRewrite(idea, script, opts = {}) {
     maxTokens: isLong ? 12000 : 7000,
   });
   return normalizeScript({ ...(r.json?.versions?.[0] || r.json), lengthMode, productionType: script.productionType, graphics: script.graphics });
-}
-
-export async function aiEvaluate(idea, script, { durationTarget, localFindings }) {
-  const lengthMode = lengthModeFor({ lengthMode: script.lengthMode || idea.pitch?.lengthMode, durationSec: durationTarget, structureId: script.structureId });
-  const r = await generate({ task: 'evaluacion', system: P.systemPrompt(brandCtx(idea.brandId, 'evaluacion'), 'editor y evaluador de guiones', { task: 'guion', lengthMode, structureId: script.structureId || '' }), prompt: P.evaluatePrompt({ script, durationTarget, localFindings }), temperature: 0.3 });
-  return r.json;
-}
-
-export async function aiHooks(idea, script, opts = {}) {
-  const r = await generate({ task: 'hooks', system: P.systemPrompt(brandCtx(idea.brandId, 'hooks'), 'guionista', { compact: true }), prompt: P.hooksPrompt({ idea, script, ...opts }) });
-  return r.json?.hooks || [];
-}
-export async function aiCtas(idea, script) {
-  const r = await generate({ task: 'hooks', system: P.systemPrompt(brandCtx(idea.brandId, 'hooks'), 'guionista', { compact: true }), prompt: P.ctaPrompt({ idea, script, objective: idea.objective }) });
-  return r.json?.ctas || [];
 }
 
 export async function aiCopies(idea, platforms) {

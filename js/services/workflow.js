@@ -62,9 +62,6 @@ export async function advanceTo(ideaId, status, note) {
   return idea;
 }
 
-export function nextStatus(s) { const i = statusIndex(s); return PIPELINE[i + 1]?.id || null; }
-export function prevStatus(s) { const i = statusIndex(s); return i > 0 ? PIPELINE[i - 1].id : null; }
-
 // ---------- Guiones ----------
 export function scriptFor(ideaId) { return store.find('scripts', (s) => s.ideaId === ideaId); }
 export function versionsFor(scriptId) { return store.filter('scriptVersions', (v) => v.scriptId === scriptId).sort((a, b) => b.versionNo - a.versionNo); }
@@ -197,6 +194,15 @@ export async function schedule(ideaId, { platform, date, time = '', owner = '' }
   if (statusIndex(idea.status) >= statusIndex('listo')) await advanceTo(ideaId, 'calendarizado');
   if (!idea.targetDate) await store.update('ideas', ideaId, { targetDate: date }, { silent: true });
   return c;
+}
+export async function removeSchedule(calendarId) {
+  const c = store.get('calendar', calendarId);
+  if (!c) return;
+  await store.remove('calendar', calendarId);
+  const idea = store.get('ideas', c.ideaId);
+  if (idea && idea.status === 'calendarizado' && !hasCalendar(idea.id)) {
+    await setStatus(idea.id, 'listo', 'Sin fechas programadas');
+  }
 }
 export async function markPublished(calendarId, { url = '', publishedAt } = {}) {
   const c = store.get('calendar', calendarId);

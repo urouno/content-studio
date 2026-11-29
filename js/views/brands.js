@@ -12,15 +12,15 @@ const GROUPS = [
   { id: 'marca', label: 'Marca', icon: 'brand', subs: [
     { id: 'general', label: 'Identidad', icon: 'brand' },
     { id: 'comunicacion', label: 'Voz y tono', icon: 'text' },
-    { id: 'visual', label: 'Visual y recursos', icon: 'image' },
-  ] },
-  { id: 'estrategia', label: 'Estrategia', icon: 'target', subs: [
-    { id: 'redes', label: 'Redes sociales', icon: 'send' },
-    { id: 'estrategia', label: 'Pilares y metas', icon: 'target' },
   ] },
   { id: 'documentos', label: 'Documentos IA', icon: 'book', subs: [{ id: 'documentos', label: 'Documentos IA', icon: 'book' }] },
-  { id: 'avanzado', label: 'Avanzado', icon: 'sliders', subs: [
+  { id: 'visual', label: 'Estilo y edición', icon: 'film', subs: [
+    { id: 'visual', label: 'Visual y recursos', icon: 'image' },
     { id: 'edicion', label: 'Estilo de edición', icon: 'film' },
+  ] },
+  { id: 'estrategia', label: 'Estrategia y biblioteca', icon: 'sliders', subs: [
+    { id: 'redes', label: 'Redes sociales', icon: 'send' },
+    { id: 'estrategia', label: 'Pilares y metas', icon: 'target' },
     { id: 'biblioteca', label: 'Hooks y CTA', icon: 'layers' },
     { id: 'referencias', label: 'Referencias', icon: 'link' },
   ] },
@@ -158,7 +158,17 @@ function renderList(main, query) {
 }
 
 function tabGeneral(host, id) {
-  host.innerHTML = `<div class="card"><div class="card-b"><form class="form-grid cols-3">${renderFields(GENERAL, store.get('brands', id))}</form></div></div>`;
+  const brand = store.get('brands', id);
+  const core = GENERAL.slice(0, 6);
+  const extra = GENERAL.slice(6);
+  const filled = extra.filter((f) => String(brand?.[f.name] || '').trim()).length;
+  host.innerHTML = `<div class="card"><div class="card-b"><form class="form-grid cols-3">
+    ${renderFields(core, brand)}
+    <details class="more-fields span-3" ${filled ? 'open' : ''}>
+      <summary>${icon('down', 'ic-sm')}Resumen comercial y audiencia (si no usas Documentos IA)${filled ? ` <span class="muted">· ${filled} con datos</span>` : ''}</summary>
+      <div class="form-grid cols-3">${renderFields(extra, brand)}</div>
+    </details>
+  </form></div></div>`;
   const a = bindAutosave(host.querySelector('form'), GENERAL, () => store.get('brands', id), (d) => { if (!d.name?.trim()) throw new Error('El nombre es obligatorio'); return store.update('brands', id, d); });
   return () => a.destroy();
 }

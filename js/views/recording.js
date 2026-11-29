@@ -1,20 +1,9 @@
-// Modo grabación (lo que Sloth llama «Preparar para grabar»): todo lo que hace falta delante al grabar un guion aprobado.
-//   Plan: el primer cuadro con las zonas seguras de la skill de edición, variantes del gancho, el guion segundo a segundo
-//         y la lista de lo que hay que preparar.
-//   Teleprompter: a pantalla completa (sirve en el celular), a la velocidad de habla de la marca.
+// Modo grabación: utilidades de preparación (timeline, prepList) y teleprompter a pantalla completa.
 import { store } from '../core/store.js';
 import { icon, toast, emptyState } from '../core/ui.js';
 import { esc, wordCount } from '../core/utils.js';
-import { approvedVersion, scriptFor, brandConfig } from '../services/workflow.js';
+import { approvedVersion, brandConfig } from '../services/workflow.js';
 import { normalizeScript } from '../services/scriptkit.js';
-import { PLATFORMS, PRODUCTION_TYPES, HOOK_4P, RESOURCE_TYPES, byId } from '../services/methodology.js';
-import { editOf, SAFE_ZONE } from '../services/reels.js';
-import { pageHeader } from './shared.js';
-
-const LS = 'cs.prep.'; // casillas de «Qué preparar» (solo en este dispositivo)
-const readChecks = (id) => { try { return JSON.parse(localStorage.getItem(LS + id)) || {}; } catch { return {}; } };
-const writeChecks = (id, v) => { try { localStorage.setItem(LS + id, JSON.stringify(v)); } catch { /* */ } };
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 /** El guion en tramos con su segundo de inicio y fin, según las palabras por minuto de la marca. */
 export function timeline(script, wpm = 160) {
@@ -56,63 +45,12 @@ export function render(main, { params }) {
   const idea = store.get('ideas', id);
   const ver = idea && approvedVersion(id);
   if (!idea || !ver) {
-    main.innerHTML = `<div class="card">${emptyState(idea ? 'El guion aún no está aprobado' : 'Contenido no encontrado', 'El modo grabación usa el guion aprobado.', idea ? `<a class="btn btn-primary" href="#/contenido/${id}/guion">Ir al guion</a>` : '<a class="btn" href="#/contenidos">Contenidos</a>', 'camera')}</div>`;
+    main.innerHTML = `<div class="card">${emptyState(idea ? 'El guion aún no está aprobado' : 'Contenido no encontrado', 'El teleprompter usa el guion aprobado.', idea ? `<a class="btn btn-primary" href="#/contenido/${id}/guion">Ir al guion</a>` : '<a class="btn" href="#/contenidos">Contenidos</a>', 'camera')}</div>`;
     return null;
   }
   const s = normalizeScript(ver.data);
-  const cfg = brandConfig(idea.brandId);
-  const wpm = cfg.strategy?.wpm || 160;
-  const production = s.productionType || idea.productionType || 'cabeza';
-  const plat = (idea.platforms || [])[0] || 'tiktok';
-  const target = Number(store.find('platforms', (x) => x.brandId === idea.brandId && x.platform === plat)?.durationTarget) || byId(PLATFORMS, plat)?.defaultDuration || 45;
-  const { rows, total } = timeline(s, wpm);
-  if (mode === 'teleprompter') return teleprompter(main, idea, s, wpm);
-
-  const sub = editOf(cfg).raw?.subtitulos || {};
-  const subY = Number(sub.y) || 1300; const subH = Number(sub.alto) || 260;
-  const variants = [...new Set([...(String(idea.pitch?.variants || '').split('\n')), ...s.hookAlternatives.map((h) => h.textual || h.narrado)].map((x) => String(x || '').trim()).filter(Boolean))];
-  const checks = readChecks(id);
-  const prep = prepList(s, production);
-  const groups = [...new Set(prep.map((p) => p.group))];
-  const pct = (v) => `${(v / 1920) * 100}%`;
-
-  main.innerHTML = `${pageHeader({ title: idea.title, crumbs: `<a href="#/contenido/${id}/guion">${esc(idea.title)}</a>${icon('right', 'ic-sm')}<span>Modo grabación</span>`,
-    sub: `${esc(byId(PRODUCTION_TYPES, production)?.name || '')} · ≈ ${mmss(total)} a ${wpm} palabras/min · objetivo ${target} s`,
-    actions: production === 'animado' ? '' : `<a class="btn btn-primary" href="#/grabar/${id}/teleprompter">${icon('camera')}Abrir teleprompter</a>` })}
-    ${Math.abs(total - target) / target > 0.25 ? `<div class="notice warn" style="margin-bottom:12px">${icon('alert')}<div><p>El guion dura ≈ ${total} s y el objetivo es ${target} s. Puedes ajustarlo en el guion antes de grabar.</p></div></div>` : ''}
-    <div class="split rec-split">
-      <div class="stack-lg">
-        <section class="card"><div class="card-h"><h3>${icon('list')}Segundo a segundo</h3><span class="xs muted">Al ritmo de la marca (${wpm} palabras/min)</span></div>
-          <div class="table-wrap"><table class="tbl rec-tbl"><thead><tr><th>Segundo</th><th>Lo que se dice</th><th>Texto en pantalla</th><th>Lo que se ve</th></tr></thead><tbody>
-          ${rows.map((r) => `<tr class="${r.kind}"><td class="nowrap mono xs">${mmss(r.from)}–${mmss(r.to)}<div class="muted">${esc(r.label)}</div></td><td>${esc(r.voice)}</td><td class="small">${esc(r.screen || '')}</td>
-            <td class="small">${esc(r.visual || '')}${r.resource ? `<div class="xs"><span class="tag">${esc(byId(RESOURCE_TYPES, r.resource.type)?.name || r.resource.type)}</span> ${esc(r.resource.what || '')}</div>` : ''}</td></tr>`).join('')}
-          </tbody></table></div></section>
-        <section class="card"><div class="card-h"><h3>${icon('check')}Qué preparar</h3><span class="xs muted">Se guarda en este dispositivo</span></div><div class="card-b stack">
-          ${groups.map((g) => `<div class="divider-label">${esc(g)}</div>${prep.filter((p) => p.group === g).map((p) => `<label class="check"><input type="checkbox" data-prep="${esc(p.id)}" ${checks[p.id] ? 'checked' : ''}><span>${esc(p.text)}</span></label>`).join('')}`).join('')}
-        </div></section>
-      </div>
-      <aside class="stack-lg">
-        <section class="card"><div class="card-h"><h3>${icon('image')}Primer cuadro</h3></div><div class="card-b stack">
-          <div class="frame916" aria-label="Encuadre vertical con zonas seguras">
-            <div class="fz top" style="height:${pct(SAFE_ZONE.top)}"><span>interfaz</span></div>
-            <div class="fz bottom" style="height:${pct(SAFE_ZONE.bottom)}"><span>interfaz</span></div>
-            <div class="fz right" style="width:${(SAFE_ZONE.right / 1080) * 100}%;top:${pct(SAFE_ZONE.top)};bottom:${pct(SAFE_ZONE.bottom)}"></div>
-            ${production === 'cabeza' ? `<div class="fz face" style="top:${pct(300)};height:${pct(700)}"><span>tu cara</span></div>` : ''}
-            <div class="fz subs" style="top:${pct(subY)};height:${pct(subH)}"><span>subtítulos</span></div>
-            ${s.hook.textual ? `<div class="ff-text">${esc(s.hook.textual)}</div>` : ''}
-          </div>
-          ${s.hook.visual ? `<p class="small" style="margin:0"><b>Se ve:</b> ${esc(s.hook.visual)}</p>` : ''}
-          <p class="xs muted" style="margin:0">Nada importante en los ${SAFE_ZONE.top} px de arriba, ${SAFE_ZONE.bottom} de abajo ni ${SAFE_ZONE.right} de la derecha: los tapa la interfaz de la red.${production === 'cabeza' ? ' Deja libre la franja de la cara: los gráficos van debajo de la barbilla.' : ''}</p>
-        </div></section>
-        <section class="card"><div class="card-h"><h3>${icon('target')}Gancho</h3></div><div class="card-b stack small">
-          <p style="margin:0"><b>«${esc(s.hook.narrado)}»</b></p>
-          ${Object.values(s.hook.p4 || {}).some(Boolean) ? HOOK_4P.filter((p) => s.hook.p4[p.id]).map((p) => `<div><span class="muted">${esc(p.name)}:</span> ${esc(s.hook.p4[p.id])}</div>`).join('') : ''}
-          ${variants.length ? `<div class="divider-label">Variantes para probar</div>${variants.map((v) => `<div>· ${esc(v)}</div>`).join('')}<p class="xs muted" style="margin:0">Graba también la primera frase con una o dos variantes: así puedes publicar otra versión o probar una en cada red.</p>` : ''}
-        </div></section>
-      </aside>
-    </div>`;
-  main.querySelectorAll('[data-prep]').forEach((cb) => cb.addEventListener('change', () => { const c = readChecks(id); c[cb.dataset.prep] = cb.checked; writeChecks(id, c); }));
-  return null;
+  const wpm = brandConfig(idea.brandId).strategy?.wpm || 160;
+  return teleprompter(main, idea, s, wpm);
 }
 
 // ---------- Teleprompter ----------

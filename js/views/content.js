@@ -105,7 +105,7 @@ export function render(main, { params }) {
     // Contenedor nuevo por pestaña: evita que se acumulen listeners entre pestañas.
     const host = document.createElement('div'); body.append(host);
     const b = contentBundle(id);
-    const ctx = { id, refresh: () => { drawTabs(); drawBody(); }, setTab: switchTab };
+    const ctx = { id, refresh: () => { drawHead(); drawTabs(); drawBody(); }, setTab: switchTab };
     switch (tab) {
       case 'estrategia': cleanupTab = ideaTab.render(host, b, ctx); break;
       case 'guion': cleanupTab = scriptTab.render(host, b, ctx); break;

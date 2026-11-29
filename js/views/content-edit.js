@@ -49,35 +49,33 @@ export function render(host, b, ctx) {
     const skill = skillFor(opts.production);
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const ps = productionState(store.get('ideas', idea.id));
+    const canSend = fs.connected && fs.granted;
     const stepCard = `<section class="card step-card ${ps.edited ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
       <div><h3>${ps.edited ? `${icon('check')}Ya está editado` : 'Edita con Claude Code'}</h3>
         <p class="small muted">${ps.edited ? 'Ahora prográmalo o publícalo.' : !ps.recorded ? 'Primero confirma la grabación en la pestaña Grabación.' : '1. Copia el mensaje y pégalo en Claude Code (carpeta «Reels con Claude»). 2. Cuando la skill termine, confirma aquí.'}</p></div>
       <div class="step-acts">${ps.edited
         ? `<button class="btn btn-primary" data-topub>Ir a publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}`
-        : `<button class="btn btn-ai" data-msg2>${icon('copy', 'ic-sm')}Copiar mensaje para Claude Code</button><button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
+        : `<button class="btn btn-ai" data-msg>${icon('copy', 'ic-sm')}${canSend && !sent ? 'Preparar y copiar mensaje' : 'Copiar mensaje para Claude Code'}</button><button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
     </div></div></section>`;
     host.innerHTML = `${stepCard}<div class="split">
       <div class="stack-lg">
         ${folderNotice()}
-        <section class="card"><div class="card-h"><h3>${icon('film')}Opciones de este video</h3><span class="xs muted">Lo edita <code>${esc(skill)}</code></span></div>
-          <div class="card-b"><form class="form-grid cols-3" data-opts>${renderFields(fields(opts), opts)}</form>
-          <div class="field" style="margin-top:8px"><label>Carpeta del reel</label><div class="row"><span class="small muted">Reels/</span><input class="input input-sm" data-folder value="${esc(folderName)}" ${sent ? 'disabled' : ''} style="flex:1"></div>
-          <small class="hint">${sent ? 'Ya existe en la carpeta. Si la renombras en el Finder, la app la encuentra igual por su proyecto.json.' : 'Como las que crea la skill: fecha y tema.'}</small></div></div></section>
         ${st?.final ? `<section class="card"><div class="card-h"><h3>${icon('eye')}Video editado</h3><span class="xs muted">${esc(st.final.name)} · ${fmtSize(st.final.size)} · ${esc(fmtRelative(new Date(st.final.modified).toISOString()))}</span></div>
           <div class="card-b row" style="align-items:flex-start;gap:16px"><video data-final controls playsinline style="max-height:520px;max-width:100%;border-radius:12px;background:#000"></video>${st.portada ? '<img data-portada alt="Portada" style="max-height:520px;max-width:40%;border-radius:12px">' : ''}</div></section>` : ''}
+        <details class="card"><summary class="card-h"><h3>${icon('film')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
+          <div class="card-b"><form class="form-grid cols-3" data-opts>${renderFields(fields(opts), opts)}</form>
+          <div class="field" style="margin-top:8px"><label>Carpeta del reel</label><div class="row"><span class="small muted">Reels/</span><input class="input input-sm" data-folder value="${esc(folderName)}" ${sent ? 'disabled' : ''} style="flex:1"></div>
+          <small class="hint">${sent ? 'Ya existe en la carpeta. Si la renombras en el Finder, la app la encuentra igual por su proyecto.json.' : 'Como las que crea la skill: fecha y tema.'}</small></div></div></details>
       </div>
       <aside class="stack-lg sticky">
-        <section class="card"><div class="card-h"><h3>${icon('check')}En la carpeta</h3>${fs.connected && fs.granted ? `<button class="btn btn-sm" data-check>${icon('refresh', 'ic-sm')}Comprobar</button>` : ''}</div><div class="card-b stack small">
-          ${step(sent, 'Encargo', sent ? `Reels/${esc(st.folder)}/` : 'Aún no se ha enviado a edición')}
-          ${opts.production !== 'animado' ? `<a class="btn btn-sm" href="#/grabar/${idea.id}/teleprompter">${icon('camera', 'ic-sm')}Teleprompter</a>` : ''}
-          ${step(!!st?.takes?.length, 'Toma', st?.takes?.length ? st.takes.map((t) => `${esc(t.name)} <span class="muted">(${fmtSize(t.size)})</span>`).join('<br>') : 'Grábala y añádela aquí (se copia a Tomas/ con el id del contenido)')}
+        <section class="card"><div class="card-h"><h3>${icon('check')}En la carpeta</h3>${canSend ? `<button class="btn btn-sm" data-check>${icon('refresh', 'ic-sm')}Comprobar</button>` : ''}</div><div class="card-b stack small">
+          ${step(sent, 'Encargo', sent ? `Reels/${esc(st.folder)}/` : 'Se crea al pulsar «Preparar y copiar mensaje»')}
+          ${step(!!st?.takes?.length, 'Toma', st?.takes?.length ? st.takes.map((t) => `${esc(t.name)} <span class="muted">(${fmtSize(t.size)})</span>`).join('<br>') : 'Añádela aquí si quieres que se copie a Tomas/ con el id del contenido')}
           ${step(!!st?.final, 'Video editado', st?.final ? esc(st.final.name) : 'Lo deja la skill al exportar')}
-          ${fs.connected && fs.granted ? `
-            <button class="btn btn-primary" data-send>${icon('send', 'ic-sm')}${sent ? 'Actualizar encargo' : 'Enviar a edición'}</button>
+          ${canSend ? `
+            <button class="btn" data-send>${icon('send', 'ic-sm')}${sent ? 'Actualizar encargo' : 'Crear encargo'}</button>
             <label class="btn">${icon('upload', 'ic-sm')}Añadir toma<input type="file" accept="video/*,.mov,.mp4,.m4v" hidden data-take></label>
             <div data-progress class="xs muted"></div>` : `<button class="btn" data-dl>${icon('download', 'ic-sm')}Descargar el encargo</button><p class="xs muted" style="margin:0">Sin carpeta conectada: guarda los archivos en <code>Reels con Claude/Reels/${esc(folderName)}/</code> (proyecto.json) y en su subcarpeta <code>trabajo/</code> (los otros tres).</p>`}
-          <button class="btn btn-ai" data-msg>${icon('copy', 'ic-sm')}Copiar mensaje para Claude Code</button>
-          <p class="xs muted" style="margin:0">Pégalo en Claude Code abierto en la carpeta «Reels con Claude».</p>
         </div></section>
       </aside></div>`;
     bind();
@@ -111,7 +109,6 @@ export function render(host, b, ctx) {
   const readOpts = () => { const f = host.querySelector('[data-opts]'); return { ...opts, ...readFields(f, fields(opts)) }; };
 
   const bind = () => {
-    host.querySelector('[data-msg2]')?.addEventListener('click', () => host.querySelector('[data-msg]')?.click());
     host.querySelector('[data-edited]')?.addEventListener('click', async () => { await setEdited(idea.id, true); toast('Edición confirmada. Ahora prográmalo o publícalo.', 'success'); ctx.setTab('publicar'); });
     host.querySelector('[data-unedit]')?.addEventListener('click', async () => { await setEdited(idea.id, false); toast('Edición desmarcada', 'success'); draw(); });
     host.querySelector('[data-topub]')?.addEventListener('click', () => ctx.setTab('publicar'));
@@ -148,11 +145,20 @@ export function render(host, b, ctx) {
         prog.textContent = ''; toast(`Toma copiada como Tomas/${name}`, 'success'); await check(false); await draw();
       } catch (err) { prog.textContent = ''; toast(err.message, 'error'); }
     });
-    host.querySelector('[data-msg]').addEventListener('click', async () => {
+    host.querySelector('[data-msg]')?.addEventListener('click', async (e) => {
       opts = readOpts();
-      const folderName = st?.folder || host.querySelector('[data-folder]').value || reelFolderName(idea);
+      let folderName = st?.folder || host.querySelector('[data-folder]').value || reelFolderName(idea);
+      if (fs.connected && fs.granted && !st?.folder) {
+        try {
+          folderName = await withBusy(e.currentTarget, () => sendToEdit(idea.id, opts, folderName), 'Preparando…');
+          await copyText(editMessage({ folderName, opts, take: st?.takes?.[0]?.name || '' }));
+          toast(`Encargo creado en Reels/${folderName}/ y mensaje copiado`, 'success');
+          await draw();
+          return;
+        } catch (err) { toast(err.message, 'error'); return; }
+      }
       await copyText(editMessage({ folderName, opts, take: st?.takes?.[0]?.name || '' }));
-      toast(st?.folder || !fs.granted ? 'Mensaje copiado: pégalo en Claude Code' : 'Mensaje copiado. Antes, pulsa «Enviar a edición» para crear el encargo.', 'success');
+      toast(st?.folder || !fs.granted ? 'Mensaje copiado: pégalo en Claude Code' : 'Mensaje copiado', 'success');
     });
     host.querySelector('[data-dl]')?.addEventListener('click', () => {
       opts = readOpts();
@@ -172,7 +178,7 @@ export function render(host, b, ctx) {
     if (changed.includes('editado')) toast('Video editado encontrado: marcado como «Editado».', 'success');
     else if (changed.includes('grabado')) toast('Toma encontrada: marcado como «Grabado».', 'success');
     else if (verbose) toast('Comprobado: sin cambios.', 'info');
-    if (verbose && alive) await draw();
+    if ((verbose || changed.length) && alive) await draw();
   }
 
   draw().then(() => { if (alive && fs.connected && fs.granted && st) check(false).then(() => {}); });

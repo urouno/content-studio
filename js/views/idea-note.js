@@ -128,14 +128,17 @@ export function openIdeaNote({ idea = null, lane = 'review', onSaved } = {}) {
       if (!(await confirmDialog({ title: 'Descartar idea', message: 'Se guarda en «Descartadas» y puedes recuperarla cuando quieras.', confirm: 'Descartar' }))) return false;
       await setStatus(idea.id, 'descartada'); toast('Idea descartada', 'success'); onSaved?.(); return true;
     } });
-    if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir ficha`, onClick: async () => { await save(); go(`/contenido/${idea.id}`); return true; } });
+    if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir ficha`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
     else actions.push({ label: `${icon('sparkle', 'ic-sm')}Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
   } else actions.push({ label: 'Cancelar' });
   actions.push({ label: idea ? 'Guardar' : 'Guardar idea', kind: 'primary', onClick: async () => {
     const s = await save(); if (!s) return false;
     toast(idea ? 'Idea guardada' : 'Idea anotada', 'success'); onSaved?.(s); return true;
   } });
-  const m = modal({ title: idea ? 'Idea' : 'Nueva idea', body, size: 'md', actions });
+  const m = modal({
+    title: idea ? 'Idea' : 'Nueva idea', body, size: 'md', actions,
+    onClose: () => refs.forEach((r) => { if (r.preview) { URL.revokeObjectURL(r.preview); r.preview = ''; } }),
+  });
   m.el.querySelector('.modal').classList.add('modal-note');
   return m;
 }

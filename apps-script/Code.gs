@@ -464,7 +464,7 @@ function aiChain_(req) {
     if (AI_PROVIDERS.indexOf(p) === -1) throw err_('VALIDATION', 'Proveedor de IA no permitido: ' + p);
     var m = c && c.model ? String(c.model) : '';
     if (p === 'gemini') { m = m || 'gemini-flash-latest'; if (!/^gemini-[a-z0-9.\-]+$/i.test(m)) throw err_('VALIDATION', 'Modelo no permitido: ' + m); }
-    else if (p === 'claude') { m = m || 'claude-opus-5-5'; if (!/^claude-[a-z0-9.\-]+$/i.test(m)) throw err_('VALIDATION', 'Modelo no permitido: ' + m); }
+    else if (p === 'claude') { m = m || 'claude-sonnet-4-5'; if (!/^claude-[a-z0-9.\-]+$/i.test(m)) throw err_('VALIDATION', 'Modelo no permitido: ' + m); }
     else { m = m || 'auto'; if (!/^[a-z0-9][a-z0-9.\/:_\-]{0,119}$/i.test(m)) throw err_('VALIDATION', 'Modelo no permitido: ' + m); }
     return { provider: p, model: m };
   }).filter(function (c) { var k = c.provider + '|' + c.model; if (seen[k]) return false; seen[k] = true; return true; });
@@ -776,7 +776,7 @@ function aiModels_(req) {
 var ANTHROPIC_BASE = 'https://api.anthropic.com/v1';
 var ANTHROPIC_VERSION = '2026-10-21';
 // Modelos que aceptan la recuperación automática ante rechazos (fallbacks: "default").
-var CLAUDE_FALLBACK_MODELS = ['claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5', 'claude-fable-5-1'];
+var CLAUDE_FALLBACK_MODELS = ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-sonnet-4-0', 'claude-haiku-4-5'];
 
 function claudeKey_() {
   var k = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
@@ -791,7 +791,7 @@ function claudeHeaders_(withFallback) {
 }
 
 function claudeGenerate_(req, b, maxTokens) {
-  var model = String(req.model || 'claude-opus-5-5');
+  var model = String(req.model || 'claude-sonnet-4-5');
   if (!/^claude-[a-z0-9.\-]+$/i.test(model)) throw err_('VALIDATION', 'Modelo no permitido: ' + model);
   var gc = b.generationConfig || {};
   var textOf = function (c) { return ((c && c.parts) || []).map(function (p) { return p.text || ''; }).join('\n'); };
@@ -859,7 +859,7 @@ function claudeModels_() {
 
 /** Ejecuta en el editor para comprobar la clave de Claude. */
 function testClaude() {
-  var r = claudeGenerate_({ model: 'claude-opus-5-5' }, { contents: [{ role: 'user', parts: [{ text: 'Di "hola" en una palabra.' }] }], generationConfig: { maxOutputTokens: 200 } }, 200);
+  var r = claudeGenerate_({ model: 'claude-sonnet-4-5' }, { contents: [{ role: 'user', parts: [{ text: 'Di "hola" en una palabra.' }] }], generationConfig: { maxOutputTokens: 200 } }, 200);
   var txt = r.candidates[0].content.parts[0].text;
   console.log('Claude responde: ' + txt);
   return txt;

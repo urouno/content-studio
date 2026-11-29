@@ -1,9 +1,9 @@
 // Constructores de prompts (funciones puras; reciben el contexto ya filtrado por marca).
 import {
   methodologyBrief, methodologyShort, methodologyForIdeas, methodologyForScript,
-  KNOWLEDGE_LEVELS, STRUCTURES, HOOK_PATTERNS, CTA_TYPES, CTA_FOR_OBJECTIVE,
-  PLATFORMS, EVAL_CRITERIA, PRODUCTION_TYPES, GRAPHICS_PRESETS, HOOK_4P,
-  PRE_RECORD_CHECKLIST, CONTENT_TYPES,
+  KNOWLEDGE_LEVELS, HOOK_PATTERNS, CTA_FOR_OBJECTIVE,
+  PLATFORMS, PRODUCTION_TYPES, GRAPHICS_PRESETS, HOOK_4P,
+  CONTENT_TYPES,
   resourcesFor, structureById, lengthModeFor, targetWordsFor, byId, LENGTH_MODES,
 } from './methodology.js';
 
@@ -247,25 +247,6 @@ export function rewritePrompt({ script, mode, target, instruction, platform, dur
   }
 }
 
-export function evaluatePrompt({ script, durationTarget, localFindings }) {
-  return `Evalúa este guion como editor de contenido aplicando el Manual de guiones. NO des puntuaciones ni predicciones de viralidad o retención: da observaciones explicadas y mejoras concretas (reescrituras exactas).
-
-GUION:\n${JSON.stringify(script)}
-Duración objetivo: ${durationTarget} s (${script.lengthMode === 'largo' ? 'video largo' : 'video corto'}).
-Hallazgos automáticos ya detectados (no los repitas, compleméntalos): ${localFindings.map((f) => f.text).join(' | ') || 'ninguno'}
-
-CHECKLIST DE REFERENCIA:
-${PRE_RECORD_CHECKLIST.map((c) => `- ${c}`).join('\n')}
-
-Criterios: ${EVAL_CRITERIA.map((c) => `${c.id} (${c.name})`).join(', ')}.
-
-Devuelve JSON:
-{"criteria": [{"id": "id del criterio", "status": "ok|mejorable|problema", "observation": "qué ves y por qué importa", "suggestion": "cambio concreto o reescritura"}],
- "dropOffRisks": [{"section": índice de sección o -1 para el hook, "reason": "", "fix": ""}],
- "unverifiedClaims": [{"claim": "", "reason": ""}],
- "summary": "2-3 frases con lo más importante a mejorar"}`;
-}
-
 // Etapa de ideas (antes de aprobar): solo la idea en sí, como un post-it. Nada de título, gancho, pilar ni «por qué».
 // lengthMode: 'corto' | 'largo' | '' (que la IA elija el que mejor le quede a cada idea).
 export function ideasPrompt({ count, lengthMode = '', objective, topic, seed, existing = [], winners = [] }) {
@@ -310,13 +291,6 @@ Devuelve JSON: {"title": "título interno", "topic": "", "lengthMode": "${length
  "why": "por qué debería funcionar (hipótesis)", "risk": "qué podría fallar", "cta": "si el objetivo es vender: Comenta X y te mando…; si no, vacío"}`;
 }
 
-export function anglesPrompt({ idea, similar }) {
-  return `Esta idea es muy parecida a otras ya registradas. Propón 4 enfoques NUEVOS que la diferencien (otra lente propia, otro problema, otra audiencia, otra estructura u otro patrón de hook).
-IDEA: ${ideaSummary(idea)}
-SIMILARES: ${similar.map((s) => `"${s.title}"`).join(' | ')}
-Devuelve JSON: {"angles": [{"title": "", "problem": "", "format": "id de estructura", "hookIdea": "", "difference": "qué la hace distinta"}]}`;
-}
-
 export function researchPrompt({ topic, idea }) {
   return `Investiga el tema "${topic}" para preparar un video de la marca${idea ? ` (idea: ${idea.title})` : ''}.
 Entrega en Markdown breve:
@@ -325,24 +299,6 @@ Entrega en Markdown breve:
 3. Datos verificables útiles, cada uno con su fuente. Si no tienes fuente, márcalo como "sin verificar".
 4. Ángulos de video posibles (lente propia) con el patrón de hook sugerido.
 5. Qué NO afirmar sin comprobar.`;
-}
-
-export function hooksPrompt({ idea, script, count = 6, layer }) {
-  return `Genera ${count} hooks para este contenido con PATRONES DIFERENTES entre sí (${HOOK_PATTERNS.map((h) => h.id).join(', ')}).
-${idea ? ideaSummary(idea) : ''}
-${script ? `Promesa del guion: ${script.promise}\nDesarrollo resumido: ${(script.sections || []).map((s) => s.beat).join(' > ')}` : ''}
-${layer ? `Enfócate en la capa ${layer}, pero incluye las otras.` : ''}
-Reglas: primera frase directa, CERO ganchos vacíos ("espera a ver esto", "no vas a creer"), imagen potente en segundo 0, y cada hook debe poder cumplirse con el contenido. Para cada uno explica por qué funciona y qué riesgo tiene.
-Devuelve JSON: {"hooks": [{"patternId": "", "narrado": "", "visual": "", "textual": "", "auditivo": "", "why": "", "risk": ""}]}`;
-}
-
-export function ctaPrompt({ idea, script, objective }) {
-  const types = CTA_FOR_OBJECTIVE[objective] || CTA_TYPES.map((c) => c.id);
-  return `Propón 5 CTA naturales para este video, conectados con lo que se acaba de ver, de tipos: ${types.join(', ')}.
-${idea ? ideaSummary(idea) : ''}
-${script ? `Cierre actual: ${script.sections?.at(-1)?.voice || ''}` : ''}
-Si es venta/DM, prefiere CTA medible ("Comenta [PALABRA] y te mando el enlace").
-Devuelve JSON: {"ctas": [{"type": "", "text": "", "why": ""}]}`;
 }
 
 export function copiesPrompt({ script, idea, platforms, spoken = '', credits = '' }) {

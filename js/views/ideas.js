@@ -7,7 +7,6 @@ import { on } from '../core/events.js';
 import { icon, toast, modal, emptyState } from '../core/ui.js';
 import { esc, fmtRelative } from '../core/utils.js';
 import { pageHeader } from './shared.js';
-import { setStatus } from '../services/workflow.js';
 import { LANES, laneOf, moveToLane, approveIdea, ideaRefs, refImage } from '../services/ideas.js';
 import { openIdeaNote, openAiIdeas } from './idea-note.js';
 
@@ -47,7 +46,7 @@ export function render(mainEl) {
     if (ap) { e.stopPropagation(); await approveIdea(ap.dataset.approve); toast('Idea aprobada', 'success', { action: { label: 'Desarrollar', fn: () => go(`/contenido/${ap.dataset.approve}`) } }); draw(); return; }
     if (mv) { e.stopPropagation(); moveMenu(mv.dataset.move, draw); return; }
     if (qk) { openIdeaNote({ lane: qk.dataset.quick, onSaved: draw }); return; }
-    if (ro) { await setStatus(ro.dataset.reopen, 'idea', 'Recuperada'); toast('Idea recuperada', 'success'); draw(); return; }
+    if (ro) { await moveToLane(ro.dataset.reopen, 'review'); state.lane = 'review'; toast('Idea recuperada en «En valoración»', 'success'); draw(); return; }
     if (e.target.closest('[data-stop]')) return;
     const c = e.target.closest('.note'); if (c) openIdeaNote({ idea: store.get('ideas', c.dataset.id), onSaved: draw });
   });

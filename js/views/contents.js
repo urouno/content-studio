@@ -11,15 +11,16 @@ import { pageHeader, filterBar, statusBadge, platformShort, FLOW_STEPS } from '.
 import { progressOf, PROCESS_STEPS } from '../services/workflow.js';
 
 const state = { q: '', platform: '', step: '' };
-const STEP_FILTERS = [{ value: '', label: 'Todos' }, ...PROCESS_STEPS.map((s) => ({ value: s.id, label: `Falta: ${s.label.toLowerCase()}` })), { value: 'hecho', label: 'Terminados' }];
+const STEP_FILTERS = [{ value: '', label: 'Todos' }, ...PROCESS_STEPS.map((s) => ({ value: s.id, label: `Falta: ${s.label.toLowerCase()}` })), { value: 'proceso', label: 'En proceso (grabar/editar/publicar)' }, { value: 'hecho', label: 'Terminados' }];
 const check = (on, label) => `<span class="pchk ${on ? 'on' : ''}" title="${esc(label)}: ${on ? 'sí' : 'no'}">${on ? icon('check', 'ic-sm') : ''}</span>`;
 
 export function render(mainEl, { query }) {
   const main = document.createElement('div'); mainEl.append(main);
-  // Compatibilidad con los enlaces del panel (?g=guion, ?st=…): se traducen a «Falta: …».
-  const fromG = { ideas: 'guion', guion: 'guion', grabar: 'grabacion', editar: 'edicion', publicar: 'publicacion', publicado: 'hecho' };
+  // Compatibilidad con los enlaces del panel (?g=guion, ?g=proceso, ?st=…): si no viene filtro, limpia el anterior.
+  const fromG = { ideas: 'guion', guion: 'guion', proceso: 'proceso', grabar: 'grabacion', editar: 'edicion', publicar: 'publicacion', publicado: 'hecho' };
   if (query.g && fromG[query.g]) state.step = fromG[query.g];
-  else if (query.st) { const g = FLOW_STEPS.find((f) => f.statuses.includes(query.st))?.id; if (g) state.step = fromG[g] || ''; }
+  else if (query.st) { const g = FLOW_STEPS.find((f) => f.statuses.includes(query.st))?.id; state.step = (g && fromG[g]) || ''; }
+  else state.step = '';
   const draw = () => {
     const bId = app.brandId;
     const all = store.all('ideas', { brandId: bId }).filter((i) => statusIndex(i.status) >= statusIndex('aprobada'));
@@ -27,7 +28,7 @@ export function render(mainEl, { query }) {
     const rows = all.map((i) => ({ i, p: progressOf(i) }))
       .filter(({ i, p }) => (!state.platform || (i.platforms || []).includes(state.platform))
         && (!q || i.title.toLowerCase().includes(q))
-        && (!state.step || (state.step === 'hecho' ? !p.next : p.next?.id === state.step)))
+        && (!state.step || (state.step === 'hecho' ? !p.next : state.step === 'proceso' ? ['por_grabar', 'grabado', 'listo'].includes(i.status) : p.next?.id === state.step)))
       .sort((a, b) => a.p.pct - b.p.pct || b.i.updatedAt.localeCompare(a.i.updatedAt));
     const done = all.filter((i) => !progressOf(i).next).length;
     main.innerHTML = `${pageHeader({ title: 'Contenidos', sub: `${all.length} ideas aprobadas · ${done} terminadas. El avance se actualiza solo.` })}

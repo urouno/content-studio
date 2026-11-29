@@ -17,7 +17,7 @@ export const AI_PROVIDERS = [
   { id: 'openrouter', name: 'OpenRouter', key: 'OPENROUTER_API_KEY', where: 'openrouter.ai → Keys (empieza por sk-or-)', note: 'Solo se usan sus modelos gratuitos. Límite diario de solicitudes.', defModel: 'auto' },
   { id: 'cerebras', name: 'Cerebras', key: 'CEREBRAS_API_KEY', where: 'cloud.cerebras.ai → API Keys', note: 'Gratis con límites. Muy rápido.', defModel: 'auto' },
   { id: 'deepseek', name: 'DeepSeek', paid: true, key: 'DEEPSEEK_API_KEY', where: 'platform.deepseek.com → API Keys', note: 'De pago con saldo prepagado (muy barato). El chat de deepseek.com es gratis, su API no.', defModel: 'deepseek-chat' },
-  { id: 'claude', name: 'Claude', paid: true, search: true, key: 'ANTHROPIC_API_KEY', where: 'platform.claude.com', note: 'De pago por uso. La suscripción Claude Pro no incluye la API.', defModel: 'claude-opus-5-5' },
+  { id: 'claude', name: 'Claude', paid: true, search: true, key: 'ANTHROPIC_API_KEY', where: 'platform.claude.com', note: 'De pago por uso. La suscripción Claude Pro no incluye la API.', defModel: 'claude-sonnet-4-5' },
 ];
 export const providerInfo = (id) => AI_PROVIDERS.find((p) => p.id === id) || (id === 'claude-code' ? { id, name: 'Claude Code' } : { id, name: id });
 // Groq primero: es el más rápido. Para investigar, chainFor() pone delante a Gemini (búsqueda de Google).
@@ -34,7 +34,7 @@ export function modelFor(p) {
   const m = settings.get('aiModels') || {};
   if (m[p]) return m[p];
   if (p === 'gemini') return settings.get('model') || 'gemini-flash-latest';
-  if (p === 'claude') return settings.get('modelClaude') || 'claude-opus-5-5';
+  if (p === 'claude') return settings.get('modelClaude') || 'claude-sonnet-4-5';
   return providerInfo(p).defModel || 'auto';
 }
 

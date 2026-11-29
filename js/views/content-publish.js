@@ -5,7 +5,7 @@ import { icon, toast, confirmDialog, withBusy, emptyState, modal, renderFields, 
 import { esc, fmtDate, todayISO, copyText, debounce, fmtNum, fmtPct, daysBetween } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
 import { METRICS, DERIVED } from '../core/schema.js';
-import { approvedVersion, schedule, markPublished, addResult, scriptFor } from '../services/workflow.js';
+import { approvedVersion, schedule, removeSchedule, markPublished, addResult, scriptFor } from '../services/workflow.js';
 import { aiCopies } from '../services/assistant.js';
 import { derive } from '../services/analytics.js';
 import { aiGuard, platformLabel } from './shared.js';
@@ -90,10 +90,12 @@ export function renderPublishing(host, b, ctx) {
     const ready = ['listo', 'calendarizado', 'publicado', 'analizado'].includes(idea.status);
     const published = pubs.length > 0;
     const pending = cal.filter((c) => c.status !== 'publicado');
-    host.innerHTML = `<section class="card step-card ${published ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
-        <div><h3>${published ? `${icon('check')}Publicado` : pending.length ? 'Programado: confirma cuando se publique' : 'Publícalo ahora o prográmalo'}</h3>
-          <p class="small muted">${published ? `Listo. En unos días registra sus resultados.` : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Se publica a mano en cada red; aquí queda registrado.'}</p></div>
-        <div class="step-acts">${published ? `<button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button>` : `<button class="btn" data-add>${icon('calendar', 'ic-sm')}Programar</button><button class="btn btn-primary" data-now>${icon('send', 'ic-sm')}Publicar ahora</button>`}</div>
+    host.innerHTML = `<section class="card step-card ${published && !pending.length ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
+        <div><h3>${published ? (pending.length ? `${icon('check')}Publicado (${pending.length} pendiente${pending.length > 1 ? 's' : ''})` : `${icon('check')}Publicado`) : pending.length ? 'Programado: confirma cuando se publique' : 'Publícalo ahora o prográmalo'}</h3>
+          <p class="small muted">${published ? (pending.length ? 'Ya salió en al menos una red; todavía tienes fechas pendientes abajo.' : 'Listo. En unos días registra sus resultados.') : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Se publica a mano en cada red; aquí queda registrado.'}</p></div>
+        <div class="step-acts">${published
+          ? `<button class="btn" data-now>${icon('send', 'ic-sm')}Otra red</button><button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button>`
+          : `<button class="btn" data-add>${icon('calendar', 'ic-sm')}Programar</button><button class="btn btn-primary" data-now>${icon('send', 'ic-sm')}Publicar ahora</button>`}</div>
       </div></div></section>
       <div class="split"><div class="stack-lg">
         <section class="card"><div class="card-h"><h3>${icon('calendar')}Fechas programadas</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
@@ -122,7 +124,7 @@ export function renderPublishing(host, b, ctx) {
     if (t.dataset.add != null) openSchedule(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.tores != null) ctx.setTab('resultados');
     if (t.dataset.now != null) publishNow(idea, () => { draw(); ctx.refresh(); });
-    if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await store.remove('calendar', t.dataset.delcal); draw(); ctx.refresh(); } }
+    if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await removeSchedule(t.dataset.delcal); draw(); ctx.refresh(); } }
     if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText([c.title, c.caption, c.description, c.ctaText, (c.hashtags || []).join(' ')].filter(Boolean).join('\n\n')); toast('Copiado', 'success'); }
     if (t.dataset.pub) {
       const c = store.get('calendar', t.dataset.pub);

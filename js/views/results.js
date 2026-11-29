@@ -7,7 +7,7 @@ import { DERIVED } from '../core/schema.js';
 import { OBJECTIVES, byId } from '../services/methodology.js';
 import { buildRows, groupBy, DIMENSIONS, tableForPrompt } from '../services/analytics.js';
 import { aiInsights } from '../services/assistant.js';
-import { pageHeader, brandTag, platformLabel, aiGuard } from './shared.js';
+import { pageHeader, platformLabel, aiGuard } from './shared.js';
 import { openResultForm } from './content-publish.js';
 
 const state = { dim: 'hookPattern', metric: 'avgPct', sort: 'views', dir: -1, objective: 'retencion' };
@@ -17,10 +17,11 @@ const fmtM = (id, v) => { const d = DERIVED.find((x) => x.id === id); if (id ===
 export function render(main) {
   const draw = () => {
     const bId = app.brandId;
+    if (!bId) { main.innerHTML = `<div class="card">${emptyState('Primero crea una marca', 'Los resultados viven dentro de cada marca.', `<a class="btn btn-primary" href="#/marcas?new=1">${icon('plus')}Crear marca</a>`, 'brand')}</div>`; return; }
     const rows = buildRows(bId);
     const pending = store.all('publications', { brandId: bId }).filter((p) => store.get('ideas', p.ideaId) && !store.find('results', (r) => r.publicationId === p.id));
-    main.innerHTML = `${pageHeader({ title: 'Resultados y aprendizaje', sub: bId === 'all' ? 'Vista comparativa de todas las marcas. Para patrones e IA, selecciona una marca.' : `Marca: ${esc(app.brand()?.name)}`,
-      actions: bId !== 'all' ? `<button class="btn btn-ai" data-insights ${rows.length < 3 ? 'disabled title="Se necesitan al menos 3 contenidos medidos"' : ''}>${icon('sparkle')}Proponer mejoras con IA</button>` : '' })}
+    main.innerHTML = `${pageHeader({ title: 'Resultados y aprendizaje', sub: `Marca: ${esc(app.brand()?.name || '')}`,
+      actions: `<button class="btn btn-ai" data-insights ${rows.length < 3 ? 'disabled title="Se necesitan al menos 3 contenidos medidos"' : ''}>${icon('sparkle')}Proponer mejoras con IA</button>` })}
       ${pending.length ? `<section class="card" style="margin-bottom:16px"><div class="card-h"><h3>${icon('clock')}Publicaciones sin resultados</h3><span class="xs muted">${pending.length}</span></div><div class="card-b row">${pending.slice(0, 12).map((p) => { const i = store.get('ideas', p.ideaId); return i ? `<button class="btn btn-sm" data-res="${p.id}">${esc(i.title.slice(0, 40))} · ${platformLabel(p.platform)} · ${daysBetween(p.publishedAt, new Date())} d</button>` : ''; }).join('')}</div></section>` : ''}
       ${rows.length ? '' : `<div class="card">${emptyState('Aún no hay resultados registrados', 'Cuando publiques un contenido, registra sus métricas desde su pestaña Resultados o desde aquí. La app calculará tasas por alcance, comparará contenidos y detectará patrones.', '', 'chart')}</div>`}
       ${rows.length ? `
@@ -79,14 +80,14 @@ function objectiveTop(rows) {
     <p class="xs muted">Un contenido con muchas vistas puede no cumplir su objetivo, y uno con pocas vistas sí. Compara contenidos con el mismo objetivo.</p>`;
 }
 
-function contentsTable(rows, bId) {
+function contentsTable(rows) {
   const cols = [['title', 'Contenido'], ['views', 'Vistas'], ['avgPct', '% visto'], ['likeRate', 'MG/alc.'], ['commentRate', 'Com./alc.'], ['sendRate', 'Comp./alc.'], ['saveRate', 'Guard./alc.'], ['followsPer1k', 'Seg./1k'], ['inquiriesPer1k', 'Cons./1k'], ['conversionsPer1k', 'Conv./1k']];
   const val = (r, k) => (k === 'title' ? r.title : r.m[k]);
   const sorted = [...rows].sort((a, b) => { const x = val(a, state.sort); const y = val(b, state.sort); if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * state.dir; });
   // En celular los encabezados se ocultan (tabla en tarjetas): se ordena con este selector.
   const sortSel = `<label class="sort-m small">Ordenar por <select class="input input-sm" data-sortsel>${cols.map(([k, l]) => `<option value="${k}" ${state.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-  return `${sortSel}<div class="table-wrap"><table class="tbl"><thead><tr>${cols.map(([k, l]) => `<th class="${k === 'title' ? '' : 'num'} sortable" data-sort="${k}">${l}${state.sort === k ? (state.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}<th>Plataforma</th><th>Días</th>${bId === 'all' ? '<th>Marca</th>' : ''}</tr></thead><tbody class="mt">
-    ${sorted.map((r) => `<tr class="clickable" data-idea="${r.ideaId}"><td><b>${esc(r.title)}</b><div class="xs muted">${esc(r.dims.structure)} · ${esc(r.dims.hookPattern)} · ${esc(r.dims.duration)}</div></td>${cols.slice(1).map(([k]) => `<td class="num">${fmtM(k, r.m[k])}</td>`).join('')}<td class="small">${esc(platformLabel(r.platform))}</td><td class="num">${r.days ?? '—'}</td>${bId === 'all' ? `<td>${brandTag(r.brandId)}</td>` : ''}</tr>`).join('')}
+  return `${sortSel}<div class="table-wrap"><table class="tbl"><thead><tr>${cols.map(([k, l]) => `<th class="${k === 'title' ? '' : 'num'} sortable" data-sort="${k}">${l}${state.sort === k ? (state.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}<th>Plataforma</th><th>Días</th></tr></thead><tbody class="mt">
+    ${sorted.map((r) => `<tr class="clickable" data-idea="${r.ideaId}"><td><b>${esc(r.title)}</b><div class="xs muted">${esc(r.dims.structure)} · ${esc(r.dims.hookPattern)} · ${esc(r.dims.duration)}</div></td>${cols.slice(1).map(([k]) => `<td class="num">${fmtM(k, r.m[k])}</td>`).join('')}<td class="small">${esc(platformLabel(r.platform))}</td><td class="num">${r.days ?? '—'}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 

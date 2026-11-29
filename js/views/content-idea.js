@@ -17,7 +17,7 @@ import { icon, toast, withBusy, renderFields, bindAutosave } from '../core/ui.js
 import { esc } from '../core/utils.js';
 import { OBJECTIVES, CONTENT_TYPES, PRODUCTION_TYPES, LENGTH_MODES, PLATFORMS, platformsFor, lengthModeFor, structureById, byId } from '../services/methodology.js';
 import { aiScripts, aiDevelopIdea, aiResearch } from '../services/assistant.js';
-import { addVersion, scriptFor, brandConfig } from '../services/workflow.js';
+import { addVersion, newBlankVersion, scriptFor, brandConfig } from '../services/workflow.js';
 import { laneOf, approveIdea, ideaRefs, refImage, refsForAi } from '../services/ideas.js';
 import { aiGuard } from './shared.js';
 
@@ -61,21 +61,26 @@ export function render(host, b, ctx) {
     idea.format && structureById(idea.format) && `<span class="chip-k">${esc(structureById(idea.format).name)}</span>`,
   ].filter(Boolean).join('');
   const fields = FIELDS(mode);
-  const data = { ...idea, pitch: { ...(idea.pitch || {}) }, productionType: idea.productionType || 'cabeza' };
+  const data = { ...idea, pitch: { ...(idea.pitch || {}) }, productionType: mode === 'largo' ? 'cabeza' : (idea.productionType || 'cabeza') };
+  const filledCount = [idea.problem, idea.pitch?.promise, idea.pitch?.lens, idea.objective, idea.contentType, idea.pitch?.props, idea.pitch?.cta, idea.references].filter((v) => v != null && String(v).trim() !== '').length;
 
   host.innerHTML = `${lane === 'someday' || lane === 'review' ? `<div class="notice warn" style="margin-bottom:16px">${icon('info')}<div><b>Esta idea aún no está aprobada.</b><p style="margin:4px 0 0">Apruébala para desarrollarla y generar su guion.</p><button class="btn btn-sm btn-ok" data-approve style="margin-top:8px">${icon('check', 'ic-sm')}Aprobar idea</button></div></div>` : ''}
     <div class="idea-grid">
       <div class="stack-lg">
         <section class="card"><div class="card-b">
           <div class="chips-k">${chips}</div>
-          ${refs.length || idea.notes ? `<div class="seed-refs">${refs.map((r) => { const img = refImage(r); return r.kind === 'imagen' && img ? `<img src="${esc(img)}" alt="">` : r.kind === 'nota' ? `<span class="tag">${icon('text', 'ic-sm')}${esc(r.notes.slice(0, 80))}</span>` : `<a class="tag" href="${esc(r.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}${esc(String(r.url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>`; }).join('')}</div>` : ''}
+          ${refs.length ? `<div class="seed-refs">${refs.map((r) => { const img = refImage(r); return r.kind === 'imagen' && img ? `<img src="${esc(img)}" alt="">` : r.kind === 'nota' ? `<span class="tag">${icon('text', 'ic-sm')}${esc(r.notes.slice(0, 80))}</span>` : `<a class="tag" href="${esc(r.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}${esc(String(r.url).replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>`; }).join('')}</div>` : ''}
+          ${idea.notes ? `<p class="small muted" style="margin:${refs.length ? '10px' : '8px'} 0 0;white-space:pre-line">${esc(idea.notes)}</p>` : ''}
         </div></section>
-        <section class="card"><div class="card-h"><h3>Datos para el guion</h3><button class="btn btn-sm btn-ghost" data-fill title="Llena con IA los campos vacíos">${icon('wand', 'ic-sm')}Completar con IA</button></div>
+        <section class="card"><div class="card-h"><h3>Formato y plataforma</h3><button class="btn btn-sm btn-ghost" data-fill title="Llena con IA los campos opcionales vacíos">${icon('wand', 'ic-sm')}Completar detalles con IA</button></div>
           <div class="card-b"><form class="form-grid cols-3" data-form>
             <div class="field"><label>Formato</label><select class="input" data-mode>${LENGTH_MODES.map((m) => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>
             <div class="field"><label>Plataforma principal</label><select class="input" data-plat>${platformsFor(mode).map((p) => `<option value="${p.id}" ${p.id === plat ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
             <div class="field"><label>Duración (segundos)</label><input class="input" type="number" min="10" max="1800" data-dur value="${dur}"><small class="hint">${mode === 'largo' ? 'Largo: 300–1200 s' : 'Corto: 15–90 s'}</small></div>
-            ${renderFields(fields, data)}
+            <details class="more-fields span-3" ${filledCount ? 'open' : ''}>
+              <summary>${icon('down', 'ic-sm')}Afinar indicaciones para la IA (opcional)${filledCount ? ` <span class="muted">· ${filledCount} con datos</span>` : ''}</summary>
+              <div class="form-grid cols-3">${renderFields(fields, data)}</div>
+            </details>
           </form></div></section>
         <details class="card research-box"><summary class="card-h"><h3>${icon('search')}Investigar el tema con IA <span class="xs muted">(opcional)</span></h3></summary>
           <div class="card-b stack"><div class="row"><input class="input input-sm" data-topic value="${esc(idea.topic || idea.title)}" style="flex:1"><button class="btn btn-sm btn-ai" data-research>${icon('sparkle', 'ic-sm')}Investigar</button></div><div data-research-out class="research small"></div></div></details>
@@ -83,10 +88,10 @@ export function render(host, b, ctx) {
       <aside class="stack-lg sticky">
         <section class="card gen-card"><div class="card-b">
           <h3>${hasScript ? 'Guion' : 'Siguiente paso: el guion'}</h3>
-          <p class="small muted">${hasScript ? 'Ya tiene guion. Puedes generar opciones nuevas; las actuales se conservan.' : 'La IA escribe 2 opciones de guion listas para grabar: lo que dices, cómo se graba cada toma y la lista de tomas.'}</p>
+          <p class="small muted">${hasScript ? 'Ya tiene guion. Puedes generar opciones nuevas; las actuales se conservan.' : 'No hace falta llenar nada más: la IA escribe 2 opciones de guion listas para grabar con la identidad de tu marca y el Manual.'}</p>
           <button class="btn btn-ai btn-lg gen-btn" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('sparkle')}${hasScript ? 'Generar nuevas opciones' : 'Generar guion'}</button>
-          ${hasScript ? `<button class="btn gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : ''}
-          <p class="xs muted" style="margin:10px 0 0">Usa los datos de la izquierda, la identidad de la marca y el Manual de guiones. Si falta lo esencial, lo completa antes.</p>
+          ${hasScript ? `<button class="btn gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : `<button class="btn gen-btn" data-blank ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('edit')}Escribir guion a mano</button>`}
+          <p class="xs muted" style="margin:10px 0 0">Si dejaste vacíos los detalles opcionales, la IA los deduce antes de escribir.</p>
         </div></section>
       </aside>
     </div>`;
@@ -97,7 +102,9 @@ export function render(host, b, ctx) {
   host.querySelector('[data-mode]').addEventListener('change', async (e) => {
     const m = e.target.value; const cur = store.get('ideas', idea.id);
     const p = mainPlatformOf(cur, m);
-    await store.update('ideas', idea.id, { pitch: { ...(cur.pitch || {}), lengthMode: m, durationSec: targetDuration(cur, p, m) }, platforms: [p, ...(cur.platforms || []).filter((x) => x !== p)] });
+    const patch = { pitch: { ...(cur.pitch || {}), lengthMode: m, durationSec: targetDuration(cur, p, m) }, platforms: [p, ...(cur.platforms || []).filter((x) => x !== p)] };
+    if (m === 'largo' && cur.productionType && cur.productionType !== 'cabeza') patch.productionType = 'cabeza';
+    await store.update('ideas', idea.id, patch);
     ctx.refresh();
   });
   host.querySelector('[data-plat]').addEventListener('change', async (e) => {
@@ -107,6 +114,10 @@ export function render(host, b, ctx) {
   host.querySelector('[data-dur]').addEventListener('change', (e) => savePitch({ durationSec: Number(e.target.value) || dur }));
   host.querySelector('[data-approve]')?.addEventListener('click', async () => { await approveIdea(idea.id); toast('Idea aprobada', 'success'); ctx.refresh(); });
   host.querySelector('[data-goscript]')?.addEventListener('click', () => ctx.setTab('guion'));
+  host.querySelector('[data-blank]')?.addEventListener('click', async () => {
+    await auto.flush();
+    try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.setTab('guion'); } catch (err) { toast(err.message, 'error'); }
+  });
 
   /** Llena con IA solo los campos vacíos (no toca lo que ya escribiste). */
   const fillEmpty = async () => {
@@ -140,7 +151,12 @@ export function render(host, b, ctx) {
     await withBusy(btn, async () => {
       try {
         let cur = store.get('ideas', idea.id);
-        if (!cur.problem || !cur.objective) { btn.lastChild.textContent = 'Preparando la idea…'; await fillEmpty(); cur = store.get('ideas', idea.id); }
+        if (!cur.problem || !cur.objective) {
+          btn.lastChild.textContent = 'Preparando la idea…';
+          await fillEmpty();
+          cur = store.get('ideas', idea.id);
+          btn.lastChild.textContent = 'Escribiendo guion…';
+        }
         const m = modeOf(cur);
         const platform = mainPlatformOf(cur, m);
         const durationSec = Number(cur.pitch?.durationSec) || targetDuration(cur, platform, m);

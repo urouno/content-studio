@@ -37,8 +37,8 @@ export function render(mainEl) {
     const has = (...st) => ideas.filter((i) => st.includes(i.status));
 
     // ---------- Totales ----------
-    const kIdeas = ideas.filter((i) => laneOf(i));
-    const kScripts = has('guion', 'guion_aprobado');
+    const kIdeas = has('idea');
+    const kScripts = has('aprobada', 'guion', 'guion_aprobado');
     const kProcess = has('por_grabar', 'grabado', 'listo');
     const kSched = has('calendarizado');
     const kPub = has('publicado', 'analizado');
@@ -61,7 +61,7 @@ export function render(mainEl) {
     });
     has('listo').filter((i) => !scheduled.has(i.id)).forEach((i) => add('warn', 60 + ago(since(i)), i.title, `Está editado y sin fecha: prográmalo para no perderlo.`, `#/contenido/${i.id}/publicacion`, 'Programar'));
     has('grabado').filter((i) => ago(since(i)) >= 3).forEach((i) => add('warn', 50 + ago(since(i)), i.title, `Grabado hace ${ago(since(i))} días y sin editar.`, `#/contenido/${i.id}/edicion`, 'Editar'));
-    has('guion_aprobado', 'por_grabar').filter((i) => ago(since(i)) >= 5).forEach((i) => add('info', 40 + ago(since(i)), i.title, `Guion aprobado hace ${ago(since(i))} días: toca grabarlo.`, `#/grabar/${i.id}`, 'Grabar'));
+    has('guion_aprobado', 'por_grabar').filter((i) => ago(since(i)) >= 5).forEach((i) => add('info', 40 + ago(since(i)), i.title, `Guion aprobado hace ${ago(since(i))} días: toca grabarlo.`, `#/contenido/${i.id}/grabacion`, 'Grabar'));
     has('guion').filter((i) => ago(since(i)) >= 7).forEach((i) => add('info', 30 + ago(since(i)), i.title, `El guion lleva ${ago(since(i))} días en desarrollo sin aprobarse.`, `#/contenido/${i.id}/guion`, 'Revisar'));
     has('aprobada').filter((i) => ago(since(i)) >= 7).sort((a, b) => since(a).localeCompare(since(b))).slice(0, 3)
       .forEach((i) => add('info', 20 + ago(since(i)), i.title, `Aprobada hace ${ago(since(i))} días y sin desarrollar.`, `#/contenido/${i.id}`, 'Desarrollar'));
@@ -82,16 +82,16 @@ export function render(mainEl) {
     const upcoming = cal.filter((c) => c.status !== 'publicado' && c.date >= today && c.date <= toDateKey(addDays(now, 14))).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
     const days = [...new Set(upcoming.map((c) => c.date))];
     const dayLabel = (k) => { const d = daysBetween(parseDateKey(today), parseDateKey(k)); return d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'short' }).format(parseDateKey(k)); };
-    const ready = (i) => (statusIndex(i.status) >= statusIndex('listo') ? '<span class="rdy ok">Listo</span>' : `<span class="rdy ${daysBetween(parseDateKey(today), parseDateKey(store.find('calendar', (c) => c.ideaId === i.id)?.date || today)) <= 2 ? 'bad' : 'warn'}">Falta ${esc(STAGE_TODO[i.status] || 'terminar')}</span>`);
+    const ready = (i, date) => (statusIndex(i.status) >= statusIndex('listo') ? '<span class="rdy ok">Listo</span>' : `<span class="rdy ${daysBetween(parseDateKey(today), parseDateKey(date || today)) <= 2 ? 'bad' : 'warn'}">Falta ${esc(STAGE_TODO[i.status] || 'terminar')}</span>`);
 
     const connectHint = !isConfigured() ? `<div class="notice slim">${icon('cloud')}<div>Tus datos están solo en este navegador. Para tener copia en Google Sheets y usar la IA, abre <a href="#/ajustes/conexion">Ajustes → Conexión</a>.</div></div>` : '';
     main.innerHTML = `${pageHeader({ title: app.brand()?.name || 'Panel', sub: new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
       actions: `<button class="btn btn-primary" data-new>${icon('plus')}Nueva idea</button>` })}
       ${connectHint}
       <div class="kpis5">
-        ${kpi('#/ideas', '#f59e0b', 'bulb', kIdeas.length, 'Ideas', `${kIdeas.filter((i) => laneOf(i) === 'review').length} por valorar · ${kIdeas.filter((i) => laneOf(i) === 'approved').length} aprobadas`)}
-        ${kpi('#/contenidos?g=guion', '#6366f1', 'edit', kScripts.length, 'Guiones', `${has('guion').length} en desarrollo · ${has('guion_aprobado').length} aprobados`)}
-        ${kpi('#/contenidos', '#06b6d4', 'film', kProcess.length, 'En proceso', `${has('por_grabar').length} por grabar · ${has('grabado').length} por editar · ${has('listo').length} editados`)}
+        ${kpi('#/ideas', '#f59e0b', 'bulb', kIdeas.length, 'Ideas', `${kIdeas.filter((i) => laneOf(i) === 'review').length} por valorar · ${kIdeas.filter((i) => laneOf(i) === 'someday').length} algún día`)}
+        ${kpi('#/contenidos?g=guion', '#6366f1', 'edit', kScripts.length, 'Guiones', `${has('aprobada').length} por escribir · ${has('guion').length} por aprobar`)}
+        ${kpi('#/contenidos?g=proceso', '#06b6d4', 'film', kProcess.length, 'En proceso', `${has('por_grabar').length} por grabar · ${has('grabado').length} por editar · ${has('listo').length} editados`)}
         ${kpi('#/calendario', '#8b5cf6', 'calendar', kSched.length, 'Programados', nextSched ? `Próximo: ${fmtDate(nextSched.date)}` : 'Nada en agenda')}
         ${kpi('#/resultados', '#10b981', 'send', kPub.length, 'Publicados', `${pubMonth} este mes`)}
       </div>
@@ -100,7 +100,7 @@ export function render(mainEl) {
           ${acts.length ? `<ul class="acts">${acts.map((a, n) => actRow(a, n >= SHOW)).join('')}</ul>${acts.length > SHOW ? `<button type="button" class="card-more" data-more>Ver ${acts.length - SHOW} más</button>` : ''}`
             : `<div class="card-b"><p class="muted small" style="margin:0">${icon('check', 'ic-sm')} Todo al día. Nada urgente por ahora.</p></div>`}</section>
         <section class="card"><div class="card-h"><h3>Próximas publicaciones</h3><a class="small" href="#/calendario">Calendario</a></div>
-          ${upcoming.length ? `<div class="agenda">${days.map((k) => `<div class="ag-day"><div class="ag-h">${esc(dayLabel(k))}</div>${upcoming.filter((c) => c.date === k).map((c) => { const i = store.get('ideas', c.ideaId); return i ? `<a class="ag-item" href="#/contenido/${i.id}"><span class="ag-time">${esc(c.time || '—')}</span><span class="ag-body"><span class="ag-t">${esc(i.title)}</span><span class="ag-m">${esc(platformLabel(c.platform))} · <span style="color:${statusInfo(i.status).color}">${esc(statusInfo(i.status).name)}</span></span></span>${ready(i)}</a>` : ''; }).join('')}</div>`).join('')}</div>`
+          ${upcoming.length ? `<div class="agenda">${days.map((k) => `<div class="ag-day"><div class="ag-h">${esc(dayLabel(k))}</div>${upcoming.filter((c) => c.date === k).map((c) => { const i = store.get('ideas', c.ideaId); return i ? `<a class="ag-item" href="#/contenido/${i.id}"><span class="ag-time">${esc(c.time || '—')}</span><span class="ag-body"><span class="ag-t">${esc(i.title)}</span><span class="ag-m">${esc(platformLabel(c.platform))} · <span style="color:${statusInfo(i.status).color}">${esc(statusInfo(i.status).name)}</span></span></span>${ready(i, c.date)}</a>` : ''; }).join('')}</div>`).join('')}</div>`
             : `<div class="card-b"><p class="muted small" style="margin:0 0 10px">Nada programado en los próximos 14 días.</p>${has('listo').length ? `<a class="btn btn-sm" href="#/calendario">Programar ${has('listo').length} editados</a>` : ''}</div>`}</section>
       </div>`;
     main.querySelector('[data-new]').onclick = () => openIdeaNote({ onSaved: draw });

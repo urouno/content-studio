@@ -1,7 +1,7 @@
 // Pestaña «Grabación»: el guion aprobado convertido en indicaciones de tomas, el teleprompter
 // y el botón para confirmar que ya está grabado (pasa a Edición).
 import { store } from '../core/store.js';
-import { icon, toast, emptyState } from '../core/ui.js';
+import { icon, toast, emptyState, confirmDialog } from '../core/ui.js';
 import { esc } from '../core/utils.js';
 import { approvedVersion, productionState, setRecorded } from '../services/workflow.js';
 import { normalizeScript, SHOT_LABELS } from '../services/scriptkit.js';
@@ -68,7 +68,10 @@ export function render(host, b, ctx) {
 
   host.querySelectorAll('[data-chk]').forEach((cb) => cb.addEventListener('change', () => { const c = readChecks(idea.id); c[cb.dataset.chk] = cb.checked; writeChecks(idea.id, c); }));
   host.querySelector('[data-done]')?.addEventListener('click', async () => { await setRecorded(idea.id, true); toast('Grabación confirmada. Sigue la edición.', 'success'); ctx.setTab('edicion'); });
-  host.querySelector('[data-undo]')?.addEventListener('click', async () => { await setRecorded(idea.id, false); toast('Grabación desmarcada', 'success'); ctx.refresh(); });
+  host.querySelector('[data-undo]')?.addEventListener('click', async () => {
+    if (ps.edited && !(await confirmDialog({ title: 'Desmarcar grabación', message: 'Este video ya está marcado como editado. Al desmarcar la grabación también volverá a «Por grabar».', confirm: 'Desmarcar' }))) return;
+    await setRecorded(idea.id, false); toast('Grabación desmarcada', 'success'); ctx.refresh();
+  });
   host.querySelector('[data-next]')?.addEventListener('click', () => ctx.setTab('edicion'));
   return null;
 }

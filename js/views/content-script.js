@@ -4,8 +4,8 @@ import { store } from '../core/store.js';
 import { icon, toast, modal, withBusy, confirmDialog, emptyState, setSaving } from '../core/ui.js';
 import { esc, clone, deepSet, debounce } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
-import { scriptStats, normalizeScript, spokenText, SHOTS, SHOT_LABELS } from '../services/scriptkit.js';
-import { addVersion, saveVersionData, approveVersion, unlockScript, scriptFor, versionsFor, brandConfig } from '../services/workflow.js';
+import { scriptStats, normalizeScript, spokenText, localEvaluate, SHOTS, SHOT_LABELS } from '../services/scriptkit.js';
+import { addVersion, newBlankVersion, saveVersionData, approveVersion, unlockScript, scriptFor, versionsFor, brandConfig } from '../services/workflow.js';
 import { aiRewrite } from '../services/assistant.js';
 import { aiGuard } from './shared.js';
 import { modeOf, targetDuration } from './content-idea.js';
@@ -15,12 +15,16 @@ const shotBadge = (shot) => (shot ? `<span class="shot shot-${shot}">${esc(SHOT_
 
 export function render(host, b, ctx) {
   const { idea } = b;
-  const wpm = brandConfig(idea.brandId).strategy?.wpm || 160;
+  const cfg = brandConfig(idea.brandId);
+  const wpm = cfg.strategy?.wpm || 160;
   let script = scriptFor(idea.id);
   let versions = script ? versionsFor(script.id) : [];
   if (!versions.length) {
-    host.innerHTML = `<div class="card">${emptyState('Aún no hay guion', 'Revisa los datos de la idea y pulsa «Generar guion». La IA escribe opciones listas para grabar.', `<button class="btn btn-ai" data-go>${icon('sparkle')}Ir a generar el guion</button>`, 'edit')}</div>`;
+    host.innerHTML = `<div class="card">${emptyState('Aún no hay guion', 'Revisa los datos de la idea y pulsa «Generar guion», o escríbelo tú mismo.', `<div class="row" style="justify-content:center"><button class="btn btn-ai" data-go>${icon('sparkle')}Ir a generar el guion</button><button class="btn" data-blank>${icon('edit')}Escribir a mano</button></div>`, 'edit')}</div>`;
     host.querySelector('[data-go]').onclick = () => ctx.setTab('estrategia');
+    host.querySelector('[data-blank]').onclick = async () => {
+      try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.refresh(); } catch (err) { toast(err.message, 'error'); }
+    };
     return null;
   }
   let current = store.get('scriptVersions', script.currentVersionId) || versions[0];
@@ -47,6 +51,26 @@ export function render(host, b, ctx) {
     const aroll = draft.shotList.filter((t) => t.type === 'acamara');
     const broll = draft.shotList.filter((t) => t.type !== 'acamara');
     const shotItem = (t) => `<li><b>${esc(t.what)}</b>${t.angle || t.where ? `<span>${esc([t.angle, t.where].filter(Boolean).join(' · '))}</span>` : ''}</li>`;
+    const hasVoice = !!(draft.hook.narrado.trim() || draft.sections.some((x) => x.voice.trim()));
+    const problems = !lk && hasVoice
+      ? localEvaluate(draft, { avoid: cfg.voice?.avoid || '', keyword: idea.keyword || '', wpm }).filter((f) => f.severity === 'problema' && f.criterion !== 'promesa')
+      : [];
+    const prepSection = lk
+      ? (draft.prep || draft.shotList.length ? `<section class="card prep-card"><div class="card-h"><h3>${icon('camera')}Antes de grabar</h3></div><div class="card-b">
+          ${draft.prep ? `<p class="prep-t">${esc(draft.prep)}</p>` : ''}
+          ${draft.shotList.length ? `<div class="shotlist">${aroll.length ? `<div><h4>${shotBadge('acamara')} Tomas a cámara</h4><ol>${aroll.map(shotItem).join('')}</ol></div>` : ''}${broll.length ? `<div><h4>${shotBadge('apoyo')} Tomas de apoyo (B-roll)</h4><ol>${broll.map(shotItem).join('')}</ol></div>` : ''}</div>` : ''}
+        </div></section>` : '')
+      : `<details class="card prep-card" ${draft.prep || draft.shotList.length ? 'open' : ''}><summary class="card-h"><h3>${icon('camera')}Antes de grabar y lista de tomas</h3><span class="xs muted">${draft.shotList.length} toma${draft.shotList.length === 1 ? '' : 's'}</span></summary><div class="card-b stack">
+          ${line('Qué preparar', 'prep', draft.prep, 'Lugar, producto, herramientas o vestuario…')}
+          ${draft.shotList.length ? `<div class="stack" style="gap:6px">${draft.shotList.map((t, i) => `<div class="row" style="gap:6px;align-items:center">
+            <select class="shot-sel shot-${t.type}" data-p="shotList.${i}.type" aria-label="Tipo"><option value="acamara" ${t.type === 'acamara' ? 'selected' : ''}>A cámara</option><option value="apoyo" ${t.type !== 'acamara' ? 'selected' : ''}>Apoyo</option></select>
+            <input class="input input-sm" data-p="shotList.${i}.what" value="${esc(t.what)}" placeholder="Qué se graba" style="flex:2">
+            <input class="input input-sm" data-p="shotList.${i}.angle" value="${esc(t.angle || '')}" placeholder="Encuadre" style="flex:1">
+            <input class="input input-sm" data-p="shotList.${i}.where" value="${esc(t.where || '')}" placeholder="Dónde" style="flex:1">
+            <button type="button" class="icon-btn sm" data-delshot="${i}" title="Quitar toma">${icon('x', 'ic-sm')}</button>
+          </div>`).join('')}</div>` : ''}
+          <div><button type="button" class="btn btn-sm" data-addshot>${icon('plus', 'ic-sm')}Añadir toma</button></div>
+        </div></details>`;
     host.innerHTML = `<div class="script-v2">
       <div class="sc-bar">
         ${lk ? `<span class="badge" style="--bc:var(--ok)">${icon('lock', 'ic-sm')}Guion aprobado</span>`
@@ -57,10 +81,9 @@ export function render(host, b, ctx) {
       </div>
       <p class="sc-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span>Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
 
-      ${draft.prep || draft.shotList.length ? `<section class="card prep-card"><div class="card-h"><h3>${icon('camera')}Antes de grabar</h3></div><div class="card-b">
-        ${draft.prep ? `<p class="prep-t">${esc(draft.prep)}</p>` : ''}
-        ${draft.shotList.length ? `<div class="shotlist">${aroll.length ? `<div><h4>${shotBadge('acamara')} Tomas a cámara</h4><ol>${aroll.map(shotItem).join('')}</ol></div>` : ''}${broll.length ? `<div><h4>${shotBadge('apoyo')} Tomas de apoyo (B-roll)</h4><ol>${broll.map(shotItem).join('')}</ol></div>` : ''}</div>` : ''}
-      </div></section>` : ''}
+      ${problems.length ? `<div class="notice warn">${icon('alert')}<div><b>Revisa antes de aprobar</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${problems.slice(0, 4).map((f) => `<li>${esc(f.text)}${f.fix ? ` <span class="muted">— ${esc(f.fix)}</span>` : ''}</li>`).join('')}</ul></div></div>` : ''}
+
+      ${prepSection}
 
       <section class="card sc-card">
         <div class="sc-block sc-hook">
@@ -147,6 +170,8 @@ export function render(host, b, ctx) {
     if (ds.del != null) { if (await confirmDialog({ title: 'Quitar bloque', message: 'Se quita este bloque del guion.', confirm: 'Quitar' })) { draft.sections.splice(Number(ds.del), 1); markSave(); draw(); } }
     if (ds.up != null) { const i = Number(ds.up); if (i > 0) { [draft.sections[i - 1], draft.sections[i]] = [draft.sections[i], draft.sections[i - 1]]; markSave(); draw(); } }
     if (ds.down != null) { const i = Number(ds.down); if (i < draft.sections.length - 1) { [draft.sections[i + 1], draft.sections[i]] = [draft.sections[i], draft.sections[i + 1]]; markSave(); draw(); } }
+    if (ds.addshot != null) { draft.shotList.push({ type: 'apoyo', what: '', angle: '', where: '' }); markSave(); draw(); }
+    if (ds.delshot != null) { draft.shotList.splice(Number(ds.delshot), 1); markSave(); draw(); }
   });
 
   draw();

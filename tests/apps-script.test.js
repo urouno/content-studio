@@ -130,12 +130,12 @@ test('instalar() crea las hojas y un token de administrador válido', () => {
 });
 
 test('proxy de Claude: cabeceras, traducción de formato y errores', () => {
-  let reply = { code: 200, body: { model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 10, output_tokens: 5 } } };
+  let reply = { code: 200, body: { model: 'claude-sonnet-4-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 10, output_tokens: 5 } } };
   const { post, token, props, fetchCalls } = ready({ geminiResponder: () => reply });
   const body = { systemInstruction: { parts: [{ text: 'Eres guionista' }] }, contents: [{ role: 'user', parts: [{ text: 'Hola' }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 4000, responseMimeType: 'application/json' } };
-  assert.equal(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body }).error.code, 'AI_NOT_CONFIGURED');
+  assert.equal(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body }).error.code, 'AI_NOT_CONFIGURED');
   props.set('ANTHROPIC_API_KEY', 'SK-SECRET');
-  const ok = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body });
+  const ok = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body });
   assert.equal(ok.ok, true);
   assert.equal(ok.data.candidates[0].content.parts[0].text, '{"ok":true}');
   assert.equal(ok.data.usageMetadata.totalTokenCount, 15);
@@ -154,12 +154,12 @@ test('proxy de Claude: cabeceras, traducción de formato y errores', () => {
   assert.equal(hs.tools[0].type, 'web_search_20250305'); assert.equal(hs.fallbacks, undefined);
   // Errores
   reply = { code: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } };
-  const over = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body });
+  const over = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body });
   assert.equal(over.error.status, 529); assert.match(over.error.message, /saturado/);
   reply = { code: 402, body: { type: 'error', error: { type: 'billing_error', message: 'credit' } } };
-  assert.match(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body }).error.message, /crédito/);
+  assert.match(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body }).error.message, /crédito/);
   reply = { code: 200, body: { stop_reason: 'refusal', content: [], usage: {} } };
-  assert.match(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body }).error.message, /rechazó/);
+  assert.match(post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body }).error.message, /rechazó/);
   assert.equal(post({ action: 'ai.generate', token, provider: 'otro', body }).error.code, 'VALIDATION');
 });
 
@@ -310,10 +310,10 @@ test('columnas nuevas de una actualización: se añaden solas y guardan sus dato
 });
 
 test('Claude devuelve usedModel y un 200 con cuerpo no-JSON no rompe el proxy', () => {
-  const { post, token, props } = ready({ geminiResponder: () => ({ code: 200, body: { model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 5, output_tokens: 3 } } }) });
+  const { post, token, props } = ready({ geminiResponder: () => ({ code: 200, body: { model: 'claude-sonnet-4-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 5, output_tokens: 3 } } }) });
   props.set('ANTHROPIC_API_KEY', 'sk-ant-test');
-  const ok = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-opus-5-5', body: aiBody() });
-  assert.equal(ok.ok, true); assert.equal(ok.data.usedModel, 'claude-opus-5-5');
+  const ok = post({ action: 'ai.generate', token, provider: 'claude', model: 'claude-sonnet-4-5', body: aiBody() });
+  assert.equal(ok.ok, true); assert.equal(ok.data.usedModel, 'claude-sonnet-4-5');
 
   const broken = ready({ geminiResponder: () => ({ code: 200, body: '<html>error</html>' }) });
   broken.props.set('GEMINI_API_KEY', 'g');

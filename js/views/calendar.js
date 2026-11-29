@@ -135,8 +135,8 @@ function dayCard(c) {
 
 function drawList(host, entries) {
   const rows = entries.sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-  host.innerHTML = `<div class="card">${rows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Contenido</th><th>Marca</th><th>Plataforma</th><th>Estado</th><th>Responsable</th><th>Prioridad</th><th>Tipo</th></tr></thead><tbody>
-    ${rows.map((c) => { const i = store.get('ideas', c.ideaId); const late = c.status !== 'publicado' && c.date < todayISO(); return `<tr class="clickable" data-open="${i.id}"><td class="nowrap ${late ? 'late-txt' : ''}">${fmtDate(c.date)} ${c.time || ''}${late ? ' · retrasado' : ''}</td><td><b>${esc(i.title)}</b></td><td>${brandTag(c.brandId)}</td><td>${esc(platformLabel(c.platform))}</td><td>${c.status === 'publicado' ? '<span class="badge" style="--bc:var(--ok)">Publicado</span>' : statusBadge(i.status)}</td><td class="small">${esc(c.owner || '—')}</td><td class="small">${i.priority === 1 ? 'Alta' : i.priority === 3 ? 'Baja' : 'Media'}</td><td class="small">${esc(byId(CONTENT_TYPES, i.contentType)?.name || i.contentType || '—')}</td></tr>`; }).join('')}
+  host.innerHTML = `<div class="card">${rows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Contenido</th><th>Plataforma</th><th>Estado</th><th>Responsable</th><th>Tipo</th></tr></thead><tbody>
+    ${rows.map((c) => { const i = store.get('ideas', c.ideaId); const late = c.status !== 'publicado' && c.date < todayISO(); return `<tr class="clickable" data-open="${i.id}"><td class="nowrap ${late ? 'late-txt' : ''}">${fmtDate(c.date)} ${c.time || ''}${late ? ' · retrasado' : ''}</td><td><b>${esc(i.title)}</b></td><td>${esc(platformLabel(c.platform))}</td><td>${c.status === 'publicado' ? '<span class="badge" style="--bc:var(--ok)">Publicado</span>' : statusBadge(i.status)}</td><td class="small">${esc(c.owner || '—')}</td><td class="small">${esc(byId(CONTENT_TYPES, i.contentType)?.name || i.contentType || '—')}</td></tr>`; }).join('')}
     </tbody></table></div>` : emptyState('Sin publicaciones programadas', 'Programa contenidos desde su pestaña Publicación o arrastrándolos al calendario.', '', 'calendar')}</div>`;
   host.querySelector('tbody')?.addEventListener('click', (e) => { const tr = e.target.closest('[data-open]'); if (tr) go(`/contenido/${tr.dataset.open}`); });
 }
@@ -178,8 +178,8 @@ function bindDnD(main) {
 }
 
 function pickIdeaForDay(day) {
-  const items = store.all('ideas', { brandId: app.brandId }).filter((i) => !['descartada', 'publicado', 'analizado'].includes(i.status));
-  if (!items.length) { toast('No hay contenidos para programar', 'info'); return; }
+  const items = store.all('ideas', { brandId: app.brandId }).filter((i) => statusIndex(i.status) >= statusIndex('aprobada') && !['publicado', 'analizado'].includes(i.status));
+  if (!items.length) { toast('No hay contenidos aprobados para programar', 'info'); return; }
   import('../core/ui.js').then(({ modal }) => {
     const m = modal({ title: `Programar el ${fmtDate(day)}`, size: 'md', body: `<div class="stack">${items.slice(0, 60).map((i) => `<button class="btn" data-pick="${i.id}" style="justify-content:space-between;height:auto;padding:8px 12px"><span class="truncate">${esc(i.title)}</span>${statusBadge(i.status)}</button>`).join('')}</div>` });
     m.body.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) { m.close(); openSchedule(store.get('ideas', b.dataset.pick), null, { date: day }); } });
