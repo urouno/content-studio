@@ -1,11 +1,6 @@
 .topbar { position: sticky; top: 0; z-index: 50; height: var(--topbar-h); display: flex; align-items: center; gap: var(--sp-4); padding: 0 var(--sp-4); background: var(--surface); border-bottom: 1px solid var(--border); }
 .logo { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 700; white-space: nowrap; }
 .logo:hover { text-decoration: none; }
-.mainnav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.mainnav a { display: flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 520; white-space: nowrap; }
-.mainnav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
-.mainnav a.active { background: var(--accent-soft); color: var(--accent); }
-.mainnav a em { font-style: normal; font-size: var(--fs-xs); background: var(--surface-3); color: var(--text-2); border-radius: 10px; padding: 0 6px; }
 .topbar-r { display: flex; align-items: center; gap: var(--sp-2); }
 .offline-banner { background: var(--warn-soft); color: var(--warn); padding: 6px var(--sp-4); font-size: var(--fs-sm); border-bottom: 1px solid var(--border); }
 
@@ -41,10 +36,7 @@ main { padding: var(--sp-5) var(--sp-5) 80px; max-width: 1600px; margin: 0 auto;
   .g-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .split-l { grid-template-columns: 1fr; }
   .topbar { height: auto; flex-wrap: wrap; padding: 8px 16px; gap: 8px; }
-  .brand-switch { flex: 1; min-width: 0; } .brand-btn { max-width: 100%; }
-  .mainnav { order: 3; flex-basis: 100%; }
-  .mainnav a { padding: 6px 9px; }
-  .mainnav a span { display: none; }
+  .brand-switch { flex: 1; min-width: 0; }
   .kpis.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi .v { font-size: var(--fs-xl); }
   .page-h { align-items: flex-start; }

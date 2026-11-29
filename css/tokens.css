@@ -1,63 +1,64 @@
 /* =========================================================================
-   Tokens de diseño · "Studio Pulse" (v2.1)
-   Oscuro por defecto (pizarra profunda + índigo eléctrico), con variante clara.
-   Colores de estado del flujo en js/core/schema.js (PIPELINE).
+   Tokens de diseño · «Studio» (v3)
+   Única fuente de colores, tipografía, radios y medidas. Claro por defecto;
+   oscuro con data-theme="dark" o, si se eligió «Según el sistema», cuando el
+   sistema está en oscuro. Colores de estado del flujo en js/core/schema.js (PIPELINE).
+   Escala: radios 7/9/12/14 · alturas botón 34 (sm 28) · campo 36 (sm 30).
    ========================================================================= */
 :root {
-  --font: "Plus Jakarta Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --fs-xs: 11.5px; --fs-sm: 13px; --fs: 14px; --fs-md: 15.5px; --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px;
-  --r-sm: 10px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs: 14px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 22px; --fs-2xl: 28px;
+  --r-sm: 7px; --r: 9px; --r-lg: 12px; --r-xl: 14px; --r-pill: 999px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-  --topbar-h: 60px; --side-w: 232px;
+  --topbar-h: 56px; --side-w: 220px;
 
-  /* Colores de marca del sistema */
-  --indigo: #6366f1; --coral: #f43f5e; --cyan: #06b6d4; --emerald: #10b981; --amber: #f59e0b; --violet: #8b5cf6;
+  /* Colores de apoyo (estados del flujo, avisos). --indigo es el acento. */
+  --indigo: #3355e0; --coral: #f43f5e; --cyan: #06b6d4; --emerald: #10b981; --amber: #f59e0b; --violet: #8b5cf6;
 
   /* Claro */
-  --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f1f4f9; --surface-3: #e5e9f2;
-  --border: #e3e7ef; --border-strong: #cdd3df;
-  --text: #0f172a; --text-2: #46506a; --text-3: #7a849b;
-  --accent: #4f46e5; --accent-2: #6366f1; --accent-soft: #eef0ff; --accent-text: #ffffff;
-  --ok: #059669; --ok-soft: #e6f7f0; --warn: #b45309; --warn-soft: #fff4e0; --danger: #e11d48; --danger-soft: #ffe9ee;
-  --info: #0891b2; --info-soft: #e3f7fb;
-  --glass: rgba(255, 255, 255, .86); --glass-border: rgba(15, 23, 42, .08);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
-  --shadow: 0 6px 18px -6px rgba(15, 23, 42, .14), 0 1px 3px rgba(15, 23, 42, .06);
-  --shadow-lg: 0 24px 60px -12px rgba(15, 23, 42, .28);
-  --glow: 0 8px 24px -6px rgba(79, 70, 229, .45);
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f3f3f0; --surface-3: #e9e9e5;
+  --border: #e6e6e1; --border-strong: #d6d6cf;
+  --text: #1d1d1b; --text-2: #4f4f4a; --text-3: #6b6b64;
+  --accent: #3355e0; --accent-2: #2a47c4; --accent-soft: #edf0fd; --accent-text: #fff;
+  --ok: #0f8a5f; --ok-soft: #e7f5ee; --warn: #b45d09; --warn-soft: #fdf2e3; --danger: #d0353f; --danger-soft: #fdecec;
+  --info: #0e7490; --info-soft: #e5f4f7;
+  --glass: rgba(247, 247, 245, .9); --glass-border: rgba(0, 0, 0, .07);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .04);
+  --shadow: 0 4px 14px -4px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .04);
+  --shadow-lg: 0 18px 48px -12px rgba(0, 0, 0, .22);
+  --note-bg: #fffbea; --note-border: #f1e4b3;
   --brand: var(--accent);
   color-scheme: light;
 }
 
-/* Oscuro (por defecto; también si el sistema está en oscuro y se eligió "Según el sistema") */
+/* Oscuro (elegido en Ajustes) */
 :root[data-theme="dark"] {
-  --bg: #0b1222; --surface: #141d31; --surface-2: #1b2539; --surface-3: #26314a;
-  --border: rgba(255, 255, 255, .07); --border-strong: rgba(255, 255, 255, .13);
-  --text: #eef2ff; --text-2: #c2c9dc; --text-3: #8d96ad;
-  --accent: #818cf8; --accent-2: #a5b4fc; --accent-soft: rgba(99, 102, 241, .16); --accent-text: #ffffff;
-  --ok: #34d399; --ok-soft: rgba(16, 185, 129, .14); --warn: #fbbf24; --warn-soft: rgba(245, 158, 11, .14); --danger: #fb7185; --danger-soft: rgba(244, 63, 94, .14);
-  --info: #22d3ee; --info-soft: rgba(6, 182, 212, .14);
-  --glass: rgba(11, 18, 34, .82); --glass-border: rgba(255, 255, 255, .1);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow: 0 10px 25px -8px rgba(0, 0, 0, .55);
-  --shadow-lg: 0 28px 60px -12px rgba(0, 0, 0, .7);
-  --glow: 0 10px 28px -6px rgba(99, 102, 241, .6);
+  --indigo: #7b93ff;
+  --bg: #121213; --surface: #19191b; --surface-2: #202023; --surface-3: #2a2a2e;
+  --border: rgba(255, 255, 255, .08); --border-strong: rgba(255, 255, 255, .14);
+  --text: #ececee; --text-2: #b9b9bf; --text-3: #909098;
+  --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
+  --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .12); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .12); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .12);
+  --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .12);
+  --glass: rgba(18, 18, 19, .88); --glass-border: rgba(255, 255, 255, .08);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow: 0 8px 22px -8px rgba(0, 0, 0, .6); --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .7);
+  --note-bg: #26241b; --note-border: #3b3725;
   color-scheme: dark;
 }
+/* Oscuro según el sistema (mismos valores que arriba) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #0b1222; --surface: #141d31; --surface-2: #1b2539; --surface-3: #26314a;
-    --border: rgba(255, 255, 255, .07); --border-strong: rgba(255, 255, 255, .13);
-    --text: #eef2ff; --text-2: #c2c9dc; --text-3: #8d96ad;
-    --accent: #818cf8; --accent-2: #a5b4fc; --accent-soft: rgba(99, 102, 241, .16); --accent-text: #ffffff;
-    --ok: #34d399; --ok-soft: rgba(16, 185, 129, .14); --warn: #fbbf24; --warn-soft: rgba(245, 158, 11, .14); --danger: #fb7185; --danger-soft: rgba(244, 63, 94, .14);
-    --info: #22d3ee; --info-soft: rgba(6, 182, 212, .14);
-    --glass: rgba(11, 18, 34, .82); --glass-border: rgba(255, 255, 255, .1);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
-    --shadow: 0 10px 25px -8px rgba(0, 0, 0, .55);
-    --shadow-lg: 0 28px 60px -12px rgba(0, 0, 0, .7);
-    --glow: 0 10px 28px -6px rgba(99, 102, 241, .6);
+    --indigo: #7b93ff;
+    --bg: #121213; --surface: #19191b; --surface-2: #202023; --surface-3: #2a2a2e;
+    --border: rgba(255, 255, 255, .08); --border-strong: rgba(255, 255, 255, .14);
+    --text: #ececee; --text-2: #b9b9bf; --text-3: #909098;
+    --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
+    --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .12); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .12); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .12);
+    --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .12);
+    --glass: rgba(18, 18, 19, .88); --glass-border: rgba(255, 255, 255, .08);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow: 0 8px 22px -8px rgba(0, 0, 0, .6); --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .7);
+    --note-bg: #26241b; --note-border: #3b3725;
     color-scheme: dark;
   }
 }
