@@ -362,6 +362,13 @@ export const EMPTY_HOOK_PHRASES = [
   'no te imaginas lo que', 'te vas a sorprender',
 ];
 
+// Muletillas típicas de guion genérico de IA (prohibidas).
+export const AI_CLICHE_PHRASES = [
+  'alguna vez te has preguntado', 'cansado de', 'en el mundo actual', 'al siguiente nivel',
+  'descubre el secreto', 'no esperes más', 'no esperes mas', 'transforma tu vida',
+  'y eso no es todo', 'prepárate para', 'preparate para', 'en el vídeo de hoy', 'en el video de hoy',
+];
+
 export const EDITING_GUIDELINES = [
   { tip: 'Subtítulos incrustados, legibles y funcionales; contraste ≥ 4.5:1.', level: 'I' },
   { tip: 'Respetar zonas seguras: evitar texto en el 15 % superior e inferior y la franja derecha.', level: 'P' },

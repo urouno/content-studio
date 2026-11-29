@@ -86,28 +86,24 @@ ${brandContext(ctx, { compact })}`;
 function scriptSchemaFor(lengthMode = 'corto') {
   const isLong = lengthMode === 'largo';
   const hookObj = isLong
-    ? `{"patternId": "id de patrón", "narrado": "gancho 0:00-0:15 (promesa + resultado + por qué verlo completo)", "visual": "qué se ve en el segundo 0", "textual": "texto en pantalla ≤ 7 palabras", "auditivo": "sonido inicial o vacío"}`
-    : `{"patternId": "id de patrón", "narrado": "≤ 12 palabras, directo (sin ganchos vacíos)", "visual": "el primer cuadro: qué se ve en el segundo 0 (máx. 3 elementos, resultado ya enseñado)", "textual": "texto del primer cuadro ≤ 7 palabras", "auditivo": "sonido inicial o vacío", "p4": {"promesa": "qué gana quien lo ve", "prueba": "qué resultado real se enseña primero", "plan": "cómo, apenas un adelanto", "persona": "a quién le habla"}}`;
+    ? `{"patternId": "id de patrón", "narrado": "gancho 0:00-0:15 (promesa concreta + resultado + por qué verlo completo)", "visual": "qué se ve en el segundo 0", "textual": "texto en pantalla ≤ 7 palabras"}`
+    : `{"patternId": "id de patrón", "narrado": "primera frase directa que deje claro de qué va el video (sin ganchos vacíos ni saludos)", "visual": "qué se ve en el segundo 0 (imagen potente que confirma lo que dices)", "textual": "texto en pantalla ≤ 7 palabras que refuerce el gancho"}`;
   const secRes = isLong
     ? ''
-    : `, "resource": {"type": "id del catálogo de recursos o vacío", "what": "qué aparece, con las palabras de la voz (los renglones de la lista, la cifra dicha, el lugar)", "anchor": "1-4 palabras EXACTAS de la voz de esta sección donde entra"}`;
+    : `, "resource": {"type": "id del catálogo de recursos o vacío", "what": "qué aparece, con las palabras exactas de la voz", "anchor": "1-4 palabras EXACTAS de la voz de esta sección donde entra"}`;
   return `{
  "title": "título interno corto",
  "lengthMode": "${lengthMode}",
- "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion",
- "audience": "público concreto", "problem": "problema o duda del espectador con sus palabras",
- "promise": "qué obtiene el espectador al terminar (una frase)",
- "lens": "lente propia: qué postura, dato o ángulo propio aporta la marca (T7)",
- "finalLine": "última frase memorable / último gancho (T6: final primero)",
- "knowledgeLevel": 0-3, "structureId": "id de estructura", "contentType": "venta|familiaridad|memorable",
+ "structureId": "id de estructura",
+ "contentType": "venta|familiaridad|memorable",
+ "promise": "qué se lleva el espectador al terminar (una frase)",
+ "finalLine": "última frase memorable (T6: final primero)",
  "hook": ${hookObj},
- "hookAlternatives": [ {"patternId": "", "narrado": "", "visual": "", "textual": "", "auditivo": ""} ],
- "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso o capítulo de la estructura", "function": "contexto|problema|dato|explicacion|ejemplo|conflicto|prueba|giro|resultado|transicion|cta", "voice": "texto hablado exacto, listo para decir (sin tiempos ni acotaciones dentro)", "shot": "acamara|apoyo|pantalla", "visual": "CÓMO SE GRABA esta toma: encuadre o ángulo + qué se ve/qué haces (ej.: «Plano detalle cenital: tus manos destapando el depósito»)", "onScreenText": "texto en pantalla (corto) o vacío", "edit": "indicación breve de edición o vacío", "peak": 0-3${secRes} } ],
- "cta": {"type": "comentarios|guardados|compartidos|seguidores|dm|web|info|venta", "text": "texto hablado", "visual": "cómo se muestra"},
- "verify": [ {"claim": "afirmación", "reason": "por qué verificar"} ],
- "prep": "qué necesitas tener listo antes de grabar (lugar, producto, herramientas, vestuario), en 1-3 frases",
- "shotList": [ {"type": "acamara|apoyo", "what": "la toma concreta a grabar", "angle": "encuadre/ángulo (plano medio, detalle, cenital, contrapicado, cámara en mano, trípode…)", "where": "dónde se graba"} ],
- "visualNotes": "indicaciones visuales generales", "editingNotes": "indicaciones de edición generales"
+ "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso de la estructura", "voice": "texto hablado EXACTO, natural y continuo (1-3 frases que fluyan al leerse en voz alta, sin tiempos ni acotaciones)", "shot": "acamara|apoyo|pantalla", "visual": "CÓMO SE GRABA esta toma: encuadre + acción concreta frente a cámara", "onScreenText": "texto corto en pantalla o vacío", "peak": 0-3${secRes} } ],
+ "cta": {"type": "comentarios|guardados|compartidos|seguidores|dm|web|info|venta", "text": "cierre natural con identidad breve de la marca + llamado a la acción o pregunta abierta", "visual": "cómo se graba el cierre"},
+ "verify": [ {"claim": "afirmación con cifra o dato a confirmar", "reason": "por qué verificar"} ],
+ "prep": "qué tener listo antes de grabar (1-2 frases)",
+ "shotList": [ {"type": "acamara|apoyo", "what": "toma concreta a grabar", "angle": "encuadre/ángulo", "where": "dónde se graba"} ]
 }`;
 }
 
@@ -161,19 +157,41 @@ ${library.slice(0, 25).map((e) => `- ${e.id} [${e.resource || e.tipo}]${e.para ?
 Para reutilizar una: "type" = su tipo de recurso y "what" = «biblioteca: <id> · <texto nuevo con las palabras de la voz>».` : ''}`;
 }
 
+// Referencias de ritmo y estilo oral real (Resuelve Estudio): NO copiar tema ni marca, SÍ imitar naturalidad, ritmo, concreción y estructura.
+export const SHORT_SCRIPT_EXAMPLES = `ESTILO Y NIVEL DE CALIDAD OBLIGATORIO (imita ESTE ritmo oral, claridad y concreción; NUNCA copies el tema ni la marca de estos ejemplos):
+
+Ejemplo A (Dolor → Solución / Diagnóstico):
+- Gancho: «¿Te gustaría saber por qué tienes un vídeo así y otro así? Probablemente es porque no estás aplicando la regla del 80/20.»
+- Desarrollo: «Cuando planifiques el mes, divídelo así: un 80% de contenido seguro y un 20% experimental. Puede que ahora estés cometiendo uno de estos dos errores. Primero: diseñas un calendario donde todos los vídeos vistos juntos tienen sentido. El problema es que nadie los ve juntos: cada persona ve un vídeo suelto y no entiende nada. El segundo error es justo lo contrario: improvisar el mismo día, y así nunca sabes por qué algo funciona. Entonces, ¿qué deberías hacer? Entra a tu perfil, mira qué vídeos han funcionado mejor y haz la mayoría parecidos a ese. Pero ¿y el 20%? Mitad promoción y mitad formatos nuevos.»
+- Cierre: «Si tus vídeos pasan este filtro, funcionan. Somos [Marca] y si quieres ver ejemplos reales, los tienes en el perfil.»
+
+Ejemplo B (Lo que no haría / Lista con concreción, sin relleno):
+- Gancho: «Cinco cosas que no volvería a hacer si empezara desde cero después de subir más de 4.000 vídeos.»
+- Desarrollo: «Evitar salir en cámara. Si te da vergüenza, empieza con voz en off y planos por encima. Pero si sales en cámara consigues más autoridad y te reconocen antes. Segundo: esperar a tener el material perfecto. Lo único imprescindible es una ventana; no necesitas ni cámara cara ni mil focos. Tercero: grabar 50 veces la misma frase. Nadie nota la diferencia y casi siempre la primera es la mejor. Y como punto extra: pensar que todo el mundo ya vio lo que dijiste hace 6 meses. Repetirlo está bien, casi nadie se acuerda.»
+- Cierre: «Soy [Nombre] de [Marca], y hace 3 años empecé a hacer esto para empresas. ¿Cuál de estos errores cometías tú?»
+
+Ejemplo C (Prueba / Mostrar > decir / Directo al grano):
+- Gancho: «Si te pasa esto, tu café está quemado.» (Visual: café saliendo oscuro y burbujeando en la cafetera italiana)
+- Desarrollo: «Puede que lo hayas prensado con una cuchara pensando que así sale más fuerte. Pero lo único que consigues es que el agua tarde el doble en subir y queme el grano. Por lo tanto, el truco es justo al revés: llena el filtro al ras sin apretar, pon agua ya caliente en la base y retíralo del fuego en cuanto empiece a salir.»
+- Cierre: «Prueba esto mañana y dime si no cambia por completo. Somos [Marca], tostadores de café de especialidad.»`;
+
+export const ANTI_AI_RULES = `PROHIBIDO SONAR A IA O A ANUNCIO (si aparece algo de esto, el guion NO sirve):
+- PROHIBIDO empezar con: «¿Alguna vez te has preguntado…?», «¿Cansado de…?», «En el mundo actual…», «¿Quieres llevar tu X al siguiente nivel?», «Descubre el secreto…», «Hola a todos», «Bienvenidos», «En el video de hoy…», «Espera a ver esto», «No vas a creer…».
+- PROHIBIDO usar frases de anuncio cursi o relleno vacío: «¡No esperes más!», «¡Transforma tu vida!», «Y eso no es todo…», «Es fundamental recordar que…», «Cabe destacar…».
+- PROHIBIDO escribir como lista robótica de frases telegráficas sin conexión. Las secciones deben leerse de corrido como una persona real explicándole algo útil a un amigo, usando conectores orales reales («El problema es que…», «Pero ¿por qué pasa esto?», «Entonces, ¿qué haces?», «Por eso…», «Fíjate en esto:»).
+- PROHIBIDO dar consejos obvios o genéricos que diría cualquiera que no conoce el oficio. Da el detalle real, el error concreto o la prueba visible en cámara (mostrar > decir).`;
+
 // Lineamientos para que el guion salga LISTO PARA GRABAR (incluye consejos de grabación de creadores:
 // hablar natural, alternar tomas a cámara y de apoyo, enseñar el proceso real y planear las tomas).
 export const RECORDING_GUIDE = `GUION LISTO PARA GRABAR (obligatorio):
-- Escribe el texto EXACTO que se dice, como se habla con un amigo (natural, sin sonar leído ni a anuncio). Importa más CÓMO se dice que de qué se habla: con intención y energía.
-- Nada de relleno: cada frase se gana su lugar. El error más común es hablar de más; si una frase se puede quitar y se entiende igual, quítala.
+- Escribe el texto EXACTO que se dice en voz alta: como nota de voz a un amigo (prueba de los 11 años: claro, directo, sin tecnicismos innecesarios ni tono de anuncio).
+- Cada video se entiende solo: en 1 frase orgánica (tras el gancho o en el cierre) queda claro quién eres y qué haces, aunque sea la primera vez que te ven.
+- Nada de relleno: si una frase se puede quitar y se entiende igual, quítala (T3).
 - NO pongas tiempos, minutos ni segundos dentro del guion ni en los textos ("en el segundo 5 dices…" está prohibido). Solo lo que se dice y cómo se graba.
-- Cada bloque es UNA toma clara: "shot" = acamara (A-roll: hablando a cámara), apoyo (B-roll: haciendo cosas sin hablar a cámara, la voz va encima) o pantalla (captura, gráfico o texto). Alterna a cámara y apoyo para que haya cambio visual.
-- Las tomas de apoyo enseñan el proceso REAL y el detrás de cámaras (manos trabajando, el producto en uso, el taller, el error y cómo se resuelve): la gente conecta con el proceso, no solo con el resultado final.
-- En "visual" indica cómo se graba: encuadre o ángulo (plano medio, detalle, cenital, contrapicado, cámara fija en un lugar estratégico, en mano) y qué se ve. Varía los ángulos.
-- Si ayuda a la historia, provoca una acción o momento real frente a la cámara (probar, comparar, abrir, desarmar) en vez de solo explicarlo.
-- Detalles visuales concretos y reconocibles del lugar o del producto generan conexión: inclúyelos.
-- "shotList" = lista de tomas a grabar en orden práctico (primero a cámara, luego las de apoyo), tomas de apoyo cortas (3-6 s cada una) para que editar sea fácil. Solo tomas que la marca puede grabar de verdad con lo que tiene.
-- "prep" = lo que hay que tener listo antes de grabar.`;
+- Cada bloque es UNA toma clara: "shot" = acamara (A-roll: hablando a cámara), apoyo (B-roll: mostrando el proceso real mientras la voz va encima) o pantalla (captura, gráfico o texto). Alterna a cámara y apoyo para sostener la atención.
+- En "visual" indica una acción concreta frente a cámara (abrir, comparar, señalar el fallo, mostrar el antes/después) + encuadre (plano medio, detalle, cenital, cámara en mano). Nada de descripciones vagas como «persona sonriendo con energía».
+- "shotList" = lista práctica de tomas a grabar (primero a cámara, luego apoyo de 3-6 s), solo con cosas que la marca puede grabar de verdad.
+- "prep" = qué tener listo antes de grabar.`;
 
 export function scriptPrompt({
   idea, pillar, platform, durationSec, lengthMode, structureId, patternId = '',
@@ -194,16 +212,16 @@ export function scriptPrompt({
 
   const formatInstructions = isLong
     ? `- Video LARGO (${Math.round(sec / 60)} min ≈ ${words.range} palabras habladas en total; ~140–160 pal./min).
-- Organiza "sections" como capítulos/bloques: Gancho (0:00–0:15) + Credencial breve (15–30 s) + Mapa de partes + Capítulos (cada uno con mini-gancho, ejemplo real, reinicio de atención cada 60–90 s y transición con PERO / POR LO TANTO) + CTA intermedio tras entregar valor + Clímax al final + Cierre (resumen 1–2 frases + CTA + pregunta abierta).
+- Organiza "sections" como capítulos/bloques: Gancho (promesa + resultado + por qué verlo completo) + Credencial breve + Mapa de partes + Capítulos (cada uno con mini-gancho, ejemplo real, reinicio de atención y transición con PERO / POR LO TANTO) + CTA intermedio tras entregar valor + Clímax al final + Cierre (resumen 1–2 frases + CTA + pregunta abierta).
 - La última frase ("finalLine") debe ser memorable y digna de compartir.`
-    : `- Video CORTO (${sec} s ≈ ${words.approx} palabras habladas; referencia ${words.range} pal.).
-- Gancho de las 4 P en los primeros 3 s (${HOOK_4P.map((p) => `${p.name}: ${p.desc}`).join(' · ')}). El primer cuadro (hook.visual + hook.textual) enseña el resultado en el segundo 0, no lo promete.
-- Ritmo de corto: frases de <10 palabras (mezcladas con alguna media para borde derecho irregular) y cambio visual cada 3–5 s.
-- Que la última frase ("finalLine") sea memorable y empalme en bucle con la primera frase del gancho (TikTok y Reels repiten el video solos).`;
+    : `- Video CORTO (${sec} s ≈ ${words.approx} palabras habladas en total; rango ${words.range} palabras). No escribas un guion enano de 40 palabras si el objetivo son 45–60 s, ni uno eterno de 250.
+- Gancho (primeros 3 s): primera frase directa que nombra el problema, duda o prueba; sin saludos ni ganchos vacíos. El primer cuadro ("hook.visual") muestra el resultado o el problema en acción, no solo una cara hablando.
+- Ritmo irregular (T4): mezcla frases cortas de impacto (5–8 palabras) con frases naturales explicativas (12–18 palabras). Nunca escribas como telegrama ni como redacción escolar.
+- Cierre ("finalLine" + "cta"): remata con una frase clara que resuma la lección o abra conversación + identidad breve de la marca + un solo CTA natural (si es venta, medible: «Comenta [PALABRA] y te mando…»; si no, pregunta abierta o seguir).`;
 
   const schema = scriptSchemaFor(mode);
 
-  return `Convierte esta idea en ${versions > 1 ? `${versions} versiones DISTINTAS de guion (cada una con estructura y patrón de hook diferentes)` : 'un guion'} para ${platformName(platform)} en formato ${mode.toUpperCase()}.
+  return `Convierte esta idea en ${versions > 1 ? `${versions} versiones REALMENTE DISTINTAS de guion (distinta estructura, distinto gancho y distinto ángulo — no la misma redacción cambiada de palabras)` : 'un guion'} para ${platformName(platform)} en formato ${mode.toUpperCase()}.
 
 IDEA:
 ${ideaSummary(idea, pillar)}
@@ -214,11 +232,15 @@ ${formatInstructions}
 - Estructura: ${st ? `${st.id} (${st.name}: ${st.beats.join(' > ')})` : `elige la más adecuada del catálogo de ${mode}`}.
 ${pat ? `- Patrón de hook elegido: ${pat.id} (${pat.name} — "${pat.template}").` : '- Elige el patrón de hook más efectivo del catálogo (prohibidos ganchos vacíos).'}
 ${effType ? `- Tipo de contenido: ${byId(CONTENT_TYPES, effType)?.name || effType}.` : ''}
-${effLens ? `- Lente propia / postura del creador (T7): ${effLens}` : '- Aplica lente propia (T7): da un ángulo, dato o postura que nadie más diga.'}
+${effLens ? `- Lente propia / postura del creador (T7): ${effLens}` : '- Aplica lente propia (T7): di algo concreto que la experiencia de la marca sabe y casi nadie dice.'}
 ${effFinal ? `- Final primero / última frase deseada (T6): "${effFinal}" (construye el guion hacia ese cierre).` : '- Aplica final primero (T6): define primero la última frase en "finalLine" y dirige todo el guion hacia ella.'}
 - CTA recomendado para el objetivo: ${ctaHint || 'el más natural para el contenido'}.
-- Conecta las secciones usando PERO / POR LO TANTO (T1: contexto ↔ conflicto), nunca solo "y entonces".
-- Marca con "peak" (1-3) los momentos de mayor interés; deben ir de menor a mayor hasta el final (T2).
+- Conecta las secciones usando PERO / POR LO TANTO (T1: contexto ↔ conflicto), abriendo preguntas que responde el siguiente bloque, nunca solo "y entonces".
+- Marca con "peak" (1-3) los momentos de mayor interés; ordénalos de menor a mayor hasta el final (T2).
+
+${isLong ? '' : SHORT_SCRIPT_EXAMPLES}
+
+${ANTI_AI_RULES}
 
 ${isLong ? '' : resourcesBrief(production || idea.productionType || 'cabeza', graphics, library)}
 ${recentHooks.length ? `- NO repitas ni parafrasees estos hooks recientes de la marca: ${recentHooks.slice(0, 20).map((h) => `"${h}"`).join(' | ')}` : ''}
@@ -234,7 +256,7 @@ Devuelve JSON: ${versions > 1 ? `{"versions": [ ${schema} ]}` : schema}`;
 
 export function rewritePrompt({ script, mode, target, instruction, platform, durationSec, structureId, knowledgeLevel }) {
   const base = `GUION ACTUAL (JSON):\n${JSON.stringify(script)}\n\n`;
-  const keep = 'Mantén intacto todo lo que no se pide cambiar. Conserva la conexión PERO / POR LO TANTO y el tono conversacional. Devuelve el guion COMPLETO con el mismo esquema JSON.';
+  const keep = 'Mantén intacto todo lo que no se pide cambiar. Conserva la conexión PERO / POR LO TANTO, el ritmo irregular y el tono de nota de voz a un amigo (PROHIBIDO sonar a IA o a anuncio). Devuelve el guion COMPLETO con el mismo esquema JSON.';
   switch (mode) {
     case 'section': return `${base}Reescribe SOLO la sección con índice ${target} (0 = primera). ${instruction ? `Indicación: ${instruction}.` : 'Hazla más oral, con ritmo irregular y conexión PERO / POR LO TANTO.'} Asegura que encaje con la anterior y la siguiente. ${keep}`;
     case 'hook': return `${base}Mejora SOLO el hook principal (las 4 capas) y propone 3 nuevos hookAlternatives con patrones distintos. Reglas: primera frase directa, CERO ganchos vacíos ("espera a ver esto", "no vas a creer"), nombra el problema del público, imagen potente en el segundo 0, y la promesa debe cumplirse con el desarrollo existente. ${instruction || ''} ${keep}`;

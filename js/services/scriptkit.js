@@ -1,7 +1,7 @@
 // Utilidades de guion: normalización, métricas de texto y evaluador local (heurístico, sin IA).
 import { wordCount, estimateSeconds, tokens } from '../core/utils.js';
 import {
-  WRITTEN_PHRASES, EMPTY_HOOK_PHRASES, STRUCTURES, RESOURCE_TYPES, GRAPHICS_PRESETS,
+  WRITTEN_PHRASES, EMPTY_HOOK_PHRASES, AI_CLICHE_PHRASES, STRUCTURES, RESOURCE_TYPES, GRAPHICS_PRESETS,
   structureById, lengthModeFor, byId,
 } from './methodology.js';
 
@@ -132,6 +132,8 @@ export function localEvaluate(s, { durationTarget, avoid = '', keyword = '', wpm
   // Lenguaje y ritmo (T1, T4, T5)
   const allVoice = spokenText(s);
   const lower = allVoice.toLowerCase();
+  const cliches = AI_CLICHE_PHRASES.filter((p) => lower.includes(p));
+  if (cliches.length) add('lenguaje', 'problema', `Suena a guion genérico de IA («${cliches.join('», «')}»).`, 'Cámbialo por una frase directa y real, como si se lo explicaras a un amigo.');
   const written = WRITTEN_PHRASES.filter((p) => lower.includes(p));
   if (written.length) add('lenguaje', 'mejorable', `Expresiones poco orales: ${written.join(', ')}.`, 'Escribe como nota de voz a un amigo ("el primer paso es…").');
   const avoidList = String(avoid).split(/[,\n]/).map((x) => x.trim().toLowerCase()).filter(Boolean);

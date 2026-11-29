@@ -593,3 +593,19 @@ test('guion: listo para grabar (tomas a cámara y de apoyo, sin tiempos)', async
   assert.equal(s.sections[0].shot, 'apoyo'); assert.equal(s.sections[1].shot, '');
   assert.deepEqual(s.shotList.map((t) => t.type), ['apoyo', 'acamara']);
 });
+
+test('guion corto: incluye ejemplos de ritmo oral, reglas anti-IA y evaluador detecta clichés de IA', async () => {
+  const { scriptPrompt } = await import('../js/services/prompts.js');
+  const p = scriptPrompt({ idea: { title: 'Cómo limpiar retenedores sin dañarlos', objective: 'alcance' }, platform: 'tiktok', durationSec: 45, lengthMode: 'corto' });
+  assert.match(p, /ESTILO Y NIVEL DE CALIDAD OBLIGATORIO/);
+  assert.match(p, /PROHIBIDO SONAR A IA/);
+  const { normalizeScript, localEvaluate } = await import('../js/services/scriptkit.js');
+  const s = normalizeScript({
+    lengthMode: 'corto', promise: 'Limpiar retenedores',
+    hook: { narrado: '¿Alguna vez te has preguntado cómo limpiar retenedores?', visual: 'retenedor', textual: 'Retenedores' },
+    sections: [{ act: 'inicio', voice: 'Descubre el secreto para llevar tu higiene al siguiente nivel.', peak: 1 }],
+    cta: { type: 'guardados', text: 'Guárdalo.' },
+  });
+  const f = localEvaluate(s, { durationTarget: 30 });
+  assert.ok(f.some((x) => x.criterion === 'lenguaje' && x.severity === 'problema' && /genérico de IA/.test(x.text)));
+});

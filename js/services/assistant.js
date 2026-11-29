@@ -99,6 +99,7 @@ export async function aiScripts(idea, opts = {}) {
   const r = await generate({
     task: 'guion',
     system: P.systemPrompt(ctx, 'guionista', { task: 'guion', lengthMode, structureId: opts.structureId || '', patternId: opts.patternId || '' }),
+    temperature: 0.72,
     maxTokens,
     prompt: P.scriptPrompt({
       idea, pillar, ...opts, lengthMode,
@@ -118,7 +119,7 @@ export async function aiRewrite(idea, script, opts = {}) {
     task: 'guion',
     system: P.systemPrompt(brandCtx(idea.brandId, 'guion'), 'guionista', { task: 'guion', lengthMode, structureId: opts.structureId || script.structureId || '' }),
     prompt: `${P.rewritePrompt({ script, ...opts })}${isLong ? '' : `\n\n${P.resourcesBrief(script.productionType, script.graphics, await libraryFor(idea.brandId))}`}`,
-    temperature: 0.8,
+    temperature: 0.7,
     maxTokens: isLong ? 12000 : 7000,
   });
   return normalizeScript({ ...(r.json?.versions?.[0] || r.json), lengthMode, productionType: script.productionType, graphics: script.graphics });
