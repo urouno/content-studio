@@ -2,11 +2,11 @@
 import { store } from '../core/store.js';
 import { generate } from './ai.js';
 import * as P from './prompts.js';
-import { brandConfig, approvedVersion } from './workflow.js';
+import { brandConfig, approvedVersion, structureName } from './workflow.js';
 import { learningsFor, topContents } from './analytics.js';
 import { normalizeScript } from './scriptkit.js';
-import { structureName } from './workflow.js';
 import { docsContext, docsFor, templateFor, templateMarkdown, cleanDoc } from './branddocs.js';
+import { lengthModeFor } from './methodology.js';
 
 // `task` decide qué documentos de referencia se incluyen (ver DOC_TASKS en branddocs.js).
 export function brandCtx(brandId, task) {
@@ -40,32 +40,47 @@ function recentHooks(brandId, excludeIdeaId) {
 }
 
 // Etapa de ideas: solo el texto de cada idea (post-it). `seed` = idea propia que se pule o de la que salen más.
-export async function aiIdeas(brandId, { count = 6, format = '', objective = '', topic = '', seed = '' } = {}) {
+// lengthMode: 'corto' | 'largo' | '' (la IA elige el formato de cada idea).
+export async function aiIdeas(brandId, { count = 6, lengthMode = '', objective = '', topic = '', seed = '' } = {}) {
   const ctx = brandCtx(brandId, 'ideas');
   const existing = store.all('ideas', { brandId }).filter((i) => i.status !== 'descartada').map((i) => i.title).filter((t) => t && t !== seed);
   const winners = topContents(brandId, 5);
-  const r = await generate({ task: 'ideas', system: P.systemPrompt(ctx, 'estratega de contenido', { compact: true }), prompt: P.ideasPrompt({ count, format, objective, topic, seed, existing, winners }), maxTokens: 3000, temperature: 0.9 });
+  const r = await generate({
+    task: 'ideas',
+    system: P.systemPrompt(ctx, 'estratega de contenido', { task: 'ideas', lengthMode: lengthMode || 'corto', compact: true }),
+    prompt: P.ideasPrompt({ count, lengthMode, objective, topic, seed, existing, winners }),
+    maxTokens: 3000, temperature: 0.9,
+  });
   const list = r.json?.ideas || (Array.isArray(r.json) ? r.json : []);
-  return list.map((i) => ({ text: String(typeof i === 'string' ? i : i.idea || i.text || i.title || '').trim(), format: i?.format === 'largo' ? 'largo' : i?.format === 'corto' ? 'corto' : format })).filter((i) => i.text).slice(0, count);
+  const modeOf = (i) => (['corto', 'largo'].includes(i?.lengthMode) ? i.lengthMode : lengthMode || '');
+  return list.map((i) => ({ text: String(typeof i === 'string' ? i : i.idea || i.text || i.title || '').trim(), lengthMode: modeOf(i) })).filter((i) => i.text).slice(0, count);
 }
 
 // Etapa de desarrollo (idea aprobada): devuelve los campos de la ficha listos para guardar.
 export async function aiDevelopIdea(idea, refs = []) {
   const ctx = brandCtx(idea.brandId, 'ideas');
+  const lengthMode = lengthModeFor({ lengthMode: idea.pitch?.lengthMode, platform: (idea.platforms || [])[0], structureId: idea.format });
   const existing = store.all('ideas', { brandId: idea.brandId }).filter((i) => i.id !== idea.id && i.status !== 'descartada').map((i) => i.title);
-  const r = await generate({ task: 'ideas', system: P.systemPrompt(ctx, 'estratega de contenido'), prompt: P.developIdeaPrompt({ idea, refs, existing, winners: topContents(idea.brandId, 5) }), maxTokens: 4000 });
+  const r = await generate({
+    task: 'ideas',
+    system: P.systemPrompt(ctx, 'estratega de contenido', { task: 'ideas', lengthMode }),
+    prompt: P.developIdeaPrompt({ idea, refs, lengthMode, existing, winners: topContents(idea.brandId, 5) }),
+    maxTokens: 5000,
+  });
   const d = r.json?.ideas?.[0] || r.json || {};
+  const mode = d.lengthMode === 'largo' || d.lengthMode === 'corto' ? d.lengthMode : lengthMode;
   return {
     title: d.title || idea.title, topic: d.topic || '', audience: d.audience || '', problem: d.problem || '', keyword: d.keyword || '',
     objective: d.objective || '', funnel: d.funnel || '', contentType: d.contentType || '', format: d.format || '', productionType: d.productionType || '',
-    difficulty: d.difficulty || '', experimental: !!d.experimental, pitch: ideaPitch(d),
+    difficulty: d.difficulty || '', experimental: !!d.experimental, pitch: ideaPitch({ ...d, lengthMode: mode }),
     pillarId: ctx.pillars.find((p) => p.name.toLowerCase() === String(d.pillar || '').toLowerCase())?.id || idea.pillarId || '',
     cta: d.cta || '',
   };
 }
 
 export async function aiAngles(idea, similar) {
-  const r = await generate({ task: 'ideas', system: P.systemPrompt(brandCtx(idea.brandId, 'ideas'), 'estratega de contenido'), prompt: P.anglesPrompt({ idea, similar }) });
+  const lengthMode = lengthModeFor({ lengthMode: idea.pitch?.lengthMode, platform: (idea.platforms || [])[0], structureId: idea.format });
+  const r = await generate({ task: 'ideas', system: P.systemPrompt(brandCtx(idea.brandId, 'ideas'), 'estratega de contenido', { task: 'ideas', lengthMode }), prompt: P.anglesPrompt({ idea, similar }) });
   return r.json?.angles || [];
 }
 
@@ -74,27 +89,50 @@ export async function aiResearch(brandId, topic, idea) {
   return { text: r.text, sources: r.sources };
 }
 
-export async function aiScripts(idea, opts) {
+export async function aiScripts(idea, opts = {}) {
   const ctx = brandCtx(idea.brandId, 'guion');
   const pillar = idea.pillarId ? store.get('pillars', idea.pillarId) : null;
-  const r = await generate({ task: 'guion',
-    // Una versión cabe de sobra en 7.000 tokens; varias necesitan más.
-    system: P.systemPrompt(ctx), maxTokens: (opts.versions || 1) > 1 ? 12000 : 7000,
-    prompt: P.scriptPrompt({ idea, pillar, ...opts, recentHooks: recentHooks(idea.brandId, idea.id), library: await libraryFor(idea.brandId) }),
+  const lengthMode = lengthModeFor({
+    lengthMode: opts.lengthMode || idea.pitch?.lengthMode,
+    platform: opts.platform || (idea.platforms || [])[0],
+    durationSec: opts.durationSec,
+    structureId: opts.structureId || idea.format,
+  });
+  const isLong = lengthMode === 'largo';
+  const maxTokens = isLong
+    ? ((opts.versions || 1) > 1 ? 16000 : 12000)
+    : ((opts.versions || 1) > 1 ? 12000 : 7000);
+  const r = await generate({
+    task: 'guion',
+    system: P.systemPrompt(ctx, 'guionista', { task: 'guion', lengthMode, structureId: opts.structureId || '', patternId: opts.patternId || '' }),
+    maxTokens,
+    prompt: P.scriptPrompt({
+      idea, pillar, ...opts, lengthMode,
+      recentHooks: recentHooks(idea.brandId, idea.id),
+      library: isLong ? [] : await libraryFor(idea.brandId),
+    }),
   });
   const arr = r.json?.versions || (Array.isArray(r.json) ? r.json : [r.json]);
   const production = opts.production || idea.productionType || 'cabeza';
-  return arr.filter(Boolean).map((s) => normalizeScript({ ...s, productionType: production, graphics: opts.graphics || 'equilibrado' }));
+  return arr.filter(Boolean).map((s) => normalizeScript({ ...s, lengthMode, productionType: production, graphics: opts.graphics || 'equilibrado' }));
 }
 
-export async function aiRewrite(idea, script, opts) {
-  const r = await generate({ task: 'guion', system: P.systemPrompt(brandCtx(idea.brandId, 'guion')), prompt: `${P.rewritePrompt({ script, ...opts })}\n\n${P.resourcesBrief(script.productionType, script.graphics, await libraryFor(idea.brandId))}`, temperature: 0.8, maxTokens: 7000 });
-  // La reescritura conserva el tipo de producción y la cantidad de gráficos elegidos.
-  return normalizeScript({ ...(r.json?.versions?.[0] || r.json), productionType: script.productionType, graphics: script.graphics });
+export async function aiRewrite(idea, script, opts = {}) {
+  const lengthMode = lengthModeFor({ lengthMode: script.lengthMode || idea.pitch?.lengthMode, platform: opts.platform, durationSec: opts.durationSec, structureId: opts.structureId || script.structureId });
+  const isLong = lengthMode === 'largo';
+  const r = await generate({
+    task: 'guion',
+    system: P.systemPrompt(brandCtx(idea.brandId, 'guion'), 'guionista', { task: 'guion', lengthMode, structureId: opts.structureId || script.structureId || '' }),
+    prompt: `${P.rewritePrompt({ script, ...opts })}${isLong ? '' : `\n\n${P.resourcesBrief(script.productionType, script.graphics, await libraryFor(idea.brandId))}`}`,
+    temperature: 0.8,
+    maxTokens: isLong ? 12000 : 7000,
+  });
+  return normalizeScript({ ...(r.json?.versions?.[0] || r.json), lengthMode, productionType: script.productionType, graphics: script.graphics });
 }
 
 export async function aiEvaluate(idea, script, { durationTarget, localFindings }) {
-  const r = await generate({ task: 'evaluacion', system: P.systemPrompt(brandCtx(idea.brandId, 'evaluacion'), 'editor y evaluador de guiones'), prompt: P.evaluatePrompt({ script, durationTarget, localFindings }), temperature: 0.3 });
+  const lengthMode = lengthModeFor({ lengthMode: script.lengthMode || idea.pitch?.lengthMode, durationSec: durationTarget, structureId: script.structureId });
+  const r = await generate({ task: 'evaluacion', system: P.systemPrompt(brandCtx(idea.brandId, 'evaluacion'), 'editor y evaluador de guiones', { task: 'guion', lengthMode, structureId: script.structureId || '' }), prompt: P.evaluatePrompt({ script, durationTarget, localFindings }), temperature: 0.3 });
   return r.json;
 }
 
@@ -137,6 +175,9 @@ export function ideaPitch(r = {}) {
   const variants = (Array.isArray(r.variants) ? r.variants : []).map((v) => (typeof v === 'string' ? v : v?.text)).filter(Boolean);
   const p4 = r.p4 && typeof r.p4 === 'object' ? r.p4 : {};
   return {
+    lengthMode: r.lengthMode === 'largo' ? 'largo' : 'corto',
+    lens: r.lens || '',
+    finalLine: r.finalLine || '',
     firstFrameText: r.firstFrameText || '', firstFrameVisual: r.firstFrameVisual || '', variants: variants.join('\n'),
     p4: { promesa: p4.promesa || '', prueba: p4.prueba || '', plan: p4.plan || '', persona: p4.persona || '' },
     basedOn: r.basedOn || '', keepChange: r.keepChange || '', why: r.why || '', risk: r.risk || '',

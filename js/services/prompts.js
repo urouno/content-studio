@@ -1,5 +1,11 @@
 // Constructores de prompts (funciones puras; reciben el contexto ya filtrado por marca).
-import { methodologyBrief, methodologyShort, KNOWLEDGE_LEVELS, STRUCTURES, HOOK_PATTERNS, CTA_TYPES, CTA_FOR_OBJECTIVE, PLATFORMS, EVAL_CRITERIA, PRODUCTION_TYPES, GRAPHICS_PRESETS, HOOK_4P, resourcesFor, byId } from './methodology.js';
+import {
+  methodologyBrief, methodologyShort, methodologyForIdeas, methodologyForScript,
+  KNOWLEDGE_LEVELS, STRUCTURES, HOOK_PATTERNS, CTA_TYPES, CTA_FOR_OBJECTIVE,
+  PLATFORMS, EVAL_CRITERIA, PRODUCTION_TYPES, GRAPHICS_PRESETS, HOOK_4P,
+  PRE_RECORD_CHECKLIST, CONTENT_TYPES,
+  resourcesFor, structureById, lengthModeFor, targetWordsFor, byId, LENGTH_MODES,
+} from './methodology.js';
 
 const TRUTH_RULES = `REGLAS DE VERACIDAD (obligatorias):
 - No inventes datos técnicos, cifras, especificaciones, precios, resultados de clientes, estudios ni beneficios de productos.
@@ -58,31 +64,50 @@ export function brandContext(ctx, { compact = false } = {}) {
 
 export function platformName(id) { return byId(PLATFORMS, id)?.name || id; }
 
-export function systemPrompt(ctx, role = 'guionista', { compact = false } = {}) {
-  return `Eres un ${role} experto en contenido orgánico para video vertical (TikTok, Reels, Shorts) que trabaja para UNA sola marca.
-Escribe siempre en español, con el tono de la marca. Usa EXCLUSIVAMENTE el contexto de esta marca.
+export function systemPrompt(ctx, role = 'guionista', { compact = false, task = '', lengthMode = 'corto', structureId = '', patternId = '' } = {}) {
+  const isLong = lengthMode === 'largo';
+  const formatDesc = isLong ? 'video largo (YouTube 5–20 min)' : 'video vertical corto (TikTok, Reels, Shorts; 15–90 s)';
+  let methodBlock;
+  if (task === 'ideas') methodBlock = methodologyForIdeas({ lengthMode });
+  else if (task === 'guion') methodBlock = methodologyForScript({ lengthMode, structureId, patternId });
+  else if (compact) methodBlock = methodologyShort();
+  else methodBlock = methodologyBrief();
 
-${compact ? methodologyShort() : methodologyBrief()}
+  return `Eres un ${role} experto en contenido orgánico para ${formatDesc} que trabaja para UNA sola marca.
+Escribe siempre en español, con el tono de la marca. Usa EXCLUSIVAMENTE el contexto de esta marca y sigue estrictamente el método base provisto abajo.
+
+${methodBlock}
 
 ${TRUTH_RULES}
 
 ${brandContext(ctx, { compact })}`;
 }
 
-const SCRIPT_SCHEMA = `{
+function scriptSchemaFor(lengthMode = 'corto') {
+  const isLong = lengthMode === 'largo';
+  const hookObj = isLong
+    ? `{"patternId": "id de patrón", "narrado": "gancho 0:00-0:15 (promesa + resultado + por qué verlo completo)", "visual": "qué se ve en el segundo 0", "textual": "texto en pantalla ≤ 7 palabras", "auditivo": "sonido inicial o vacío"}`
+    : `{"patternId": "id de patrón", "narrado": "≤ 12 palabras, directo (sin ganchos vacíos)", "visual": "el primer cuadro: qué se ve en el segundo 0 (máx. 3 elementos, resultado ya enseñado)", "textual": "texto del primer cuadro ≤ 7 palabras", "auditivo": "sonido inicial o vacío", "p4": {"promesa": "qué gana quien lo ve", "prueba": "qué resultado real se enseña primero", "plan": "cómo, apenas un adelanto", "persona": "a quién le habla"}}`;
+  const secRes = isLong
+    ? ''
+    : `, "resource": {"type": "id del catálogo de recursos o vacío", "what": "qué aparece, con las palabras de la voz (los renglones de la lista, la cifra dicha, el lugar)", "anchor": "1-4 palabras EXACTAS de la voz de esta sección donde entra"}`;
+  return `{
  "title": "título interno corto",
+ "lengthMode": "${lengthMode}",
  "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion",
- "audience": "público concreto", "problem": "problema del espectador con sus palabras",
+ "audience": "público concreto", "problem": "problema o duda del espectador con sus palabras",
  "promise": "qué obtiene el espectador al terminar (una frase)",
+ "lens": "lente propia: qué postura, dato o ángulo propio aporta la marca (T7)",
+ "finalLine": "última frase memorable / último gancho (T6: final primero)",
  "knowledgeLevel": 0-3, "structureId": "id de estructura", "contentType": "venta|familiaridad|memorable",
- "hook": {"patternId": "id de patrón", "narrado": "≤ 12 palabras", "visual": "el primer cuadro: qué se ve en 0-3 s (máx. 3 elementos, el resultado ya enseñado)", "textual": "texto del primer cuadro ≤ 7 palabras", "auditivo": "sonido inicial o vacío", "p4": {"promesa": "qué gana quien lo ve", "prueba": "qué resultado real se enseña primero", "plan": "cómo, apenas un adelanto", "persona": "a quién le habla"}},
+ "hook": ${hookObj},
  "hookAlternatives": [ {"patternId": "", "narrado": "", "visual": "", "textual": "", "auditivo": ""} ],
- "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso de la estructura", "function": "contexto|problema|dato|explicacion|ejemplo|giro|resultado|transicion|cta", "voice": "texto hablado exacto", "onScreenText": "texto en pantalla", "visual": "plano / B-roll / acción", "edit": "indicación de edición", "peak": 0-3,
-   "resource": {"type": "id del catálogo de recursos o vacío", "what": "qué aparece, con las palabras de la voz (los renglones de la lista, la cifra dicha, el lugar)", "anchor": "1-4 palabras EXACTAS de la voz de esta sección donde entra"} } ],
+ "sections": [ {"act": "inicio|nudo|desenlace", "beat": "nombre del paso o capítulo de la estructura", "function": "contexto|problema|dato|explicacion|ejemplo|conflicto|prueba|giro|resultado|transicion|cta", "voice": "texto hablado exacto (nota de voz a 1 persona, conectado con PERO / POR LO TANTO)", "onScreenText": "texto en pantalla", "visual": "plano / B-roll / acción / reinicio visual", "edit": "indicación de edición", "peak": 0-3${secRes} } ],
  "cta": {"type": "comentarios|guardados|compartidos|seguidores|dm|web|info|venta", "text": "texto hablado", "visual": "cómo se muestra"},
  "verify": [ {"claim": "afirmación", "reason": "por qué verificar"} ],
  "visualNotes": "indicaciones visuales generales", "editingNotes": "indicaciones de edición generales"
 }`;
+}
 
 export function ideaSummary(idea, pillar) {
   return [
@@ -90,18 +115,22 @@ export function ideaSummary(idea, pillar) {
     idea.audience && `Público: ${idea.audience}`, idea.problem && `Problema del espectador: ${idea.problem}`,
     idea.keyword && `Palabra clave del público: ${idea.keyword}`, idea.objective && `Objetivo: ${idea.objective}`,
     idea.funnel && `Etapa del embudo: ${idea.funnel}`, idea.contentType && `Tipo: ${idea.contentType}`,
-    idea.format && `Formato: ${idea.format}`, idea.references && `Referencias/conocimiento disponible: ${idea.references}`,
+    idea.format && `Estructura sugerida: ${structureById(idea.format)?.name || idea.format}`,
+    idea.references && `Referencias/conocimiento disponible: ${idea.references}`,
     idea.notes && `Notas: ${idea.notes}`,
     idea.productionType && `Tipo de producción: ${byId(PRODUCTION_TYPES, idea.productionType)?.name || idea.productionType}`,
     ...pitchLines(idea.pitch),
   ].filter(Boolean).join('\n');
 }
 
-/** El empaque de la idea (primer cuadro, gancho de las 4 P…), para que el guion lo respete. */
+/** El empaque de la idea (formato, lente propia, final primero, primer cuadro, gancho de las 4 P…), para que el guion lo respete. */
 function pitchLines(p) {
   if (!p || typeof p !== 'object') return [];
   const p4 = p.p4 || {};
   return [
+    p.lengthMode && `Formato: ${p.lengthMode === 'largo' ? 'Video largo (5–20 min)' : 'Video corto (15–90 s)'}`,
+    p.lens && `Lente propia (T7): ${p.lens}`,
+    p.finalLine && `Última frase / final primero (T6): ${p.finalLine}`,
     p.firstFrameText && `Texto del primer cuadro: ${p.firstFrameText}`,
     p.firstFrameVisual && `Qué se ve en el primer cuadro: ${p.firstFrameVisual}`,
     p.variants && `Variantes del primer cuadro: ${String(p.variants).split('\n').filter(Boolean).join(' | ')}`,
@@ -111,7 +140,7 @@ function pitchLines(p) {
   ].filter(Boolean);
 }
 
-/** Reglas de los recursos visuales (las mismas que aplica la skill de edición al montar el video). */
+/** Reglas de los recursos visuales (las mismas que aplica la skill de edición al montar el video corto). */
 export function resourcesBrief(production = 'cabeza', graphics = 'equilibrado', library = []) {
   const pt = byId(PRODUCTION_TYPES, production) || PRODUCTION_TYPES[0];
   const pr = byId(GRAPHICS_PRESETS, graphics) || GRAPHICS_PRESETS[2];
@@ -130,53 +159,83 @@ ${library.slice(0, 25).map((e) => `- ${e.id} [${e.resource || e.tipo}]${e.para ?
 Para reutilizar una: "type" = su tipo de recurso y "what" = «biblioteca: <id> · <texto nuevo con las palabras de la voz>».` : ''}`;
 }
 
-export function scriptPrompt({ idea, pillar, platform, durationSec, structureId, knowledgeLevel, versions = 1, recentHooks = [], extra = '', production, graphics = 'equilibrado', library = [] }) {
-  const st = structureId ? byId(STRUCTURES, structureId) : null;
+export function scriptPrompt({
+  idea, pillar, platform, durationSec, lengthMode, structureId, patternId = '',
+  contentType = '', knowledgeLevel, versions = 1, recentHooks = [], extra = '',
+  production, graphics = 'equilibrado', library = [], lens = '', finalLine = '',
+}) {
+  const mode = lengthModeFor({ lengthMode: lengthMode || idea.pitch?.lengthMode, platform, durationSec, structureId: structureId || idea.format });
+  const isLong = mode === 'largo';
+  const sec = Number(durationSec) || (isLong ? 480 : 45);
+  const words = targetWordsFor(sec, mode);
+  const st = structureId ? structureById(structureId) : null;
+  const pat = patternId ? byId(HOOK_PATTERNS, patternId) : null;
   const lvl = byId(KNOWLEDGE_LEVELS, Number(knowledgeLevel)) || KNOWLEDGE_LEVELS[1];
   const ctaHint = (CTA_FOR_OBJECTIVE[idea.objective] || []).join(', ');
-  return `Convierte esta idea en ${versions > 1 ? `${versions} versiones DISTINTAS de guion (cada una con estructura y patrón de hook diferentes)` : 'un guion'} para ${platformName(platform)}.
+  const effLens = lens || idea.pitch?.lens || '';
+  const effFinal = finalLine || idea.pitch?.finalLine || '';
+  const effType = contentType || idea.contentType || '';
+
+  const formatInstructions = isLong
+    ? `- Video LARGO (${Math.round(sec / 60)} min ≈ ${words.range} palabras habladas en total; ~140–160 pal./min).
+- Organiza "sections" como capítulos/bloques: Gancho (0:00–0:15) + Credencial breve (15–30 s) + Mapa de partes + Capítulos (cada uno con mini-gancho, ejemplo real, reinicio de atención cada 60–90 s y transición con PERO / POR LO TANTO) + CTA intermedio tras entregar valor + Clímax al final + Cierre (resumen 1–2 frases + CTA + pregunta abierta).
+- La última frase ("finalLine") debe ser memorable y digna de compartir.`
+    : `- Video CORTO (${sec} s ≈ ${words.approx} palabras habladas; referencia ${words.range} pal.).
+- Gancho de las 4 P en los primeros 3 s (${HOOK_4P.map((p) => `${p.name}: ${p.desc}`).join(' · ')}). El primer cuadro (hook.visual + hook.textual) enseña el resultado en el segundo 0, no lo promete.
+- Ritmo de corto: frases de <10 palabras (mezcladas con alguna media para borde derecho irregular) y cambio visual cada 3–5 s.
+- Que la última frase ("finalLine") sea memorable y empalme en bucle con la primera frase del gancho (TikTok y Reels repiten el video solos).`;
+
+  const schema = scriptSchemaFor(mode);
+
+  return `Convierte esta idea en ${versions > 1 ? `${versions} versiones DISTINTAS de guion (cada una con estructura y patrón de hook diferentes)` : 'un guion'} para ${platformName(platform)} en formato ${mode.toUpperCase()}.
 
 IDEA:
 ${ideaSummary(idea, pillar)}
 
-PARÁMETROS:
-- Duración objetivo: ${durationSec} s (≈ ${Math.round(durationSec * 2.6)} palabras habladas en total).
+PARÁMETROS DEL USUARIO:
+${formatInstructions}
 - Nivel de conocimiento: ${lvl.name} → ${lvl.rules}
-- Estructura: ${st ? `${st.id} (${st.beats.join(' > ')})` : 'elige la más adecuada al objetivo del catálogo'}.
+- Estructura: ${st ? `${st.id} (${st.name}: ${st.beats.join(' > ')})` : `elige la más adecuada del catálogo de ${mode}`}.
+${pat ? `- Patrón de hook elegido: ${pat.id} (${pat.name} — "${pat.template}").` : '- Elige el patrón de hook más efectivo del catálogo (prohibidos ganchos vacíos).'}
+${effType ? `- Tipo de contenido: ${byId(CONTENT_TYPES, effType)?.name || effType}.` : ''}
+${effLens ? `- Lente propia / postura del creador (T7): ${effLens}` : '- Aplica lente propia (T7): da un ángulo, dato o postura que nadie más diga.'}
+${effFinal ? `- Final primero / última frase deseada (T6): "${effFinal}" (construye el guion hacia ese cierre).` : '- Aplica final primero (T6): define primero la última frase en "finalLine" y dirige todo el guion hacia ella.'}
 - CTA recomendado para el objetivo: ${ctaHint || 'el más natural para el contenido'}.
+- Conecta las secciones usando PERO / POR LO TANTO (T1: contexto ↔ conflicto), nunca solo "y entonces".
 - Incluye 3 hooks alternativos con patrones distintos al principal.
-- Gancho de las 4 P en los primeros 3 s (${HOOK_4P.map((p) => `${p.name}: ${p.desc}`).join(' · ')}). El primer cuadro (hook.visual + hook.textual) enseña el resultado, no lo promete.
-- Marca con "peak" (1-3) los momentos de mayor interés; deben crecer hacia el final.
-- Que la última frase empalme con el principio: TikTok y Reels repiten el video solos.
+- Marca con "peak" (1-3) los momentos de mayor interés; deben ir de menor a mayor hasta el final (T2).
 
-${resourcesBrief(production || idea.productionType || 'cabeza', graphics, library)}
+${isLong ? '' : resourcesBrief(production || idea.productionType || 'cabeza', graphics, library)}
 ${recentHooks.length ? `- NO repitas ni parafrasees estos hooks recientes de la marca: ${recentHooks.slice(0, 20).map((h) => `"${h}"`).join(' | ')}` : ''}
-${extra ? `- Indicaciones del usuario: ${extra}` : ''}
+${extra ? `- Indicaciones adicionales del usuario: ${extra}` : ''}
 
-Devuelve JSON: ${versions > 1 ? `{"versions": [ ${SCRIPT_SCHEMA} ]}` : SCRIPT_SCHEMA}`;
+Devuelve JSON: ${versions > 1 ? `{"versions": [ ${schema} ]}` : schema}`;
 }
 
 export function rewritePrompt({ script, mode, target, instruction, platform, durationSec, structureId, knowledgeLevel }) {
   const base = `GUION ACTUAL (JSON):\n${JSON.stringify(script)}\n\n`;
-  const keep = 'Mantén intacto todo lo que no se pide cambiar. Devuelve el guion COMPLETO con el mismo esquema JSON.';
+  const keep = 'Mantén intacto todo lo que no se pide cambiar. Conserva la conexión PERO / POR LO TANTO y el tono conversacional. Devuelve el guion COMPLETO con el mismo esquema JSON.';
   switch (mode) {
-    case 'section': return `${base}Reescribe SOLO la sección con índice ${target} (0 = primera). ${instruction ? `Indicación: ${instruction}.` : 'Hazla más clara, oral y con más interés.'} Asegura que encaje con la anterior y la siguiente. ${keep}`;
-    case 'hook': return `${base}Mejora SOLO el hook principal (las 4 capas) y propone 3 nuevos hookAlternatives con patrones distintos. El hook debe cumplir: ≤12 palabras, específico, nombra el problema del público, abre una pregunta que el video cierra, y la promesa debe cumplirse con el desarrollo existente. ${instruction || ''} ${keep}`;
-    case 'shorter': return `${base}Reduce la duración a ~${durationSec} s eliminando frases que no aportan (si una frase se puede quitar y se entiende igual, sobra). No elimines el hook, la resolución de la promesa ni el CTA. ${keep}`;
-    case 'longer': return `${base}Amplía la duración a ~${durationSec} s añadiendo ejemplos cotidianos o pasos útiles, nunca relleno ni datos inventados. ${keep}`;
-    case 'simplify': return `${base}Simplifica el lenguaje para nivel de conocimiento ${knowledgeLevel ?? 0}: palabras cotidianas, frases cortas, analogías concretas, sin perder precisión. Si una simplificación pierde un matiz importante, añádelo en "verify". ${keep}`;
-    case 'structure': { const st = byId(STRUCTURES, structureId); return `${base}Reestructura el guion con la estructura "${st?.name}" (${st?.beats.join(' > ')}). Conserva la información y la promesa. Devuelve el guion completo con structureId="${structureId}".`; }
+    case 'section': return `${base}Reescribe SOLO la sección con índice ${target} (0 = primera). ${instruction ? `Indicación: ${instruction}.` : 'Hazla más oral, con ritmo irregular y conexión PERO / POR LO TANTO.'} Asegura que encaje con la anterior y la siguiente. ${keep}`;
+    case 'hook': return `${base}Mejora SOLO el hook principal (las 4 capas) y propone 3 nuevos hookAlternatives con patrones distintos. Reglas: primera frase directa, CERO ganchos vacíos ("espera a ver esto", "no vas a creer"), nombra el problema del público, imagen potente en el segundo 0, y la promesa debe cumplirse con el desarrollo existente. ${instruction || ''} ${keep}`;
+    case 'shorter': return `${base}Reduce la duración a ~${durationSec} s eliminando toda frase sin objetivo (T3: si se puede quitar y se entiende igual, sobra). No elimines el hook, la resolución de la promesa, el final memorable ni el CTA. ${keep}`;
+    case 'longer': return `${base}Amplía la duración a ~${durationSec} s añadiendo ejemplos cotidianos, pruebas visibles o pasos útiles, nunca relleno ni datos inventados. ${keep}`;
+    case 'simplify': return `${base}Simplifica el lenguaje para nivel de conocimiento ${knowledgeLevel ?? 0} (prueba de los 11 años + tono de nota de voz a un amigo): palabras cotidianas, frases cortas mezcladas con medias, analogías concretas, sin perder precisión. Si una simplificación pierde un matiz importante, añádelo en "verify". ${keep}`;
+    case 'structure': { const st = structureById(structureId); return `${base}Reestructura el guion con la estructura "${st?.name}" (${st?.beats.join(' > ')}). Conserva la información, la lente propia y la promesa. Devuelve el guion completo con structureId="${st?.id || structureId}".`; }
     case 'platform': return `${base}Adapta el guion a ${platformName(platform)} (duración ~${durationSec} s, convenciones y CTA adecuados a esa plataforma). ${keep}`;
     default: return `${base}${instruction}. ${keep}`;
   }
 }
 
 export function evaluatePrompt({ script, durationTarget, localFindings }) {
-  return `Evalúa este guion como editor de contenido. NO des puntuaciones ni predicciones de viralidad o retención: da observaciones explicadas y mejoras concretas (reescrituras exactas).
+  return `Evalúa este guion como editor de contenido aplicando el Manual de guiones. NO des puntuaciones ni predicciones de viralidad o retención: da observaciones explicadas y mejoras concretas (reescrituras exactas).
 
 GUION:\n${JSON.stringify(script)}
-Duración objetivo: ${durationTarget} s.
+Duración objetivo: ${durationTarget} s (${script.lengthMode === 'largo' ? 'video largo' : 'video corto'}).
 Hallazgos automáticos ya detectados (no los repitas, compleméntalos): ${localFindings.map((f) => f.text).join(' | ') || 'ninguno'}
+
+CHECKLIST DE REFERENCIA:
+${PRE_RECORD_CHECKLIST.map((c) => `- ${c}`).join('\n')}
 
 Criterios: ${EVAL_CRITERIA.map((c) => `${c.id} (${c.name})`).join(', ')}.
 
@@ -188,49 +247,51 @@ Devuelve JSON:
 }
 
 // Etapa de ideas (antes de aprobar): solo la idea en sí, como un post-it. Nada de título, gancho, pilar ni «por qué».
-export const IDEA_FORMATS = [
-  { id: 'corto', name: 'Formato corto', desc: 'video vertical de 15 a 90 s (TikTok, Reels, Shorts)' },
-  { id: 'largo', name: 'Formato largo', desc: 'video horizontal de 6 a 20 min (YouTube)' },
-];
-export function ideasPrompt({ count, format, objective, topic, seed, existing = [], winners = [] }) {
-  const fmt = IDEA_FORMATS.find((f) => f.id === format);
+// lengthMode: 'corto' | 'largo' | '' (que la IA elija el que mejor le quede a cada idea).
+export function ideasPrompt({ count, lengthMode = '', objective, topic, seed, existing = [], winners = [] }) {
+  const fmt = lengthMode ? byId(LENGTH_MODES, lengthMode) : null;
   return `${seed ? `Parte de ESTA idea que anotó el equipo. Es el dolor, tema o contenido principal: respétalo.
 IDEA DE PARTIDA: ${seed}
 ${count > 1 ? `Púlela y saca ${count} versiones distintas a partir de ella (la primera, la versión pulida de la original).` : 'Devuelve solo la versión pulida de la idea.'}` : `Propón ${count} ideas de video DISTINTAS entre sí para la marca.`}
-Sigue los lineamientos de cómo crear contenido (método) y los lineamientos de la marca (voz, temas, límites, productos reales).
-${fmt ? `Formato: ${fmt.name} — ${fmt.desc}. Cada idea tiene que dar para ese formato.` : 'Puede ser formato corto (vertical, 15-90 s) o largo (YouTube, 6-20 min): elige el que mejor le quede a cada idea.'}
+Sigue los lineamientos de cómo crear contenido (método / manual de guiones) y los lineamientos de la marca (voz, temas, límites, productos reales).
+${fmt ? `Formato: ${fmt.name} — ${fmt.desc} Cada idea tiene que dar para ese formato.` : `Formato: elige para cada idea el que mejor le quede: ${LENGTH_MODES.map((m) => m.name).join(' o ')}.`}
 ${objective ? `Objetivo: ${objective}.` : ''}
 ${topic ? `Tema o punto de partida: ${topic}` : ''}
 ${winners.length ? `Lo que ya funcionó en esta marca (para inspirarte, no para copiar): ${winners.join(' | ')}` : ''}
-Parte de problemas o deseos reales del público, con sus palabras, no de lo que la marca quiere decir.
+Parte de problemas o deseos reales del público, con sus palabras, no de lo que la marca quiere decir. Nada genérico.
 ${existing.length ? `NO repitas ni reformules estas ideas existentes: ${existing.slice(0, 40).map((t) => `"${t}"`).join(' | ')}` : ''}
 ES SOLO LA IDEA, como un post-it: una o dos frases que digan de qué trata el video. NO escribas título, gancho, problema del espectador, pilar, objetivo, estructura, guion ni por qué funcionaría: eso se desarrolla después, cuando la idea se apruebe.
-Devuelve JSON: {"ideas": [{"idea": "una o dos frases", "format": "corto|largo"}]}`;
+Devuelve JSON: {"ideas": [{"idea": "una o dos frases", "lengthMode": "corto|largo"}]}`;
 }
 
-// Etapa de desarrollo (ya aprobada): de la idea-post-it a la ficha completa.
-export function developIdeaPrompt({ idea, refs = [], existing = [], winners = [] }) {
-  return `Esta idea ya está APROBADA. Desarróllala en una ficha completa SIN cambiar de qué trata.
+// Etapa de desarrollo (idea ya aprobada): de la idea-post-it a la ficha completa, con las reglas del manual.
+export function developIdeaPrompt({ idea, refs = [], lengthMode = 'corto', existing = [], winners = [] }) {
+  const isLong = lengthMode === 'largo';
+  return `Esta idea ya está APROBADA. Desarróllala en una ficha completa de video ${isLong ? 'LARGO (5–20 min)' : 'CORTO (15–90 s)'} SIN cambiar de qué trata.
 IDEA: ${idea.title}
 ${refs.length ? `REFERENCIAS QUE ANOTÓ EL EQUIPO:\n${refs.map((r) => `- ${r}`).join('\n')}` : ''}
 ${winners.length ? `LO QUE YA FUNCIONÓ EN ESTA MARCA (resultados medidos):\n${winners.map((w) => `- ${w}`).join('\n')}
 Si la idea se parece a alguno, dilo en "basedOn" y explica qué conserva y qué cambia en "keepChange".` : ''}
-En el feed no hay título: el empaque es el PRIMER CUADRO (lo que se ve en 0-3 s) y su texto en pantalla.
-Parte del problema real del público (sus palabras), no de lo que la marca quiere decir.
+${isLong ? 'En video largo, el empaque es el TÍTULO + MINIATURA (primer cuadro/concepto visual) y una promesa que justifique 5–20 min.' : 'En el feed no hay título: el empaque es el PRIMER CUADRO (qué se ve en el segundo 0) y su texto en pantalla.'}
+Reglas clave del manual:
+- Parte del problema o duda real del público (sus palabras), no de lo que la marca quiere decir.
+- Cumple el triángulo obligatorio (se entiende a qué te dedicas + entretenido + profesional) y el filtro de 3 preguntas.
+- Nada genérico: incluye su "lens" (lente propia: qué postura, dato o ángulo poco dicho aporta la marca) y su "finalLine" (última frase memorable).
 ${existing.length ? `No la confundas con estas otras ideas de la marca: ${existing.slice(0, 30).map((t) => `"${t}"`).join(' | ')}` : ''}
-Gancho de las 4 P en 3 s: ${HOOK_4P.map((p) => `${p.name} (${p.desc})`).join('; ')}. La prueba tiene que ser algo que la marca de verdad tiene.
-Tipo de producción: ${PRODUCTION_TYPES.map((p) => `${p.id} (${p.name})`).join(', ')}. Elige el que la idea necesite para enseñar lo que promete.
+${isLong ? '' : `Gancho de las 4 P en 3 s: ${HOOK_4P.map((p) => `${p.name} (${p.desc})`).join('; ')}. La prueba tiene que ser algo que la marca de verdad tiene.
+Tipo de producción: ${PRODUCTION_TYPES.map((p) => `${p.id} (${p.name})`).join(', ')}. Elige el que la idea necesite para enseñar lo que promete.`}
 "risk" dice sin rodeos qué podría fallar.
-Devuelve JSON: {"title": "título interno", "topic": "", "pillar": "nombre del pilar o vacío", "audience": "", "problem": "con las palabras del público", "keyword": "palabra que usaría el público", "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion", "funnel": "tofu|mofu|bofu|loyal", "contentType": "venta|familiaridad|memorable", "format": "id de estructura sugerida", "productionType": "cabeza|producto|animado", "difficulty": "facil|media|dificil", "experimental": false,
- "firstFrameText": "texto del primer cuadro, ≤ 7 palabras", "firstFrameVisual": "qué se ve en el primer cuadro: máx. 3 elementos, el resultado ya enseñado",
- "variants": [{"text": "otra versión del texto del primer cuadro", "why": "por qué se quedaría este público"}],
- "p4": {"promesa": "", "prueba": "", "plan": "", "persona": ""},
+Devuelve JSON: {"title": "título interno", "topic": "", "lengthMode": "${lengthMode}", "pillar": "nombre del pilar o vacío", "audience": "", "problem": "con las palabras del público", "keyword": "palabra que usaría el público", "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion", "funnel": "tofu|mofu|bofu|loyal", "contentType": "venta|familiaridad|memorable", "format": "id de estructura del catálogo de ${lengthMode}", "productionType": "${isLong ? 'cabeza' : 'cabeza|producto|animado'}", "difficulty": "facil|media|dificil", "experimental": false,
+ "lens": "lente propia de la marca sobre este tema", "finalLine": "última frase memorable",
+ "firstFrameText": "texto del primer cuadro o miniatura, ≤ 7 palabras", "firstFrameVisual": "qué se ve en el segundo 0 o miniatura: máx. 3 elementos, resultado ya enseñado",
+ "variants": [{"text": "otra versión del texto del primer cuadro/título", "why": "por qué se quedaría este público"}],
+ ${isLong ? '' : '"p4": {"promesa": "", "prueba": "", "plan": "", "persona": ""},'}
  "basedOn": "título del contenido que funcionó en el que se basa, o vacío", "keepChange": "qué conserva de lo que funcionó y qué cambia",
  "why": "por qué debería funcionar (hipótesis)", "risk": "qué podría fallar", "cta": "si el objetivo es vender: Comenta X y te mando…; si no, vacío"}`;
 }
 
 export function anglesPrompt({ idea, similar }) {
-  return `Esta idea es muy parecida a otras ya registradas. Propón 4 enfoques NUEVOS que la diferencien (otro problema, otra audiencia, otra estructura u otro patrón de hook).
+  return `Esta idea es muy parecida a otras ya registradas. Propón 4 enfoques NUEVOS que la diferencien (otra lente propia, otro problema, otra audiencia, otra estructura u otro patrón de hook).
 IDEA: ${ideaSummary(idea)}
 SIMILARES: ${similar.map((s) => `"${s.title}"`).join(' | ')}
 Devuelve JSON: {"angles": [{"title": "", "problem": "", "format": "id de estructura", "hookIdea": "", "difference": "qué la hace distinta"}]}`;
@@ -242,7 +303,7 @@ Entrega en Markdown breve:
 1. Preguntas frecuentes reales del público sobre el tema.
 2. Mitos o errores comunes (indica la fuente si la tienes).
 3. Datos verificables útiles, cada uno con su fuente. Si no tienes fuente, márcalo como "sin verificar".
-4. Ángulos de video posibles con el patrón de hook sugerido.
+4. Ángulos de video posibles (lente propia) con el patrón de hook sugerido.
 5. Qué NO afirmar sin comprobar.`;
 }
 
@@ -251,7 +312,7 @@ export function hooksPrompt({ idea, script, count = 6, layer }) {
 ${idea ? ideaSummary(idea) : ''}
 ${script ? `Promesa del guion: ${script.promise}\nDesarrollo resumido: ${(script.sections || []).map((s) => s.beat).join(' > ')}` : ''}
 ${layer ? `Enfócate en la capa ${layer}, pero incluye las otras.` : ''}
-Cada hook debe poder cumplirse con el contenido. Para cada uno explica por qué funciona y qué riesgo tiene.
+Reglas: primera frase directa, CERO ganchos vacíos ("espera a ver esto", "no vas a creer"), imagen potente en segundo 0, y cada hook debe poder cumplirse con el contenido. Para cada uno explica por qué funciona y qué riesgo tiene.
 Devuelve JSON: {"hooks": [{"patternId": "", "narrado": "", "visual": "", "textual": "", "auditivo": "", "why": "", "risk": ""}]}`;
 }
 
@@ -260,6 +321,7 @@ export function ctaPrompt({ idea, script, objective }) {
   return `Propón 5 CTA naturales para este video, conectados con lo que se acaba de ver, de tipos: ${types.join(', ')}.
 ${idea ? ideaSummary(idea) : ''}
 ${script ? `Cierre actual: ${script.sections?.at(-1)?.voice || ''}` : ''}
+Si es venta/DM, prefiere CTA medible ("Comenta [PALABRA] y te mando el enlace").
 Devuelve JSON: {"ctas": [{"type": "", "text": "", "why": ""}]}`;
 }
 
@@ -292,6 +354,7 @@ Reglas:
 
 export function insightsPrompt({ table, brandName }) {
   return `Analiza estos resultados agregados de ${brandName}. Son datos observacionales: NO confundas correlación con causalidad, considera el tamaño de muestra (n) y posibles factores de confusión (tema, plataforma, fecha, duración).
+Recuerda: las vistas reales son quienes llegan al final; la retención a 3 s y al final definen el alcance.
 DATOS (medianas por grupo):\n${table}
 Devuelve JSON: {"observations": [{"pattern": "", "evidence": "", "confidence": "baja|media|alta", "confounders": ""}], "hypotheses": [{"hypothesis": "", "test": "cómo probarla variando una sola cosa"}], "nextIdeas": [{"title": "", "why": ""}], "caveats": ""}`;
 }

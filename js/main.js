@@ -34,11 +34,11 @@ const NAV = [
 const SIDE_FOOT = [
   { path: '/metodo', label: 'Método', icon: 'book' }, { path: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ];
-// Celular: Inicio, Ideas, [Crear], Calendario y "Más" (el resto).
+// Celular: Inicio, Ideas, [Crear], Contenidos y "Más" (el resto).
 const BOTTOM_L = ['/', '/ideas'];
-const BOTTOM_R = ['/calendario'];
+const BOTTOM_R = ['/contenidos'];
 const MORE = [
-  { path: '/contenidos', label: 'Contenidos', icon: 'columns' }, { path: '/resultados', label: 'Resultados', icon: 'trend' }, { path: '/marcas', label: 'Marcas', icon: 'brand' },
+  { path: '/calendario', label: 'Calendario', icon: 'calendar' }, { path: '/resultados', label: 'Resultados', icon: 'trend' }, { path: '/marcas', label: 'Marcas', icon: 'brand' },
   { path: '/metodo', label: 'Método (guía de guiones)', icon: 'book' }, { path: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ];
 const ROUTES = [
@@ -51,17 +51,20 @@ const ROUTES = [
 
 let current = { cleanup: null, path: null };
 
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
 function parseHash() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [pathPart, query = ''] = raw.split('?');
   const parts = pathPart.split('/').filter(Boolean);
   const base = `/${parts[0] || ''}`;
-  return { base: base === '/' ? '/' : base, params: parts.slice(1).map(decodeURIComponent), query: Object.fromEntries(new URLSearchParams(query)) };
+  return { base: base === '/' ? '/' : base, params: parts.slice(1).map(safeDecode), query: Object.fromEntries(new URLSearchParams(query)) };
 }
 
 async function route() {
   const { base, params, query } = parseHash();
   const r = ROUTES.find((x) => x.path === base) || NAV[0];
+  const prevPath = current.path;
   try { current.cleanup?.(); } catch (e) { console.error(e); }
   const main = document.getElementById('main');
   main.innerHTML = '';
@@ -72,7 +75,7 @@ async function route() {
     console.error(e);
     main.innerHTML = `<div class="notice danger">${icon('alert')}<div><b>Error al mostrar esta vista.</b><p>${esc(e.message)}</p></div></div>`;
   }
-  if (current.path !== base) window.scrollTo(0, 0);
+  if (prevPath !== base) window.scrollTo(0, 0);
   main.focus({ preventScroll: true });
 }
 
@@ -89,7 +92,7 @@ function renderNav(base) {
     + `<button type="button" class="bn-create" data-create aria-label="Nueva idea"><i>${icon('plus')}</i><span>Crear</span></button>`
     + pick(BOTTOM_R)
     + `<button type="button" class="${moreActive ? 'active' : ''}" data-more aria-haspopup="true" aria-expanded="false">${icon('list')}<span>Más</span></button>
-    <div class="more-sheet" hidden role="menu">${MORE.map((m) => `<a href="#${m.path}" role="menuitem" class="${m.path === base ? 'active' : ''}">${icon(m.icon)}${m.label}${m.path === '/ideas' && pendingIdeas ? `<em>${pendingIdeas}</em>` : ''}</a>`).join('')}</div>`;
+    <div class="more-sheet" hidden role="menu">${MORE.map((m) => `<a href="#${m.path}" role="menuitem" class="${m.path === base ? 'active' : ''}">${icon(m.icon)}${m.label}</a>`).join('')}</div>`;
   renderBrandSwitch();
 }
 

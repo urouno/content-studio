@@ -209,7 +209,7 @@ test('ideas: el empaque propuesto por la IA se guarda con la forma de la ficha',
 
 test('ideas: antes de aprobar la IA solo propone la idea (sin título, gancho ni «por qué»)', async () => {
   const { ideasPrompt } = await import('../js/services/prompts.js');
-  const p = ideasPrompt({ count: 4, format: 'largo' });
+  const p = ideasPrompt({ count: 4, lengthMode: 'largo' });
   assert.match(p, /Propón 4 ideas/); assert.match(p, /YouTube/); assert.match(p, /"idea"/);
   assert.doesNotMatch(p, /firstFrameText|keepChange|"problem"/);
   const s = ideasPrompt({ count: 3, seed: 'El aceite de la transmisión huele a quemado' });
@@ -428,3 +428,145 @@ test('biblioteca de escenas: resumen para la IA y marca «de la biblioteca» en 
   const prop = R.buildPropuestaMd({ script: { sections: [{ voice: 'Resiste el calor de la transmisión.', resource: { type: 'escena-mecanismo', what: 'biblioteca: engranes-presion · Resiste el calor', anchor: 'Resiste el calor' } }] }, opts: { graphics: 'pocos' } });
   assert.match(prop, /escena · mecanismo \(de la biblioteca: engranes-presion\)/);
 });
+
+test('fechas YYYY-MM-DD no pierden un día por zona horaria y fmtDate tolera vacíos/inválidos', async () => {
+  const { toDateKey, daysBetween, fmtDate } = await import('../js/core/utils.js');
+  assert.equal(toDateKey('2026-11-26'), '2026-11-26');
+  assert.equal(daysBetween('2026-11-20', '2026-11-26'), 6);
+  assert.ok(Number.isNaN(daysBetween('', '2026-11-26')));
+  assert.equal(fmtDate('fecha-invalida'), '—');
+});
+
+test('debounce.flush conserva los últimos argumentos al ejecutarse sin parámetros', () => {
+  const seen = [];
+  const d = debounce((a, b) => seen.push([a, b]), 500);
+  d('x', 42);
+  d.flush();
+  assert.deepEqual(seen, [['x', 42]]);
+});
+
+test('derive escala porcentajes pequeños (1 %) y >100 % correctamente', () => {
+  assert.equal(derive({ avgPctViewed: 1 }).avgPct, 0.01);
+  assert.equal(derive({ completion: 1 }).completion, 0.01);
+  assert.equal(derive({ avgPctViewed: 120 }).avgPct, 1.2);
+});
+
+test('evaluador local: avisa de cifras sin verificar aunque ya haya otra en verify', () => {
+  const s = normalizeScript({
+    title: 'Datos', promise: 'Veremos dos datos',
+    hook: { narrado: 'Estos dos datos cambian tu café', visual: 'Grano', textual: '2 datos' },
+    sections: [{ act: 'inicio', voice: 'El 80 % quema el café y tarda 15 minutos más.', peak: 1 }, { act: 'desenlace', voice: 'Así ahorras 30 % de café.', peak: 2 }],
+    cta: { text: 'Guárdalo para tu próximo café' },
+    verify: [{ claim: 'El 80 % quema el café', reason: 'encuesta' }],
+  });
+  const f = localEvaluate(s);
+  assert.ok(f.some((x) => x.criterion === 'veracidad'));
+});
+
+test('reels: parseCorrections acepta ":" y buildMarcaJson permite eliminar correcciones importadas', async () => {
+  const R = await import('../js/services/reels.js');
+  assert.deepEqual(R.parseCorrections('Afinazón: Afinazone\nmal = bien'), { Afinazón: 'Afinazone', mal: 'bien' });
+  const imported = R.parseMarcaJson({ nombre: 'Marca', correcciones: { vieja: 'corregida' } }, { fileName: 'marca.json' });
+  const out = R.buildMarcaJson({ brand: { name: 'Marca' }, config: { visual: { edit: { ...imported, corrections: '' } } } });
+  assert.equal(out.correcciones, undefined);
+});
+
+test('scriptFromStructure: genera bloques guiados desde una estructura base y soporta vacío', async () => {
+  const { scriptFromStructure } = await import('../js/services/scriptkit.js');
+  const idea = { title: 'Errores al preparar café', problem: 'Sale amargo', format: 'errores' };
+  const s = scriptFromStructure(idea, 'errores');
+  assert.equal(s.structureId, 'errores');
+  assert.equal(s.title, idea.title);
+  assert.equal(s.problem, idea.problem);
+  assert.ok(s.sections.length >= 2);
+  assert.equal(s.sections[0].act, 'inicio');
+  assert.equal(s.sections.at(-1).act, 'desenlace');
+  assert.ok(s.sections.every((sec) => typeof sec.beat === 'string' && sec.beat.length > 0));
+  // Fallback si no existe la estructura
+  const fallback = scriptFromStructure({ title: 'Idea libre' }, 'inexistente');
+  assert.equal(fallback.structureId, '');
+  assert.ok(fallback.sections.length >= 1);
+});
+
+test('manual: contexto selectivo por tarea (ideas vs guion, corto vs largo, estructura única)', async () => {
+  const { structuresFor, structureById } = await import('../js/services/methodology.js');
+  assert.equal(structuresFor('corto').length, 15);
+  assert.equal(structuresFor('largo').length, 5);
+  assert.equal(structureById('paso-a-paso')?.id, 'proceso');
+
+  const ctx = { brand: { name: 'Marca Test' }, config: { voice: {}, visual: {} } };
+  // Ideas en corto: incluye E1–E15 y mezcla 80/20, pero NO técnicas T1–T7 ni estructuras largas.
+  const sysIdeas = systemPrompt(ctx, 'estratega', { task: 'ideas', lengthMode: 'corto' });
+  assert.ok(sysIdeas.includes('MEZCLA 80/20'));
+  assert.ok(sysIdeas.includes('E1:'));
+  assert.ok(!sysIdeas.includes('L1:'));
+  assert.ok(!sysIdeas.includes('TÉCNICAS DE ESCRITURA'));
+
+  // Guion en largo con estructura elegida (L2): inyecta SOLO L2, reglas de largo, y NO las demás estructuras ni E1–E15.
+  const sysLong = systemPrompt(ctx, 'guionista', { task: 'guion', lengthMode: 'largo', structureId: 'largo-tutorial', patternId: 'lista' });
+  assert.ok(sysLong.includes('REGLAS DE VIDEO LARGO'));
+  assert.ok(sysLong.includes('ESTRUCTURA ELEGIDA (largo-tutorial'));
+  assert.ok(!sysLong.includes('largo-caso'));
+  assert.ok(!sysLong.includes('tres-actos'));
+  assert.ok(sysLong.includes('PATRÓN DE HOOK ELEGIDO (lista)'));
+});
+
+test('manual: scriptPrompt soporta corto/largo, lente propia (T7) y final primero (T6)', () => {
+  const longP = scriptPrompt({
+    idea: { title: 'Guía de café', objective: 'confianza', pitch: { lengthMode: 'largo', lens: 'Nadie habla del agua', finalLine: 'El agua hace el café.' } },
+    platform: 'youtube_long', durationSec: 600, structureId: 'largo-tutorial', knowledgeLevel: 1,
+  });
+  assert.ok(longP.includes('Video LARGO'));
+  assert.ok(longP.includes('Nadie habla del agua'));
+  assert.ok(longP.includes('El agua hace el café.'));
+  assert.ok(!longP.includes('RECURSOS VISUALES'));
+
+  const shortP = scriptPrompt({
+    idea: { title: 'Café quemado', objective: 'alcance' },
+    platform: 'tiktok', durationSec: 40, structureId: 'problema-solucion', patternId: 'si-dolor', knowledgeLevel: 1,
+  });
+  assert.ok(shortP.includes('Video CORTO'));
+  assert.ok(shortP.includes('Patrón de hook elegido: si-dolor'));
+  assert.ok(shortP.includes('RECURSOS VISUALES'));
+});
+
+test('manual: evaluador local detecta ganchos vacíos, falta de PERO/POR LO TANTO y respeta formato largo', async () => {
+  const { scriptFromStructure } = await import('../js/services/scriptkit.js');
+  const bad = normalizeScript({
+    lengthMode: 'corto', promise: 'Aprenderás a moler',
+    hook: { narrado: 'No vas a creer lo que pasa con tu café', visual: 'taza', textual: 'Café' },
+    sections: [
+      { act: 'inicio', voice: 'Primero compra grano fresco en tu tienda local favorita.', peak: 1 },
+      { act: 'nudo', voice: 'Luego muele los granos finos con un molino manual.', peak: 2 },
+      { act: 'desenlace', voice: 'Sirve el café caliente y disfruta el sabor diario.', peak: 3 },
+    ],
+    cta: { type: 'guardados', text: 'Guárdalo.' },
+  });
+  const findings = localEvaluate(bad, { durationTarget: 25 });
+  assert.ok(findings.some((x) => x.criterion === 'hook' && /Gancho vacío/.test(x.text)));
+  assert.ok(findings.some((x) => x.criterion === 'ritmo' && /PERO \/ POR LO TANTO/.test(x.text)));
+
+  // En formato largo: hook de ~25 palabras es válido y no exige recursos visuales de Reels ni bucle corto.
+  const longBase = scriptFromStructure({ title: 'Guía larga' }, 'largo-esqueleto');
+  assert.equal(longBase.lengthMode, 'largo');
+  longBase.promise = 'Dominarás el método completo';
+  longBase.hook.narrado = 'Si quieres multiplicar tus ventas orgánicas sin depender de anuncios pagados, en los próximos diez minutos te enseño el sistema completo que usamos cada semana.';
+  longBase.hook.visual = 'Gráfica real de crecimiento';
+  longBase.hook.textual = 'Sistema orgánico';
+  longBase.sections[0].voice = 'Muchos creen que subir más videos resuelve el problema, pero sin retención nadie llega al final.';
+  longBase.cta.text = 'Comenta GUÍA y te mando el enlace.';
+  const longF = localEvaluate(longBase, { durationTarget: 480 });
+  assert.ok(!longF.some((x) => x.criterion === 'hook' && x.severity === 'problema'));
+  assert.ok(!longF.some((x) => x.criterion === 'recursos'));
+  assert.ok(!longF.some((x) => x.criterion === 'bucle'));
+});
+
+test('manual: ideaPitch conserva lengthMode, lens y finalLine', async () => {
+  const { ideaPitch } = await import('../js/services/assistant.js');
+  const p = ideaPitch({ lengthMode: 'largo', lens: 'Postura propia', finalLine: 'Frase final memorable', firstFrameText: 'Miniatura' });
+  assert.equal(p.lengthMode, 'largo');
+  assert.equal(p.lens, 'Postura propia');
+  assert.equal(p.finalLine, 'Frase final memorable');
+});
+
+

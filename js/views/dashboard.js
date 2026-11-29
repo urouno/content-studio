@@ -31,7 +31,7 @@ export function render(mainEl) {
     }
     const ideas = store.all('ideas', { brandId: bId }).filter((i) => i.status !== 'descartada');
     const cal = store.all('calendar', { brandId: bId });
-    const pubs = store.all('publications', { brandId: bId });
+    const pubs = store.all('publications', { brandId: bId }).filter((p) => store.get('ideas', p.ideaId));
     const today = todayISO();
     const now = new Date();
     const has = (...st) => ideas.filter((i) => st.includes(i.status));

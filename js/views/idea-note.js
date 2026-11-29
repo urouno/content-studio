@@ -6,8 +6,7 @@ import { esc } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
 import { aiIdeas } from '../services/assistant.js';
 import { findSimilarIdeas, setStatus } from '../services/workflow.js';
-import { OBJECTIVES } from '../services/methodology.js';
-import { IDEA_FORMATS } from '../services/prompts.js';
+import { OBJECTIVES, LENGTH_MODES } from '../services/methodology.js';
 import { LANES, laneOf, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -153,7 +152,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
   const body = document.createElement('div');
   body.innerHTML = `${seed ? `<div class="seed-note"><span class="eyebrow">Tu idea (dolor, tema o contenido principal)</span><p>${esc(seed.title)}</p>${ideaRefs(seed.id).length ? `<span class="xs muted">${ideaRefs(seed.id).length} referencias incluidas</span>` : ''}</div>` : `<p class="small muted" style="margin:0 0 14px">Ideas para <b>${esc(brand?.name || '')}</b>, según el método y los lineamientos de la marca. Solo la idea: lo demás se desarrolla al aprobarla.</p>`}
     <form class="form-grid cols-3 ai-form">
-      <div class="field"><label>Formato</label><select class="input" name="format"><option value="">El que mejor le quede</option>${IDEA_FORMATS.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Formato</label><select class="input" name="lengthMode"><option value="">El que mejor le quede</option>${LENGTH_MODES.map((f) => `<option value="${f.id}" ${seed?.pitch?.lengthMode === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Cantidad</label><input class="input" type="number" name="count" min="1" max="15" value="${seed ? 3 : 6}"></div>
       <div class="field"><label>Objetivo</label><select class="input" name="objective"><option value="">Cualquiera</option>${OBJECTIVES.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div>
       ${seed ? '' : '<div class="field span-3"><label>Tema o punto de partida <span class="muted">(opcional)</span></label><textarea class="input" name="topic" rows="2" placeholder="Ej.: dudas al cambiar el aceite de la transmisión"></textarea></div>'}
@@ -171,7 +170,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
         await withBusy(w.querySelector('.btn-ai'), async () => {
           try {
             const seedText = seed ? [seed.title, ...refsForAi(seed.id)].join('\n') : '';
-            results = await aiIdeas(brandId, { count, format: fd.format, objective: fd.objective, topic: fd.topic || '', seed: seedText });
+            results = await aiIdeas(brandId, { count, lengthMode: fd.lengthMode, objective: fd.objective, topic: fd.topic || '', seed: seedText });
             if (!results.length) { out.innerHTML = '<p class="muted small">La IA no devolvió ideas. Intenta de nuevo.</p>'; return; }
             drawResults();
           } catch (e) { toast(e.message, 'error'); }
@@ -186,7 +185,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
       <div class="ai-results">${results.map((r, i) => {
         const sim = findSimilarIdeas(brandId, r.text, { excludeId: seed?.id });
         return `<div class="ai-res ${r.used ? 'used' : ''}"><label class="check"><input type="checkbox" data-i="${i}" ${sim.length || r.used ? '' : 'checked'} ${r.used ? 'disabled' : ''}><span>${esc(r.text)}</span></label>
-          <div class="ai-res-f">${fmtName(r.format) ? `<span class="tag">${fmtName(r.format)}</span>` : ''}${sim.length ? `<span class="xs warn-text">${icon('alert', 'ic-sm')}Parecida a «${esc(sim[0].idea.title.slice(0, 60))}»</span>` : ''}
+          <div class="ai-res-f">${fmtName(r.lengthMode) ? `<span class="tag">${fmtName(r.lengthMode)}</span>` : ''}${sim.length ? `<span class="xs warn-text">${icon('alert', 'ic-sm')}Parecida a «${esc(sim[0].idea.title.slice(0, 60))}»</span>` : ''}
           ${seed && !r.used ? `<button type="button" class="btn btn-sm btn-ghost" data-use="${i}">Pulir mi idea con esta</button>` : ''}${r.used ? '<span class="xs ok-text">Usada en tu idea</span>' : ''}</div></div>`;
       }).join('')}</div>
       <div class="ai-save"><label class="small">Guardar en <select class="input input-sm" data-dest>${LANES.map((l) => `<option value="${l.id}" ${l.id === (seed ? laneOf(seed) : 'review') ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
@@ -196,7 +195,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
       if (!picked.length) { toast('Elige al menos una idea', 'error'); return; }
       const lf = laneFields(out.querySelector('[data-dest]').value);
       for (const r of picked) {
-        let n = await store.create('ideas', { brandId, title: r.text, status: 'idea', priority: lf.priority, platforms: [], knowledgeLevel: 1, source: 'ai', statusHistory: [], notes: seed ? `Sale de la idea: ${seed.title}` : '' });
+        let n = await store.create('ideas', { brandId, title: r.text, status: 'idea', priority: lf.priority, platforms: [], knowledgeLevel: 1, source: 'ai', statusHistory: [], notes: seed ? `Sale de la idea: ${seed.title}` : '', ...(r.lengthMode ? { pitch: { lengthMode: r.lengthMode } } : {}) });
         if (lf.status === 'aprobada') n = await setStatus(n.id, 'aprobada', 'Creada como aprobada');
       }
       toast(`${picked.length} ${picked.length === 1 ? 'idea guardada' : 'ideas guardadas'}`, 'success'); m.close(); onDone?.();
@@ -204,7 +203,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
     out.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', async () => {
       const r = results[Number(b.dataset.use)];
       const cur = store.get('ideas', seed.id);
-      await store.update('ideas', seed.id, { title: r.text, notes: `${cur.notes ? `${cur.notes}\n` : ''}Idea original: ${cur.title}`.trim() });
+      await store.update('ideas', seed.id, { title: r.text, ...(r.lengthMode ? { pitch: { ...(cur.pitch || {}), lengthMode: r.lengthMode } } : {}), notes: `${cur.notes ? `${cur.notes}\n` : ''}Idea original: ${cur.title}`.trim() });
       results.forEach((x) => { x.used = false; }); r.used = true; seed.title = r.text;
       toast('Tu idea quedó pulida', 'success'); drawResults();
     }));
