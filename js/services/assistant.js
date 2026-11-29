@@ -21,7 +21,7 @@ export function brandCtx(brandId, task) {
     hooks: store.all('hooks', { brandId }), ctas: store.all('ctas', { brandId }),
     examples, learnings: learningsFor(brandId),
     ...docsCtx(brandId, task),
-    references: store.all('references', { brandId }),
+    references: store.all('references', { brandId }).filter((r) => !r.ideaId),
   };
 }
 function docsCtx(brandId, task, opts) {
@@ -39,14 +39,29 @@ function recentHooks(brandId, excludeIdeaId) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((v) => v.data?.hook?.narrado).filter(Boolean).slice(0, 25);
 }
 
-export async function aiIdeas(brandId, opts) {
+// Etapa de ideas: solo el texto de cada idea (post-it). `seed` = idea propia que se pule o de la que salen más.
+export async function aiIdeas(brandId, { count = 6, format = '', objective = '', topic = '', seed = '' } = {}) {
   const ctx = brandCtx(brandId, 'ideas');
-  const pillar = opts.pillarId ? store.get('pillars', opts.pillarId) : null;
-  const existing = store.all('ideas', { brandId }).map((i) => i.title);
+  const existing = store.all('ideas', { brandId }).filter((i) => i.status !== 'descartada').map((i) => i.title).filter((t) => t && t !== seed);
   const winners = topContents(brandId, 5);
-  const r = await generate({ task: 'ideas', system: P.systemPrompt(ctx, 'estratega de contenido'), prompt: P.ideasPrompt({ ...opts, pillar, existing, winners }), maxTokens: 8000 });
-  const list = r.json?.ideas || r.json || [];
-  return list.map((i) => ({ ...i, pitch: ideaPitch(i), pillarId: ctx.pillars.find((p) => p.name.toLowerCase() === String(i.pillar || '').toLowerCase())?.id || opts.pillarId || '' }));
+  const r = await generate({ task: 'ideas', system: P.systemPrompt(ctx, 'estratega de contenido', { compact: true }), prompt: P.ideasPrompt({ count, format, objective, topic, seed, existing, winners }), maxTokens: 3000, temperature: 0.9 });
+  const list = r.json?.ideas || (Array.isArray(r.json) ? r.json : []);
+  return list.map((i) => ({ text: String(typeof i === 'string' ? i : i.idea || i.text || i.title || '').trim(), format: i?.format === 'largo' ? 'largo' : i?.format === 'corto' ? 'corto' : format })).filter((i) => i.text).slice(0, count);
+}
+
+// Etapa de desarrollo (idea aprobada): devuelve los campos de la ficha listos para guardar.
+export async function aiDevelopIdea(idea, refs = []) {
+  const ctx = brandCtx(idea.brandId, 'ideas');
+  const existing = store.all('ideas', { brandId: idea.brandId }).filter((i) => i.id !== idea.id && i.status !== 'descartada').map((i) => i.title);
+  const r = await generate({ task: 'ideas', system: P.systemPrompt(ctx, 'estratega de contenido'), prompt: P.developIdeaPrompt({ idea, refs, existing, winners: topContents(idea.brandId, 5) }), maxTokens: 4000 });
+  const d = r.json?.ideas?.[0] || r.json || {};
+  return {
+    title: d.title || idea.title, topic: d.topic || '', audience: d.audience || '', problem: d.problem || '', keyword: d.keyword || '',
+    objective: d.objective || '', funnel: d.funnel || '', contentType: d.contentType || '', format: d.format || '', productionType: d.productionType || '',
+    difficulty: d.difficulty || '', experimental: !!d.experimental, pitch: ideaPitch(d),
+    pillarId: ctx.pillars.find((p) => p.name.toLowerCase() === String(d.pillar || '').toLowerCase())?.id || idea.pillarId || '',
+    cta: d.cta || '',
+  };
 }
 
 export async function aiAngles(idea, similar) {

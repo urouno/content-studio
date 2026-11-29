@@ -27,7 +27,7 @@ export const TABLES = {
 // Colores por fase (Studio Pulse): ideas pizarra, guion índigo, grabar cian, editar coral, editado/copies ámbar,
 // programado violeta, publicado esmeralda.
 export const PIPELINE = [
-  { id: 'idea', name: 'Idea registrada', group: 'ideas', color: '#94a3b8' },
+  { id: 'idea', name: 'Idea por valorar', group: 'ideas', color: '#94a3b8' },
   { id: 'aprobada', name: 'Idea aprobada', group: 'ideas', color: '#64748b' },
   { id: 'guion', name: 'Guion en desarrollo', group: 'guion', color: '#818cf8' },
   { id: 'guion_aprobado', name: 'Guion aprobado', group: 'guion', color: '#6366f1' },

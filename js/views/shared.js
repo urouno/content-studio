@@ -8,6 +8,7 @@ import { esc, fmtDate, todayISO, deepGet } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
 import { findSimilarIdeas } from '../services/workflow.js';
 import { aiAngles } from '../services/assistant.js';
+import { openIdeaNote } from './idea-note.js';
 
 // Pasos del flujo para Inicio y para filtrar Contenidos (?g=…). Cada paso agrupa una o más etapas.
 export const FLOW_STEPS = [
@@ -85,6 +86,8 @@ export function renderIdeaForm(fields, data = {}) {
 }
 
 export function openIdeaModal({ idea = null, brandId = null, preset = {}, onSaved } = {}) {
+  // Una idea nueva es solo un post-it: texto y referencias. La ficha completa se llena al aprobarla.
+  if (!idea) return openIdeaNote({ lane: preset.lane || 'review', onSaved });
   const bId = idea?.brandId || brandId || (app.brandId !== 'all' ? app.brandId : '');
   if (!app.activeBrands().length) { toast('Primero crea una marca.', 'error'); go('/marcas?new=1'); return; }
   const data = idea || { priority: 2, knowledgeLevel: 1, platforms: [], status: 'idea', brandId: bId, ...preset };

@@ -52,7 +52,7 @@ export function render(main, { query }) {
       host.querySelector('tbody')?.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) go(`/contenido/${tr.dataset.id}`); });
     }
     main.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { state.view = b.dataset.v; state.g = ''; history.replaceState(null, '', '#/contenidos'); draw(); }));
-    main.querySelector('[data-new]').onclick = () => openIdeaModal({ onSaved: (i) => go(`/contenido/${i.id}`) });
+    main.querySelector('[data-new]').onclick = () => openIdeaModal({ onSaved: () => go('/ideas') });
     main.querySelector('[data-hide]').onchange = (e) => { state.hideEarly = e.target.checked; draw(); };
     main.querySelector('.filterbar').addEventListener('input', (e) => { state[e.target.name] = e.target.value; if (e.target.type !== 'search') draw(); else { clearTimeout(draw._t); draw._t = setTimeout(() => { draw(); const s = main.querySelector('[name="q"]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 250); } });
   };

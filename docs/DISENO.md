@@ -1,13 +1,20 @@
-# Diseño de Content Studio (v2.1 · "Studio Pulse")
+# Diseño de Content Studio (v3 · "Studio")
 
-Basado en las referencias de Stitch («Multi-brand social hub»). Resumen para mantenerlo coherente:
+Claro, neutro y ordenado para manejar mucha información. Resumen para mantenerlo coherente:
 
-- **Tema:** oscuro por defecto (fondo `#0b1222`), con variante clara. Se cambia en **Ajustes → Apariencia**.
-- **Letra:** Plus Jakarta Sans (Google Fonts). Sin conexión usa la letra del sistema.
-- **Colores:** índigo `#6366f1` (acciones), coral `#f43f5e` (urgente), cian `#06b6d4` (fechas), esmeralda `#10b981` (publicado), ámbar `#f59e0b`, violeta `#8b5cf6`.
-- **Color por fase** (`js/core/schema.js`): ideas gris, guion índigo, por grabar cian, por editar coral, editado ámbar, calendarizado violeta, publicado esmeralda.
-- **Formas:** tarjetas 16 px, botones y campos 12 px, etiquetas y píldoras redondas.
-- **Estructura:** barra lateral en escritorio (solo iconos entre 861 y 1100 px); en celular, menú inferior flotante con **Crear** al centro y **Más** para el resto.
-- **Selector de marca:** fila de píldoras arriba con la inicial y el color de cada marca, y el número de piezas en curso.
+- **Tema:** claro por defecto (fondo `#f7f7f5`), con variante oscura gris grafito. Se cambia en **Ajustes → Apariencia**.
+- **Letra:** Inter (Google Fonts). Sin conexión usa la letra del sistema.
+- **Color:** un solo acento (azul `#3355e0`); el color se usa solo para estados (urgente, por hacer, listo) y fases del flujo (`js/core/schema.js`). Botón principal en negro; botón de IA con borde violeta, sin degradados ni brillos.
+- **Formas:** tarjetas 12 px, botones y campos 7–9 px, bordes finos.
+- **Estructura:** barra lateral en escritorio (solo iconos entre 861 y 1100 px); en celular, menú inferior con Inicio, Ideas, **Crear**, Calendario y **Más**.
+- **Selector de marca:** una píldora por marca, siempre hay una elegida (ya no existe «Todas»).
+- **Panel:** cinco totales (ideas, guiones, en proceso, programados, publicados, con su % del total), acciones pendientes ordenadas por urgencia y próximas publicaciones por día con aviso de lo que falta.
+- **Ideas:** tablero kanban de post-its (Algún día → En valoración → Aprobadas). En celular se ve una columna a la vez.
 
-Archivos: `css/tokens.css` (colores y medidas) y `css/pulse.css` (capa visual nueva, va al final y manda sobre las anteriores).
+Archivos: `css/tokens.css` y `css/pulse.css` (capas anteriores) y `css/studio.css` (capa actual: va al final y manda).
+
+## Ideas sin cambiar la hoja de Google Sheets
+
+- Aprobadas = estado «aprobada». Algún día = estado «idea» con prioridad 3. En valoración = estado «idea» con otra prioridad.
+- Referencias de la idea (enlace, nota, imagen) = filas de «Referencias» con `ideaId`. Las imágenes subidas se guardan solo en el dispositivo («Recursos»).
+- La IA, antes de aprobar, solo propone el texto de la idea. Al aprobarla, «Desarrollar ficha con IA» llena título, problema, objetivo, gancho, etc.

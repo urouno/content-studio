@@ -9,6 +9,7 @@ import { startAutoSync, syncState, syncNow } from './services/sync.js';
 import { isConfigured } from './services/api.js';
 import { migrateLegacyStatuses } from './services/workflow.js';
 import { openIdeaModal } from './views/shared.js';
+import { reviewCount } from './services/ideas.js';
 
 import * as dashboard from './views/dashboard.js';
 import * as ideas from './views/ideas.js';
@@ -33,11 +34,11 @@ const NAV = [
 const SIDE_FOOT = [
   { path: '/metodo', label: 'Método', icon: 'book' }, { path: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ];
-// Celular: Inicio, Contenidos, [Crear], Calendario y "Más" (el resto).
-const BOTTOM_L = ['/', '/contenidos'];
+// Celular: Inicio, Ideas, [Crear], Calendario y "Más" (el resto).
+const BOTTOM_L = ['/', '/ideas'];
 const BOTTOM_R = ['/calendario'];
 const MORE = [
-  { path: '/ideas', label: 'Ideas', icon: 'bulb' }, { path: '/resultados', label: 'Resultados', icon: 'trend' }, { path: '/marcas', label: 'Marcas', icon: 'brand' },
+  { path: '/contenidos', label: 'Contenidos', icon: 'columns' }, { path: '/resultados', label: 'Resultados', icon: 'trend' }, { path: '/marcas', label: 'Marcas', icon: 'brand' },
   { path: '/metodo', label: 'Método (guía de guiones)', icon: 'book' }, { path: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ];
 const ROUTES = [
@@ -78,7 +79,7 @@ async function route() {
 function renderNav(base) {
   const nav = document.getElementById('mainnav');
   const bId = app.brandId;
-  const pendingIdeas = store.all('ideas', { brandId: bId }).filter((i) => i.status === 'idea').length;
+  const pendingIdeas = bId ? reviewCount(bId) : 0;
   const link = (n) => `<a href="#${n.path}" title="${n.label}" class="${n.path === base ? 'active' : ''}" ${n.path === base ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.path === '/ideas' && pendingIdeas ? `<em>${pendingIdeas}</em>` : ''}</a>`;
   nav.innerHTML = NAV.map(link).join('');
   document.getElementById('side-foot').innerHTML = SIDE_FOOT.map(link).join('');
@@ -87,14 +88,14 @@ function renderNav(base) {
   document.getElementById('bottomnav').innerHTML = pick(BOTTOM_L)
     + `<button type="button" class="bn-create" data-create aria-label="Nueva idea"><i>${icon('plus')}</i><span>Crear</span></button>`
     + pick(BOTTOM_R)
-    + `<button type="button" class="${moreActive ? 'active' : ''}" data-more aria-haspopup="true" aria-expanded="false">${icon('list')}<span>Más</span>${pendingIdeas ? `<em>${pendingIdeas}</em>` : ''}</button>
+    + `<button type="button" class="${moreActive ? 'active' : ''}" data-more aria-haspopup="true" aria-expanded="false">${icon('list')}<span>Más</span></button>
     <div class="more-sheet" hidden role="menu">${MORE.map((m) => `<a href="#${m.path}" role="menuitem" class="${m.path === base ? 'active' : ''}">${icon(m.icon)}${m.label}${m.path === '/ideas' && pendingIdeas ? `<em>${pendingIdeas}</em>` : ''}</a>`).join('')}</div>`;
   renderBrandSwitch();
 }
 
 function renderNavBadge() {
-  const n = store.all('ideas', { brandId: app.brandId }).filter((i) => i.status === 'idea').length;
-  document.querySelectorAll('#mainnav a[href="#/ideas"], #bottomnav [data-more], #bottomnav .more-sheet a[href="#/ideas"]').forEach((a) => {
+  const n = app.brandId ? reviewCount(app.brandId) : 0;
+  document.querySelectorAll('#mainnav a[href="#/ideas"], #bottomnav > a[href="#/ideas"]').forEach((a) => {
     let em = a.querySelector('em');
     if (!n) { em?.remove(); return; }
     if (!em) { em = document.createElement('em'); a.append(em); }
@@ -102,16 +103,14 @@ function renderNavBadge() {
   });
 }
 
-// Selector de marca: fila de píldoras (todas + cada marca) con el color de la marca. Se desliza en celular.
+// Selector de marca: una píldora por marca con su color (siempre hay una elegida). Se desliza en celular.
 function renderBrandSwitch() {
   const host = document.getElementById('brand-switch');
   const cur = app.brandId;
   const brands = app.activeBrands();
-  const count = (bId) => store.all('ideas', { brandId: bId }).filter((i) => !['publicado', 'analizado', 'descartada'].includes(i.status)).length;
-  const pill = (id, name, color, n) => `<button type="button" class="bpill ${cur === id ? 'active' : ''}" data-b="${id}" style="--bc:${esc(color)}" aria-pressed="${cur === id}" title="${esc(name)}${n ? ` · ${n} en curso` : ''}">
-    <span class="bav">${id === 'all' ? icon('layers', 'ic-sm') : esc((name || '?').trim().charAt(0).toUpperCase())}</span><span class="truncate">${esc(name)}</span>${n ? `<em>${n}</em>` : ''}</button>`;
-  host.innerHTML = `<div class="brail">${pill('all', brands.length ? `Todas (${brands.length})` : 'Todas las marcas', 'var(--indigo)', 0)}
-    ${brands.map((b) => pill(b.id, b.name, b.color || '#6366f1', count(b.id))).join('')}
+  const pill = (b) => `<button type="button" class="bpill ${cur === b.id ? 'active' : ''}" data-b="${b.id}" style="--bc:${esc(b.color || '#6366f1')}" aria-pressed="${cur === b.id}" title="${esc(b.name)}">
+    <span class="bav">${esc((b.name || '?').trim().charAt(0).toUpperCase())}</span><span class="truncate">${esc(b.name)}</span></button>`;
+  host.innerHTML = `<div class="brail">${brands.map(pill).join('')}
     <a class="bpill add" href="#/marcas?new=1" title="Nueva marca" aria-label="Nueva marca">${icon('plus', 'ic-sm')}</a></div>`;
   host.querySelector('.bpill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -174,7 +173,7 @@ async function boot() {
   on('change', (p) => { if (p?.remote || p?.import) migrateLegacyStatuses().catch(() => {}); });
   delegate(document.getElementById('brand-switch'), 'click', '[data-b]', (e, el) => { if (el.dataset.b !== app.brandId) { app.setBrand(el.dataset.b); route(); } });
   // "Nueva idea" (barra lateral y botón central del celular).
-  delegate(document.body, 'click', '[data-create]', () => { if (!app.activeBrands().length) { go('/marcas?new=1'); return; } openIdeaModal({ onSaved: (i) => go(`/contenido/${i.id}`) }); });
+  delegate(document.body, 'click', '[data-create]', () => { if (!app.activeBrands().length) { go('/marcas?new=1'); return; } openIdeaModal({ onSaved: () => go('/ideas') }); });
   // Menú "Más" del celular.
   const bnav = document.getElementById('bottomnav');
   const closeMore = () => { const sh = bnav.querySelector('.more-sheet'); if (sh) sh.hidden = true; bnav.querySelector('[data-more]')?.setAttribute('aria-expanded', 'false'); };

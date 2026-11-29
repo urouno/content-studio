@@ -187,28 +187,46 @@ Devuelve JSON:
  "summary": "2-3 frases con lo más importante a mejorar"}`;
 }
 
-export function ideasPrompt({ count, pillar, objective, platform, topic, existing = [], extra = '', winners = [] }) {
-  return `Propón ${count} ideas de video DISTINTAS entre sí para la marca, ordenadas de la MÁS SEGURA a la MÁS ARRIESGADA.
-${winners.length ? `LO QUE YA FUNCIONÓ EN ESTA MARCA (resultados medidos):\n${winners.map((w) => `- ${w}`).join('\n')}
-Las ideas más seguras son VARIANTES de estas: conservan lo que funcionó y cambian UNA sola cosa (el tema, el gancho o la estructura). Dilo en "keepChange".` : 'Aún no hay resultados medidos: apóyate en las referencias de la marca y en problemas reales del público.'}
-En el feed no hay título: el empaque es el PRIMER CUADRO (lo que se ve en 0-3 s) y su texto en pantalla.
-${pillar ? `Pilar: ${pillar.name} — ${pillar.description || ''}` : 'Reparte entre los pilares de la marca.'}
-${objective ? `Objetivo: ${objective}` : 'Combina objetivos: ~80 % formatos probados, ~20 % experimentales (marca "experimental": true).'}
-${platform ? `Plataforma principal: ${platformName(platform)}` : ''}
+// Etapa de ideas (antes de aprobar): solo la idea en sí, como un post-it. Nada de título, gancho, pilar ni «por qué».
+export const IDEA_FORMATS = [
+  { id: 'corto', name: 'Formato corto', desc: 'video vertical de 15 a 90 s (TikTok, Reels, Shorts)' },
+  { id: 'largo', name: 'Formato largo', desc: 'video horizontal de 6 a 20 min (YouTube)' },
+];
+export function ideasPrompt({ count, format, objective, topic, seed, existing = [], winners = [] }) {
+  const fmt = IDEA_FORMATS.find((f) => f.id === format);
+  return `${seed ? `Parte de ESTA idea que anotó el equipo. Es el dolor, tema o contenido principal: respétalo.
+IDEA DE PARTIDA: ${seed}
+${count > 1 ? `Púlela y saca ${count} versiones distintas a partir de ella (la primera, la versión pulida de la original).` : 'Devuelve solo la versión pulida de la idea.'}` : `Propón ${count} ideas de video DISTINTAS entre sí para la marca.`}
+Sigue los lineamientos de cómo crear contenido (método) y los lineamientos de la marca (voz, temas, límites, productos reales).
+${fmt ? `Formato: ${fmt.name} — ${fmt.desc}. Cada idea tiene que dar para ese formato.` : 'Puede ser formato corto (vertical, 15-90 s) o largo (YouTube, 6-20 min): elige el que mejor le quede a cada idea.'}
+${objective ? `Objetivo: ${objective}.` : ''}
 ${topic ? `Tema o punto de partida: ${topic}` : ''}
-Parte de problemas reales del público (sus palabras), no de lo que la marca quiere decir.
-Combina tipos venta / familiaridad / memorable.
+${winners.length ? `Lo que ya funcionó en esta marca (para inspirarte, no para copiar): ${winners.join(' | ')}` : ''}
+Parte de problemas o deseos reales del público, con sus palabras, no de lo que la marca quiere decir.
 ${existing.length ? `NO repitas ni reformules estas ideas existentes: ${existing.slice(0, 40).map((t) => `"${t}"`).join(' | ')}` : ''}
-${extra}
+ES SOLO LA IDEA, como un post-it: una o dos frases que digan de qué trata el video. NO escribas título, gancho, problema del espectador, pilar, objetivo, estructura, guion ni por qué funcionaría: eso se desarrolla después, cuando la idea se apruebe.
+Devuelve JSON: {"ideas": [{"idea": "una o dos frases", "format": "corto|largo"}]}`;
+}
+
+// Etapa de desarrollo (ya aprobada): de la idea-post-it a la ficha completa.
+export function developIdeaPrompt({ idea, refs = [], existing = [], winners = [] }) {
+  return `Esta idea ya está APROBADA. Desarróllala en una ficha completa SIN cambiar de qué trata.
+IDEA: ${idea.title}
+${refs.length ? `REFERENCIAS QUE ANOTÓ EL EQUIPO:\n${refs.map((r) => `- ${r}`).join('\n')}` : ''}
+${winners.length ? `LO QUE YA FUNCIONÓ EN ESTA MARCA (resultados medidos):\n${winners.map((w) => `- ${w}`).join('\n')}
+Si la idea se parece a alguno, dilo en "basedOn" y explica qué conserva y qué cambia en "keepChange".` : ''}
+En el feed no hay título: el empaque es el PRIMER CUADRO (lo que se ve en 0-3 s) y su texto en pantalla.
+Parte del problema real del público (sus palabras), no de lo que la marca quiere decir.
+${existing.length ? `No la confundas con estas otras ideas de la marca: ${existing.slice(0, 30).map((t) => `"${t}"`).join(' | ')}` : ''}
 Gancho de las 4 P en 3 s: ${HOOK_4P.map((p) => `${p.name} (${p.desc})`).join('; ')}. La prueba tiene que ser algo que la marca de verdad tiene.
 Tipo de producción: ${PRODUCTION_TYPES.map((p) => `${p.id} (${p.name})`).join(', ')}. Elige el que la idea necesite para enseñar lo que promete.
-"riesgo" dice sin rodeos qué podría fallar. Si te da igual arruinar la idea, todavía no es la idea: pocas y buenas.
-Devuelve JSON: {"ideas": [{"title": "título interno", "topic": "", "pillar": "nombre del pilar o vacío", "audience": "", "problem": "con las palabras del público", "keyword": "palabra que usaría el público", "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion", "funnel": "tofu|mofu|bofu|loyal", "contentType": "venta|familiaridad|memorable", "format": "id de estructura sugerida", "productionType": "cabeza|producto|animado", "difficulty": "facil|media|dificil", "experimental": false,
+"risk" dice sin rodeos qué podría fallar.
+Devuelve JSON: {"title": "título interno", "topic": "", "pillar": "nombre del pilar o vacío", "audience": "", "problem": "con las palabras del público", "keyword": "palabra que usaría el público", "objective": "alcance|retencion|interaccion|confianza|comunidad|conversion", "funnel": "tofu|mofu|bofu|loyal", "contentType": "venta|familiaridad|memorable", "format": "id de estructura sugerida", "productionType": "cabeza|producto|animado", "difficulty": "facil|media|dificil", "experimental": false,
  "firstFrameText": "texto del primer cuadro, ≤ 7 palabras", "firstFrameVisual": "qué se ve en el primer cuadro: máx. 3 elementos, el resultado ya enseñado",
  "variants": [{"text": "otra versión del texto del primer cuadro", "why": "por qué se quedaría este público"}],
  "p4": {"promesa": "", "prueba": "", "plan": "", "persona": ""},
  "basedOn": "título del contenido que funcionó en el que se basa, o vacío", "keepChange": "qué conserva de lo que funcionó y qué cambia",
- "why": "por qué debería funcionar (hipótesis)", "risk": "qué podría fallar", "cta": "si el objetivo es vender: Comenta X y te mando…; si no, vacío"}]}`;
+ "why": "por qué debería funcionar (hipótesis)", "risk": "qué podría fallar", "cta": "si el objetivo es vender: Comenta X y te mando…; si no, vacío"}`;
 }
 
 export function anglesPrompt({ idea, similar }) {

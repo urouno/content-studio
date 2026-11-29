@@ -89,7 +89,7 @@ function renderList(main, query) {
       const br = store.get('brands', b.dataset.del);
       const n = store.all('ideas', { brandId: br.id }).length;
       if (!(await confirmDialog({ title: `Enviar "${br.name}" a la papelera`, message: `La marca dejará de aparecer. Sus ${n} contenidos se conservan y podrás restaurarla desde Ajustes → Papelera. Para archivarla sin ocultarla, cambia su estado a "Archivada".`, confirm: 'Enviar a la papelera', danger: true, typeToConfirm: br.name }))) return;
-      await store.remove('brands', br.id); if (app.brandId === br.id) app.setBrand('all'); draw();
+      await store.remove('brands', br.id); if (app.brandId === br.id) app.setBrand(''); draw();
     }));
   };
   draw();
@@ -292,7 +292,7 @@ function tabRefs(host, id) {
   host.innerHTML = `<section class="card" style="margin-bottom:16px"><div class="card-h"><h3>Notas generales</h3><span class="xs muted">Se guarda automáticamente</span></div><div class="card-b"><form class="form-grid" data-rform>${renderFields(REF_NOTES, brandConfig(id))}</form></div></section><div data-rlist></div>`;
   const list = host.querySelector('[data-rlist]');
   const draw = () => {
-    const refs = store.all('references', { brandId: id });
+    const refs = store.all('references', { brandId: id }).filter((r) => !r.ideaId);
     list.innerHTML = `<section class="card"><div class="card-h"><h3>Referencias de la marca</h3><button class="btn btn-sm btn-primary" data-add>${icon('plus', 'ic-sm')}Referencia</button></div>
       ${refs.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Tipo</th><th>Título</th><th>Enlace</th><th>Métricas observadas</th><th>Notas</th><th></th></tr></thead><tbody>${refs.map((r) => `<tr data-r="${r.id}">
         <td><select class="input input-sm" data-f="kind">${['video', 'competencia', 'cuenta', 'articulo', 'dato', 'otro'].map((k) => `<option ${r.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>

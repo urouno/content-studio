@@ -7,7 +7,8 @@ import { icon, tabs, toast, confirmDialog, bindAutosave, withBusy, emptyState, m
 import { esc, fmtDateTime, fmtRelative } from '../core/utils.js';
 import { PUBLISH_FILTER } from '../services/methodology.js';
 import { contentBundle, setStatus, nextStatus, scriptFor, ensureScript, productionState, setRecorded, setEdited } from '../services/workflow.js';
-import { aiResearch } from '../services/assistant.js';
+import { aiResearch, aiDevelopIdea } from '../services/assistant.js';
+import { laneOf, approveIdea, ideaRefs, refImage, refsForAi } from '../services/ideas.js';
 import { brandTag, statusBadge, ideaFields, aiGuard, renderIdeaForm } from './shared.js';
 import * as scriptTab from './content-script.js';
 import * as pubTab from './content-publish.js';
@@ -110,7 +111,15 @@ function strategyTab(host, b, ctx) {
   const fields = ideaFields(idea.brandId);
   const script = scriptFor(idea.id);
   const filter = script?.publishFilter || PUBLISH_FILTER.map(() => false);
-  host.innerHTML = `<div class="split">
+  const lane = laneOf(idea);
+  const refs = ideaRefs(idea.id);
+  const developed = !!(idea.problem || idea.objective || idea.pitch?.firstFrameText);
+  const seedCard = `<section class="card seed-card"><div class="card-h"><h3>${icon('bulb')}La idea</h3>
+      ${lane === 'someday' || lane === 'review' ? `<button class="btn btn-sm btn-ok" data-approve>${icon('check', 'ic-sm')}Aprobar idea</button>` : `<button class="btn btn-sm btn-ai" data-develop>${icon('sparkle', 'ic-sm')}${developed ? 'Volver a desarrollar con IA' : 'Desarrollar ficha con IA'}</button>`}</div>
+    <div class="card-b"><p class="seed-t">${esc(idea.title)}</p>
+      ${refs.length ? `<div class="seed-refs">${refs.map((r) => { const img = refImage(r); return r.kind === 'imagen' && img ? `<img src="${esc(img)}" alt="">` : r.kind === 'nota' ? `<span class="tag">${icon('text', 'ic-sm')}${esc(r.notes.slice(0, 80))}</span>` : `<a class="tag" href="${esc(r.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}${esc(r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>`; }).join('')}</div>` : ''}
+      ${lane === 'someday' || lane === 'review' ? '<p class="xs muted" style="margin:8px 0 0">Aún no está aprobada: la IA la desarrolla (título, problema, gancho…) cuando la apruebes.</p>' : developed ? '' : '<p class="xs muted" style="margin:8px 0 0">La IA llena la ficha a partir de la idea y sus referencias. Luego puedes ajustar lo que quieras.</p>'}</div></section>`;
+  host.innerHTML = `${seedCard}<div class="split">
     <section class="card"><div class="card-h"><h3>Propósito de la idea</h3><span class="xs muted">Se guarda automáticamente</span></div>
       <div class="card-b"><form class="form-grid cols-3" data-form>${renderIdeaForm(fields, idea)}</form></div></section>
     <aside class="stack-lg sticky">
@@ -124,6 +133,21 @@ function strategyTab(host, b, ctx) {
     </aside></div>`;
   const form = host.querySelector('[data-form]');
   const auto = bindAutosave(form, fields, () => store.get('ideas', idea.id), (data) => store.update('ideas', idea.id, data));
+  host.querySelector('[data-approve]')?.addEventListener('click', async () => { await approveIdea(idea.id); toast('Idea aprobada', 'success'); ctx.refresh(); });
+  host.querySelector('[data-develop]')?.addEventListener('click', async (e) => {
+    if (!aiGuard()) return;
+    const cur = store.get('ideas', idea.id);
+    if (cur.problem && !(await confirmDialog({ title: 'Volver a desarrollar', message: 'La IA reescribirá la ficha (título, problema, objetivo, gancho…). La versión actual queda en el historial.', confirm: 'Desarrollar' }))) return;
+    await withBusy(e.currentTarget, async () => {
+      try {
+        const d = await aiDevelopIdea(cur, refsForAi(idea.id));
+        const { cta, ...fieldsOut } = d;
+        const notes = [cur.notes, !String(cur.notes || '').includes('Idea original:') && `Idea original: ${cur.title}`, cta && `CTA: ${cta}`].filter(Boolean).join('\n');
+        await store.update('ideas', idea.id, { ...fieldsOut, notes });
+        toast('Ficha desarrollada', 'success'); ctx.refresh();
+      } catch (err) { toast(err.message, 'error'); }
+    }, 'Desarrollando…');
+  });
   host.querySelectorAll('[data-pf]').forEach((cb) => cb.addEventListener('change', async () => {
     const s = await ensureScript(store.get('ideas', idea.id));
     const arr = PUBLISH_FILTER.map((_, i) => host.querySelector(`[data-pf="${i}"]`).checked);

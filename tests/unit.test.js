@@ -207,11 +207,28 @@ test('ideas: el empaque propuesto por la IA se guarda con la forma de la ficha',
   assert.equal(p.variants, 'B\nC'); assert.equal(p.p4.prueba, 'P'); assert.equal(p.p4.plan, '');
 });
 
-test('ideas: el prompt pide variantes de lo que ya funcionó, ordenadas de segura a arriesgada', async () => {
+test('ideas: antes de aprobar la IA solo propone la idea (sin título, gancho ni «por qué»)', async () => {
   const { ideasPrompt } = await import('../js/services/prompts.js');
-  const p = ideasPrompt({ count: 5, winners: ['«Café quemado» · 12.000 vistas'] });
-  assert.match(p, /MÁS SEGURA a la MÁS ARRIESGADA/); assert.match(p, /Café quemado/); assert.match(p, /firstFrameText/); assert.match(p, /keepChange/);
-  assert.match(ideasPrompt({ count: 3 }), /Aún no hay resultados medidos/);
+  const p = ideasPrompt({ count: 4, format: 'largo' });
+  assert.match(p, /Propón 4 ideas/); assert.match(p, /YouTube/); assert.match(p, /"idea"/);
+  assert.doesNotMatch(p, /firstFrameText|keepChange|"problem"/);
+  const s = ideasPrompt({ count: 3, seed: 'El aceite de la transmisión huele a quemado' });
+  assert.match(s, /IDEA DE PARTIDA: El aceite/); assert.match(s, /3 versiones/);
+});
+
+test('ideas: al aprobarla, la IA desarrolla la ficha completa', async () => {
+  const { developIdeaPrompt } = await import('../js/services/prompts.js');
+  const p = developIdeaPrompt({ idea: { title: 'Mi idea' }, refs: ['Nota: algo'], winners: ['«Café quemado» · 12.000 vistas'] });
+  assert.match(p, /APROBADA/); assert.match(p, /IDEA: Mi idea/); assert.match(p, /Nota: algo/); assert.match(p, /firstFrameText/); assert.match(p, /keepChange/);
+});
+
+test('ideas: columnas del tablero sin cambiar el esquema', async () => {
+  const { laneOf, laneFields } = await import('../js/services/ideas.js');
+  assert.equal(laneOf({ status: 'idea', priority: 3 }), 'someday');
+  assert.equal(laneOf({ status: 'idea', priority: 2 }), 'review');
+  assert.equal(laneOf({ status: 'aprobada', priority: 3 }), 'approved');
+  assert.equal(laneOf({ status: 'guion' }), null);
+  assert.deepEqual(laneFields('someday'), { status: 'idea', priority: 3 });
 });
 
 test('marca para la skill: exporta lo estable y conserva lo afinado en el editor en vivo', async () => {
