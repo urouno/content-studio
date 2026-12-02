@@ -20,6 +20,7 @@ import { aiScripts, aiDevelopIdea, aiResearch } from '../services/assistant.js';
 import { addVersion, newBlankVersion, scriptFor, brandConfig } from '../services/workflow.js';
 import { laneOf, approveIdea, ideaRefs, refImage, refsForAi } from '../services/ideas.js';
 import { aiGuard } from './shared.js';
+import { openPromptModal, openPasteScriptModal } from './content-script.js';
 
 export const modeOf = (idea) => lengthModeFor({ lengthMode: idea.pitch?.lengthMode, platform: (idea.platforms || [])[0], structureId: idea.format });
 export function targetDuration(idea, platform, lengthMode) {
@@ -88,10 +89,11 @@ export function render(host, b, ctx) {
       <aside class="stack-lg sticky">
         <section class="card gen-card"><div class="card-b">
           <h3>${hasScript ? 'Guion' : 'Siguiente paso: el guion'}</h3>
-          <p class="small muted">${hasScript ? 'Ya tiene guion. Puedes generar opciones nuevas; las actuales se conservan.' : 'No hace falta llenar nada más: la IA escribe 2 opciones de guion listas para grabar con la identidad de tu marca y el Manual.'}</p>
-          <button class="btn btn-ai btn-lg gen-btn" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('sparkle')}${hasScript ? 'Generar nuevas opciones' : 'Generar guion'}</button>
-          ${hasScript ? `<button class="btn gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : `<button class="btn gen-btn" data-blank ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('edit')}Escribir guion a mano</button>`}
-          <p class="xs muted" style="margin:10px 0 0">Si dejaste vacíos los detalles opcionales, la IA los deduce antes de escribir.</p>
+          <p class="small muted">${hasScript ? 'Ya tiene guion. Puedes copiar un prompt para sacar otra opción en Claude o Gemini y pegarla aquí.' : 'Copia el prompt estandarizado para trabajar el guion en Claude.ai o Gemini y pégalo aquí de vuelta (se guarda y sincroniza con Google Sheets).'}</p>
+          <button class="btn btn-primary btn-lg gen-btn" data-prompt ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('copy')}Copiar prompt (Claude / Gemini)</button>
+          <button class="btn gen-btn" data-paste ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('upload')}Pegar guion</button>
+          ${hasScript ? `<button class="btn gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : `<button class="btn btn-ghost gen-btn" data-blank ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('edit')}Escribir guion a mano</button>`}
+          <button class="btn btn-ghost btn-sm gen-btn" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''} style="margin-top:4px">${icon('sparkle', 'ic-sm')}${hasScript ? 'Generar otra opción por API' : 'O generar rápido por API'}</button>
         </div></section>
       </aside>
     </div>`;
@@ -114,6 +116,14 @@ export function render(host, b, ctx) {
   host.querySelector('[data-dur]').addEventListener('change', (e) => savePitch({ durationSec: Number(e.target.value) || dur }));
   host.querySelector('[data-approve]')?.addEventListener('click', async () => { await approveIdea(idea.id); toast('Idea aprobada', 'success'); ctx.refresh(); });
   host.querySelector('[data-goscript]')?.addEventListener('click', () => ctx.setTab('guion'));
+  host.querySelector('[data-prompt]')?.addEventListener('click', async () => {
+    await auto.flush();
+    openPromptModal(store.get('ideas', idea.id));
+  });
+  host.querySelector('[data-paste]')?.addEventListener('click', async () => {
+    await auto.flush();
+    openPasteScriptModal(store.get('ideas', idea.id), { onSaved: () => ctx.setTab('guion') });
+  });
   host.querySelector('[data-blank]')?.addEventListener('click', async () => {
     await auto.flush();
     try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.setTab('guion'); } catch (err) { toast(err.message, 'error'); }

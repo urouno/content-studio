@@ -2,11 +2,13 @@
 // Se puede corregir cualquier texto a mano (se guarda solo). Sin tiempos por bloque: solo lo que se dice y cómo se graba.
 import { store } from '../core/store.js';
 import { icon, toast, modal, withBusy, confirmDialog, emptyState, setSaving } from '../core/ui.js';
-import { esc, clone, deepSet, debounce } from '../core/utils.js';
+import { esc, clone, deepSet, debounce, copyText, download } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
 import { scriptStats, normalizeScript, spokenText, localEvaluate, SHOTS, SHOT_LABELS } from '../services/scriptkit.js';
 import { addVersion, newBlankVersion, saveVersionData, approveVersion, unlockScript, scriptFor, versionsFor, brandConfig } from '../services/workflow.js';
 import { aiRewrite } from '../services/assistant.js';
+import { buildScriptPrompt, parsePastedScripts, guionistaInstructions } from '../services/script-bridge.js';
+import { ideaRefs } from '../services/ideas.js';
 import { aiGuard } from './shared.js';
 import { modeOf, targetDuration } from './content-idea.js';
 
@@ -20,8 +22,9 @@ export function render(host, b, ctx) {
   let script = scriptFor(idea.id);
   let versions = script ? versionsFor(script.id) : [];
   if (!versions.length) {
-    host.innerHTML = `<div class="card">${emptyState('Aún no hay guion', 'Revisa los datos de la idea y pulsa «Generar guion», o escríbelo tú mismo.', `<div class="row" style="justify-content:center"><button class="btn btn-ai" data-go>${icon('sparkle')}Ir a generar el guion</button><button class="btn" data-blank>${icon('edit')}Escribir a mano</button></div>`, 'edit')}</div>`;
-    host.querySelector('[data-go]').onclick = () => ctx.setTab('estrategia');
+    host.innerHTML = `<div class="card">${emptyState('Aún no hay guion', 'Copia el prompt estandarizado para Claude.ai o Gemini y pega el guion de vuelta, o escríbelo a mano.', `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn btn-primary" data-prompt>${icon('copy')}Copiar prompt (Claude / Gemini)</button><button class="btn" data-paste>${icon('upload')}Pegar guion</button><button class="btn btn-ghost" data-blank>${icon('edit')}Escribir a mano</button></div>`, 'edit')}</div>`;
+    host.querySelector('[data-prompt]').onclick = () => openPromptModal(store.get('ideas', idea.id));
+    host.querySelector('[data-paste]').onclick = () => openPasteScriptModal(store.get('ideas', idea.id), { onSaved: () => ctx.refresh() });
     host.querySelector('[data-blank]').onclick = async () => {
       try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.refresh(); } catch (err) { toast(err.message, 'error'); }
     };
@@ -75,9 +78,9 @@ export function render(host, b, ctx) {
       <div class="sc-bar">
         ${lk ? `<span class="badge" style="--bc:var(--ok)">${icon('lock', 'ic-sm')}Guion aprobado</span>`
           : options.length > 1 ? `<div class="sc-opts" role="tablist" aria-label="Opciones de guion"><span class="xs muted">Elige una opción:</span>${options.map((v) => `<button type="button" role="tab" class="seg-b ${v.id === current.id ? 'on' : ''}" data-ver="${v.id}" aria-selected="${v.id === current.id}">${esc(v.label || `v${v.versionNo}`)}</button>`).join('')}</div>` : '<span></span>'}
-        <div class="row">${lk
+        <div class="row" style="flex-wrap:wrap">${lk
           ? `<button class="btn btn-ghost" data-unlock>${icon('edit', 'ic-sm')}Editar</button><button class="btn btn-primary" data-torec>${icon('camera', 'ic-sm')}Ir a grabación</button>`
-          : `<button class="btn" data-adjust>${icon('wand', 'ic-sm')}Ajustar con IA</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar este guion</button>`}</div>
+          : `<button class="btn" data-prompt title="Copia un prompt para ajustar o reescribir este guion en Claude.ai o Gemini">${icon('copy', 'ic-sm')}Prompt</button><button class="btn" data-paste title="Pega un guion nuevo o revisado desde Claude.ai o Gemini">${icon('upload', 'ic-sm')}Pegar guion</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar este guion</button>`}</div>
       </div>
       <p class="sc-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span>Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
 
@@ -134,6 +137,16 @@ export function render(host, b, ctx) {
       if (!(await confirmDialog({ title: 'Editar el guion', message: 'El guion vuelve a «por aprobar» para que lo cambies. Tendrás que aprobarlo de nuevo.', confirm: 'Editar' }))) return;
       await unlockScript(idea.id); ctx.refresh();
     });
+    host.querySelector('[data-prompt]')?.addEventListener('click', async () => {
+      await save.flush();
+      openPromptModal(store.get('ideas', idea.id), { existingDraft: draft });
+    });
+    host.querySelector('[data-paste]')?.addEventListener('click', async () => {
+      await save.flush();
+      openPasteScriptModal(store.get('ideas', idea.id), {
+        onSaved: (v) => { current = v; draft = normalizeScript(clone(v.data)); draw(); },
+      });
+    });
     host.querySelector('[data-adjust]')?.addEventListener('click', (e) => adjust(e.currentTarget));
     host.querySelector('[data-torec]')?.addEventListener('click', () => ctx.setTab('grabacion'));
   };
@@ -183,6 +196,154 @@ function askInstruction() {
     let v = '';
     modal({ title: 'Ajustar con IA', size: 'sm', body: '<label class="field"><span>¿Qué quieres cambiar?</span><textarea class="input" rows="4" data-v placeholder="Ej.: hazlo más corto, cambia el gancho por una pregunta, agrega una toma del producto en uso"></textarea></label>',
       actions: [{ label: 'Cancelar' }, { label: 'Ajustar', kind: 'primary', onClick: (w) => { v = w.querySelector('[data-v]').value.trim(); return true; } }], onClose: () => resolve(v) });
+  });
+}
+
+export function openPromptModal(idea, { existingDraft = null } = {}) {
+  let savedMode = 'short';
+  try { savedMode = localStorage.getItem('cs.promptMode') || 'short'; } catch { /* */ }
+  const mode = modeOf(idea);
+  const plat = (idea.platforms || [])[0] || (mode === 'largo' ? 'youtube_long' : 'tiktok');
+  const dur = Number(idea.pitch?.durationSec) || targetDuration(idea, plat, mode);
+  const refs = ideaRefs(idea.id);
+
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `
+    <div class="form-grid cols-3" style="align-items:end">
+      <div class="field span-2"><label>Destino del prompt</label><select class="input input-sm" data-pmode>
+        <option value="short" ${savedMode === 'short' ? 'selected' : ''}>Proyecto de Claude / Gem de Gemini (corto)</option>
+        <option value="full" ${savedMode === 'full' ? 'selected' : ''}>Chat nuevo desde cero (completo con ficha y reglas)</option>
+      </select></div>
+      ${existingDraft ? '' : `<div class="field"><label>Opciones</label><select class="input input-sm" data-pcount><option value="2" selected>2 opciones</option><option value="1">1 guion</option></select></div>`}
+    </div>
+    ${existingDraft ? `<div class="field"><label>¿Qué cambio quieres pedirle a Claude / Gemini? (opcional)</label><input class="input input-sm" data-pinstr placeholder="Ej.: haz el gancho más directo, bájale 10 segundos, quítale lo formal…"></div>` : ''}
+    <div class="field">
+      <label class="row-between"><span>Prompt listo para pegar</span><span class="xs muted" data-pstats></span></label>
+      <textarea class="input mono" rows="12" data-pout readonly style="font-size:12px;line-height:1.45"></textarea>
+    </div>
+    <div class="row-between" style="flex-wrap:wrap;gap:8px">
+      <span class="xs muted">Si usas Proyecto de Claude o Gem de Gemini, sube una vez las instrucciones + la ficha <code>.md</code> de tu marca.</span>
+      <button type="button" class="btn btn-sm" data-dl-guide>${icon('download', 'ic-sm')}Instrucciones Proyecto / Gem (.md)</button>
+    </div>
+  `;
+
+  const modeEl = body.querySelector('[data-pmode]');
+  const countEl = body.querySelector('[data-pcount]');
+  const instrEl = body.querySelector('[data-pinstr]');
+  const outEl = body.querySelector('[data-pout]');
+  const statsEl = body.querySelector('[data-pstats]');
+
+  const refreshPrompt = () => {
+    const m = modeEl.value;
+    try { localStorage.setItem('cs.promptMode', m); } catch { /* */ }
+    const prompt = buildScriptPrompt(idea, {
+      mode: m,
+      count: countEl ? Number(countEl.value) : 1,
+      platform: plat,
+      durationSec: dur,
+      refs,
+      existingDraft,
+      instruction: instrEl?.value?.trim() || '',
+    });
+    outEl.value = prompt;
+    statsEl.textContent = `${prompt.length.toLocaleString('es')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es')} tokens`;
+  };
+
+  modeEl.addEventListener('change', refreshPrompt);
+  countEl?.addEventListener('change', refreshPrompt);
+  instrEl?.addEventListener('input', refreshPrompt);
+  body.querySelector('[data-dl-guide]').onclick = () => {
+    download('GUIONISTA-CONTENT-STUDIO.md', guionistaInstructions(), 'text/markdown;charset=utf-8');
+    toast('Instrucciones descargadas: súbelas a tu Proyecto de Claude o Gem de Gemini.', 'success');
+  };
+  refreshPrompt();
+
+  modal({
+    title: existingDraft ? 'Prompt para ajustar en Claude / Gemini' : 'Prompt estandarizado para Claude / Gemini',
+    body,
+    size: 'lg',
+    actions: [
+      { label: 'Cerrar' },
+      {
+        label: `${icon('copy')}Copiar prompt`,
+        kind: 'primary',
+        onClick: async () => {
+          await copyText(outEl.value);
+          toast('Prompt copiado. Pégalo en Claude.ai o Gemini y luego usa «Pegar guion».', 'success');
+          return true;
+        },
+      },
+    ],
+  });
+}
+
+export function openPasteScriptModal(idea, { onSaved } = {}) {
+  const cfg = brandConfig(idea.brandId);
+  const wpm = cfg.strategy?.wpm || 160;
+  let lastParsed = { scripts: [], warnings: [] };
+
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `
+    <p class="small muted" style="margin:0">Pega el guion que te entregó Claude.ai o Gemini en el formato Markdown estándar (<code># Guion:</code>, <code>## Gancho</code>, <code>## Desarrollo</code>, <code>## Cierre</code>). Puedes pegar 1 o varias opciones; se guardan automáticamente y se sincronizan con Google Sheets.</p>
+    <textarea class="input mono" rows="12" data-in placeholder="Pega aquí el guion de Claude.ai o Gemini…" style="font-size:12px;line-height:1.45"></textarea>
+    <div data-preview></div>
+  `;
+
+  const input = body.querySelector('[data-in]');
+  const preview = body.querySelector('[data-preview]');
+
+  const updatePreview = () => {
+    const val = input.value;
+    if (!val.trim()) { lastParsed = { scripts: [], warnings: [] }; preview.innerHTML = ''; return; }
+    lastParsed = parsePastedScripts(val, idea, wpm);
+    if (lastParsed.scripts.length) {
+      preview.innerHTML = `<div class="card"><div class="card-b stack small" style="gap:8px">
+        <div class="row-between"><b>${lastParsed.scripts.length === 1 ? '1 guion detectado' : `${lastParsed.scripts.length} opciones detectadas`}</b><span class="badge" style="--bc:var(--ok)">Listo para guardar</span></div>
+        ${lastParsed.scripts.map((s) => `<div style="border-top:1px solid var(--line);padding-top:8px">
+          <div class="row-between"><b>${esc(s.label)}</b><span class="xs muted">≈ ${fmtDur(s.stats.seconds)} · ${s.stats.words} palabras · ${s.data.sections.length} bloques · ${s.data.shotList.length} tomas</span></div>
+          ${s.data.hook.narrado ? `<p class="xs muted" style="margin:4px 0 0"><b>Gancho:</b> ${esc(s.data.hook.narrado.slice(0, 140))}${s.data.hook.narrado.length > 140 ? '…' : ''}</p>` : ''}
+        </div>`).join('')}
+      </div></div>`;
+    } else {
+      preview.innerHTML = `<div class="notice warn">${icon('alert')}<div><p style="margin:0">${esc(lastParsed.warnings[0] || 'No se pudo reconocer el formato del guion.')}</p></div></div>`;
+    }
+  };
+
+  input.addEventListener('input', updatePreview);
+
+  modal({
+    title: 'Pegar guion desde Claude / Gemini',
+    body,
+    size: 'lg',
+    actions: [
+      { label: 'Cancelar' },
+      {
+        label: `${icon('check')}Guardar guion`,
+        kind: 'primary',
+        onClick: async () => {
+          updatePreview();
+          if (!lastParsed.scripts.length) {
+            toast('Pega primero un guion con el formato estándar (# Guion, ## Gancho, ## Desarrollo).', 'error');
+            return false;
+          }
+          const fresh = store.get('ideas', idea.id);
+          let lastVer = null;
+          for (const s of lastParsed.scripts) {
+            lastVer = await addVersion(fresh, s.data, { origin: 'manual', label: s.label });
+          }
+          toast(
+            lastParsed.scripts.length > 1
+              ? `${lastParsed.scripts.length} opciones guardadas (sincronizadas con Google Sheets)`
+              : 'Guion guardado y listo para revisar o grabar',
+            'success',
+          );
+          onSaved?.(lastVer);
+          return true;
+        },
+      },
+    ],
   });
 }
 

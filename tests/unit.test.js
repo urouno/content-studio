@@ -787,3 +787,115 @@ Odontología sin prisa y explicada claro.
   assert.deepEqual(p.platforms[0].ctas, ['dm', 'comentarios']);
 });
 
+test('puente de guiones: parsea Markdown estándar (con code fences) y conserva tomas, CTA, lista de tomas y verify', async () => {
+  const { parsePastedScripts, formatScriptAsMarkdown } = await import('../js/services/script-bridge.js');
+  const raw = `\`\`\`markdown
+# Guion: Café amargo en cafetera italiana
+- **Opción:** Directo al dolor
+- **Formato:** corto
+- **Estructura:** E4 · Dolor → Solución
+- **Promesa:** Evitar que tu café sepa a ceniza
+- **Última frase:** Mañana tu café va a saber distinto.
+
+## Gancho
+- **Narrado:** Si tu cafetera italiana escupe café al final, lo estás quemando.
+- **Visual:** Primer plano de la cafetera escupiendo vapor oscuro
+- **Texto en pantalla:** Estás quemando tu café
+
+## Desarrollo
+### 1. [A cámara] La causa
+Mucha gente pone agua fría en la base y la deja a fuego alto.
+- **Toma:** Plano medio en la barra
+- **Texto en pantalla:** Agua fría = café quemado
+
+### 2. [Apoyo] La solución
+Pon agua ya caliente en la base, fuego al mínimo y apágala antes de que escupa.
+- **Toma:** Mano sirviendo agua caliente en la base metálica
+
+## Cierre (CTA)
+- **Tipo:** Guardados
+- **Narrado:** Guárdalo para mañana antes de prender la estufa.
+- **Toma:** Taza servida humeando
+
+## Antes de grabar
+Cafetera italiana, agua caliente y café molido medio-fino.
+
+## Lista de tomas
+- [A cámara] Explicación en la barra | Plano medio | Tostadero
+- [Apoyo] Vertido de agua caliente | Cenital | Estufa
+
+## Verificar antes de publicar
+- Temperatura exacta 92 °C — confirmar con termómetro
+\`\`\``;
+
+  const res = parsePastedScripts(raw, { title: 'Fallback' }, 160);
+  assert.equal(res.warnings.length, 0);
+  assert.equal(res.scripts.length, 1);
+  const { label, data, stats } = res.scripts[0];
+  assert.equal(label, 'Directo al dolor');
+  assert.equal(data.title, 'Café amargo en cafetera italiana');
+  assert.equal(data.structureId, 'problema-solucion');
+  assert.equal(data.promise, 'Evitar que tu café sepa a ceniza');
+  assert.equal(data.hook.narrado, 'Si tu cafetera italiana escupe café al final, lo estás quemando.');
+  assert.equal(data.hook.textual, 'Estás quemando tu café');
+  assert.equal(data.sections.length, 2);
+  assert.equal(data.sections[0].shot, 'acamara');
+  assert.equal(data.sections[1].shot, 'apoyo');
+  assert.equal(data.cta.type, 'guardados');
+  assert.equal(data.shotList.length, 2);
+  assert.equal(data.shotList[0].type, 'acamara');
+  assert.equal(data.shotList[1].angle, 'Cenital');
+  assert.equal(data.verify.length, 1);
+  assert.ok(stats.words > 20);
+
+  // Round-trip formatScriptAsMarkdown -> parsePastedScripts
+  const rt = parsePastedScripts(formatScriptAsMarkdown(data, { label }));
+  assert.equal(rt.scripts.length, 1);
+  assert.equal(rt.scripts[0].data.hook.narrado, data.hook.narrado);
+  assert.equal(rt.scripts[0].data.sections.length, 2);
+  assert.equal(rt.scripts[0].data.cta.type, 'guardados');
+});
+
+test('puente de guiones: soporta 2 opciones pegadas a la vez, formato viñetas y JSON', async () => {
+  const { parsePastedScripts, guionistaInstructions } = await import('../js/services/script-bridge.js');
+  const twoOpts = `# Guion: Opción A
+- **Opción:** Enfoque rápido
+## Gancho
+- **Narrado:** Deja de guardar el café en el refri.
+## Desarrollo
+- [A cámara] La humedad arruina el grano en tres días.
+- [Apoyo] Mejor déjalo en su bolsa en la alacena.
+## Cierre
+- **Tipo:** Comentarios
+- **Narrado:** ¿Tú dónde lo guardas? Te leo.
+
+---
+
+# Guion: Opción B
+- **Opción:** Experimento visual
+## Gancho
+- **Narrado:** Dejamos este café 3 días en el refri y mira cómo salió.
+## Desarrollo
+- [Apoyo] Comparativa de crema y aroma en dos tazas.
+## Cierre
+- **Tipo:** Guardados
+- **Narrado:** Guárdalo para no arruinar tu próxima bolsa.`;
+
+  const res = parsePastedScripts(twoOpts);
+  assert.equal(res.scripts.length, 2);
+  assert.equal(res.scripts[0].label, 'Enfoque rápido');
+  assert.equal(res.scripts[0].data.sections[1].shot, 'apoyo');
+  assert.equal(res.scripts[1].label, 'Experimento visual');
+  assert.equal(res.scripts[1].data.cta.type, 'guardados');
+
+  const jsonRes = parsePastedScripts(JSON.stringify({ hook: { narrado: 'Gancho JSON' }, sections: [{ voice: 'Cuerpo JSON', shot: 'acamara' }], cta: { type: 'dm', text: 'Comenta GUIA' } }));
+  assert.equal(jsonRes.scripts.length, 1);
+  assert.equal(jsonRes.scripts[0].data.hook.narrado, 'Gancho JSON');
+
+  const guide = guionistaInstructions();
+  assert.match(guide, /E1 · Tres actos/);
+  assert.match(guide, /L1 · Esqueleto general/);
+  assert.match(guide, /## Gancho/);
+});
+
+
