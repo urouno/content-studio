@@ -609,3 +609,181 @@ test('guion corto: incluye ejemplos de ritmo oral, reglas anti-IA y evaluador de
   const f = localEvaluate(s, { durationTarget: 30 });
   assert.ok(f.some((x) => x.criterion === 'lenguaje' && x.severity === 'problema' && /genérico de IA/.test(x.text)));
 });
+
+test('ficha de marca .md: plantilla vacía parsea sin avisos ni contenido fantasma', async () => {
+  const { brandSheetTemplate, parseBrandSheet } = await import('../js/services/brand-sheet.js');
+  const tpl = brandSheetTemplate({ includeDocs: true });
+  const parsed = parseBrandSheet(tpl);
+  assert.equal(parsed.warnings.length, 0);
+  assert.equal(parsed.brand.name, '');
+  assert.equal(parsed.summary.activePlatforms, 0);
+  assert.equal(parsed.summary.pillars, 0);
+  assert.equal(parsed.summary.hooks, 0);
+  assert.equal(parsed.summary.ctas, 0);
+  assert.equal(parsed.summary.references, 0);
+  assert.equal(parsed.summary.docsWithContent, 0);
+  assert.equal(parsed.docs.length, DOC_TEMPLATES.length);
+});
+
+test('ficha de marca .md: round-trip completo conserva todos los campos, tablas, pipes y Documentos IA', async () => {
+  const { serializeBrandSheet, parseBrandSheet } = await import('../js/services/brand-sheet.js');
+  const bundle = {
+    brand: {
+      name: 'Café Bruma',
+      sector: 'Café de especialidad',
+      color: '#0d9488',
+      status: 'activa',
+      description: 'Tostadero independiente en Guadalajara.\n\nTostamos lotes pequeños cada semana.',
+      valueProp: 'Café fresco tostado bajo pedido con guía clara para casa.',
+      products: '- Espresso Casa (250 g, $220)\n- Filtro Etiopía (250 g, $260)',
+      businessGoals: 'Duplicar suscripciones mensuales.',
+      audience: 'Amantes del café en casa de 25 a 45 años.',
+      painPoints: 'Me queda amargo en prensa francesa\nNo sé qué molienda pedir',
+    },
+    config: {
+      voice: {
+        personality: 'Cercana, directa y sin esnobismo',
+        person: 'tú',
+        tone: 'Como un barista amigo que te explica sin palabras raras.',
+        formality: 2,
+        vocabulary: 'extracción, molienda, tueste reciente',
+        avoid: 'exquisito, premium, experiencia sensorial',
+        knowledgeLevel: 1,
+        narrationStyle: 'A cámara en la barra con tomas de apoyo del café.',
+        approvedExamples: 'Si tu café huele bien pero sabe quemado, el agua está hirviendo.',
+      },
+      visual: {
+        colors: [{ name: 'Principal', hex: '#0d9488' }, { name: 'Crema', hex: '#fef3c7' }],
+        fonts: [{ role: 'Títulos', family: 'Montserrat' }, { role: 'Subtítulos', family: 'Inter' }],
+        subtitleStyle: 'Blanco con borde oscuro, palabra clave en crema',
+        textPosition: 'Tercio central',
+        editingStyle: 'Cortes limpios con B-roll de vertido',
+        pace: 'Cambio de plano cada 3 s',
+        transitions: 'Cortes simples',
+        music: 'Lo-fi acústico suave',
+        sfx: 'Pop suave',
+        graphics: 'Tarjetas mínimas con gramos y segundos',
+        intro: 'Sin intro',
+        outro: 'Logo breve 1 s',
+        references: 'Cuentas de café didácticas sin pretensiones.',
+      },
+      strategy: {
+        monthlyTarget: 12,
+        safeRatio: 80,
+        wpm: 155,
+        notes: 'Campaña de frío en noviembre y diciembre.',
+      },
+    },
+    platforms: [
+      { platform: 'instagram', active: true, goal: 'confianza', durationTarget: 40, frequencyPerWeek: 3, formats: ['problema-solucion', 'proceso'], ctas: ['guardados', 'dm'] },
+      { platform: 'tiktok', active: true, goal: 'alcance', durationTarget: 35, frequencyPerWeek: 4, formats: ['experimento'], ctas: ['comentarios'] },
+    ],
+    pillars: [
+      { name: 'Errores en casa', description: 'Corregir fallos típicos al preparar café', objective: 'alcance', share: 40 },
+      { name: 'Orígenes y tueste', description: 'Proceso real del tostadero', objective: 'confianza', share: 35 },
+    ],
+    hooks: [
+      { text: 'Si tu café sabe amargo | revisa esto\nen 5 segundos', layer: 'narrado', patternId: 'si-dolor', status: 'aprobado', notes: 'Funciona muy bien en IG' },
+      { text: 'Hola amigos del café', layer: 'narrado', patternId: '', status: 'evitar', notes: 'Genérico' },
+    ],
+    ctas: [
+      { text: 'Comenta GUÍA y te mando la tabla de moliendas.', type: 'dm', status: 'aprobado' },
+      { text: 'Compra ya antes de que se acabe.', type: 'venta', status: 'evitar' },
+    ],
+    references: [
+      { kind: 'video', title: 'Prueba de agua fría vs caliente', url: 'https://example.com/v1', metrics: '180k vistas', notes: 'Buen ritmo' },
+    ],
+    docs: [
+      { docType: 'reglas', title: 'Reglas, límites y temas sensibles', active: true, tasks: ['ideas', 'guion'], content: '# Reglas, límites y temas sensibles\n\n## Afirmaciones prohibidas\nNunca prometer beneficios médicos.\n' },
+      { docType: 'custom', title: 'Lanzamiento Navidad', active: false, tasks: ['copies'], content: '# Lanzamiento Navidad\n\n## Fechas\nDel 1 al 20 de diciembre.\n' },
+    ],
+  };
+
+  const md = serializeBrandSheet(bundle, { includeDocs: true });
+  const p = parseBrandSheet(md);
+
+  assert.equal(p.warnings.length, 0);
+  assert.equal(p.brand.name, 'Café Bruma');
+  assert.equal(p.brand.sector, 'Café de especialidad');
+  assert.equal(p.brand.color, '#0d9488');
+  assert.equal(p.brand.status, 'activa');
+  assert.equal(p.brand.description, bundle.brand.description);
+  assert.equal(p.brand.painPoints, bundle.brand.painPoints);
+
+  assert.equal(p.voice.personality, bundle.config.voice.personality);
+  assert.equal(p.voice.person, 'tú');
+  assert.equal(p.voice.formality, 2);
+  assert.equal(p.voice.knowledgeLevel, 1);
+  assert.equal(p.voice.avoid, bundle.config.voice.avoid);
+
+  assert.deepEqual(p.visual.colors, bundle.config.visual.colors);
+  assert.deepEqual(p.visual.fonts, bundle.config.visual.fonts);
+  assert.equal(p.visual.subtitleStyle, bundle.config.visual.subtitleStyle);
+  assert.equal(p.visual.references, bundle.config.visual.references);
+
+  const ig = p.platforms.find((x) => x.platform === 'instagram');
+  assert.equal(ig.active, true);
+  assert.equal(ig.goal, 'confianza');
+  assert.equal(ig.durationTarget, 40);
+  assert.equal(ig.frequencyPerWeek, 3);
+  assert.deepEqual(ig.formats, ['problema-solucion', 'proceso']);
+  assert.deepEqual(ig.ctas, ['guardados', 'dm']);
+
+  assert.equal(p.pillars.length, 2);
+  assert.equal(p.pillars[0].objective, 'alcance');
+  assert.equal(p.pillars[0].share, 40);
+  assert.equal(p.strategy.monthlyTarget, 12);
+  assert.equal(p.strategy.wpm, 155);
+  assert.equal(p.strategy.notes, bundle.config.strategy.notes);
+
+  assert.equal(p.hooks.length, 2);
+  assert.equal(p.hooks[0].text, 'Si tu café sabe amargo | revisa esto\nen 5 segundos');
+  assert.equal(p.hooks[0].patternId, 'si-dolor');
+  assert.equal(p.hooks[1].status, 'evitar');
+
+  assert.equal(p.ctas.length, 2);
+  assert.equal(p.ctas[0].type, 'dm');
+  assert.equal(p.ctas[1].status, 'evitar');
+
+  assert.equal(p.references.length, 1);
+  assert.equal(p.references[0].url, 'https://example.com/v1');
+
+  assert.equal(p.docs.length, 2);
+  assert.equal(p.docs[0].docType, 'reglas');
+  assert.deepEqual(p.docs[0].tasks, ['ideas', 'guion']);
+  assert.match(p.docs[0].content, /^# Reglas, límites y temas sensibles/);
+  assert.match(p.docs[0].content, /## Afirmaciones prohibidas/);
+  assert.equal(p.docs[1].docType, 'custom');
+  assert.equal(p.docs[1].active, false);
+  assert.match(p.docs[1].content, /## Fechas/);
+});
+
+test('ficha de marca .md: parser tolerante con archivo parcial, alias en español y respaldo de título H1', async () => {
+  const { parseBrandSheet } = await import('../js/services/brand-sheet.js');
+  const md = `# Ficha de marca: Clínica Solar
+
+## Identidad general
+- **Sector:** Odontología preventiva
+
+### Propuesta de valor
+Odontología sin prisa y explicada claro.
+
+## Redes sociales
+| Plataforma | Activa | Objetivo | Duración (s) | Publicaciones/semana | Formatos | CTA |
+| --- | --- | --- | --- | --- | --- | --- |
+| IG | si | Conversión | 45 | 2.5 | E4, E10 | DM, Comentarios |
+`;
+  const p = parseBrandSheet(md);
+  assert.equal(p.brand.name, 'Clínica Solar');
+  assert.equal(p.brand.sector, 'Odontología preventiva');
+  assert.equal(p.brand.valueProp, 'Odontología sin prisa y explicada claro.');
+  assert.equal(p.pillars, null);
+  assert.equal(p.docs, null);
+  assert.equal(p.platforms.length, 1);
+  assert.equal(p.platforms[0].platform, 'instagram');
+  assert.equal(p.platforms[0].goal, 'conversion');
+  assert.equal(p.platforms[0].frequencyPerWeek, 2.5);
+  assert.deepEqual(p.platforms[0].formats, ['problema-solucion', 'proceso']);
+  assert.deepEqual(p.platforms[0].ctas, ['dm', 'comentarios']);
+});
+

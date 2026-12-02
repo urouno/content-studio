@@ -19,6 +19,14 @@ Este documento repasa **todo lo que pide la ficha de una marca** (Marcas → *Fi
 - Siempre se añaden, además, la metodología de la app y unas **reglas de veracidad** fijas (no inventar datos, precios, casos, etc.).
 - También se añaden datos que no salen de la ficha: los hooks de los últimos 3 guiones aprobados y los "aprendizajes" calculados a partir de los resultados (si hay al menos 6 publicaciones medidas).
 
+## Llenar, importar y descargar la ficha en Markdown (`.md`)
+
+Además de llenar cada pestaña dentro de la app, puedes trabajar la ficha completa desde un archivo **Markdown (`.md`)** con formato establecido (`examples/plantilla-ficha-marca.md`):
+
+- **Plantilla vacía:** en **Marcas → Plantilla `.md`** descargas la plantilla oficial con todos los campos, tablas y los 11 Documentos IA. Puedes llenarla a mano o pasársela a una IA para que la complete.
+- **Importar `.md`:** en **Marcas → Importar `.md`** (para crear una marca nueva o actualizar una existente) o dentro de la ficha de cualquier marca (**Importar `.md`**). Antes de aplicar, la app muestra un resumen de lo detectado y te permite elegir si reemplazar o añadir elementos en listas, si conservar campos vacíos y si actualizar los Documentos IA.
+- **Editar y volver a descargar:** edita cualquier campo dentro de la app y pulsa **Descargar `.md`** en la cabecera de la marca para obtener el archivo actualizado con todos tus cambios (conservando compatibilidad 100 % para re-importarlo). La configuración de *Estilo de edición* (skill de reels) y los recursos locales se mantienen intactos al importar.
+
 ---
 
 ## 1. Identidad general

@@ -1,12 +1,15 @@
 import { store } from '../core/store.js';
 import { app, go } from '../core/app.js';
 import { icon, tabs, toast, modal, renderFields, readFields, validateFields, bindAutosave, confirmDialog, emptyState } from '../core/ui.js';
-import { esc, fileToDataUrl, fmtDate } from '../core/utils.js';
+import { esc, fileToDataUrl, fmtDate, download, normalizeText } from '../core/utils.js';
 import { KNOWLEDGE_LEVELS, PLATFORMS, STRUCTURES, CTA_TYPES, HOOK_PATTERNS, HOOK_LAYERS, OBJECTIVES, byId } from '../services/methodology.js';
 import { createBrand, duplicateBrand, brandConfig, ensureBrandConfig } from '../services/workflow.js';
+import { brandSheetTemplate, exportBrandSheet, parseBrandSheet, applyBrandSheet, importBrandSheetAsNew } from '../services/brand-sheet.js';
 import { pageHeader } from './shared.js';
 import { tabDocs } from './brand-docs.js';
 import { tabEdit } from './brand-edit.js';
+
+const readTextFile = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => rej(r.error); r.readAsText(f); });
 
 const GROUPS = [
   { id: 'marca', label: 'Marca', icon: 'brand', subs: [
@@ -79,9 +82,39 @@ export function render(main, { params, query }) {
   let { group, sub: tab } = resolveBrandRoute(tabId);
   let cleanup = null;
   let seq = 0;
-  main.innerHTML = `${pageHeader({ title: brand.name, crumbs: `<a href="#/marcas">Marcas</a>${icon('right', 'ic-sm')}<span>${esc(brand.name)}</span>`, sub: 'Cada marca es un espacio independiente. La IA usa solo el contexto de la marca correspondiente.',
-    actions: `<button class="btn" data-use>${icon('check')}Trabajar con esta marca</button>` })}<div class="btabs"></div><div class="bsubtabs"></div><div class="bbody"></div>`;
-  main.querySelector('[data-use]').onclick = () => { app.setBrand(id); toast(`Marca activa: ${brand.name}`, 'success'); go('/'); };
+  main.innerHTML = `${pageHeader({ title: brand.name, crumbs: `<a href="#/marcas">Marcas</a>${icon('right', 'ic-sm')}<span data-bcrumb>${esc(brand.name)}</span>`, sub: 'Cada marca es un espacio independiente. La IA usa solo el contexto de la marca correspondiente.',
+    actions: `<label class="btn" title="Rellena o actualiza esta ficha desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn" data-export-sheet title="Descarga esta ficha completa en formato .md (con todos tus cambios)">${icon('download')}Descargar .md</button><button class="btn" data-use>${icon('check')}Trabajar con esta marca</button>` })}<div class="btabs"></div><div class="bsubtabs"></div><div class="bbody"></div>`;
+  main.querySelector('[data-use]').onclick = () => { app.setBrand(id); toast(`Marca activa: ${store.get('brands', id)?.name || brand.name}`, 'success'); go('/'); };
+  main.querySelector('[data-export-sheet]').onclick = async () => {
+    try { await cleanup?.(); } catch { /* */ }
+    cleanup = null;
+    await drawBody();
+    const { filename, markdown } = exportBrandSheet(id, { includeDocs: true });
+    download(filename, markdown, 'text/markdown;charset=utf-8');
+    toast(`Ficha descargada: ${filename}`, 'success');
+  };
+  const importInput = main.querySelector('[data-import-sheet]');
+  importInput.onchange = async () => {
+    const file = importInput.files?.[0];
+    importInput.value = '';
+    if (!file) return;
+    try {
+      const text = await readTextFile(file);
+      const parsed = parseBrandSheet(text);
+      openImportSheetModal(parsed, {
+        targetBrandId: id,
+        filename: file.name,
+        onDone: () => {
+          const updated = store.get('brands', id);
+          if (updated) {
+            const h1 = main.querySelector('.page-h h1'); if (h1) h1.textContent = updated.name;
+            const cr = main.querySelector('[data-bcrumb]'); if (cr) cr.textContent = updated.name;
+          }
+          drawBody();
+        },
+      });
+    } catch (e) { toast(e.message || 'No se pudo leer el archivo .md', 'error'); }
+  };
   const drawTabs = () => {
     main.querySelector('.btabs').innerHTML = tabs(GROUPS, group);
     main.querySelectorAll('.btabs [data-tab]').forEach((t) => t.addEventListener('click', () => {
@@ -118,10 +151,90 @@ export function render(main, { params, query }) {
   return () => { seq++; try { cleanup?.(); } catch { /* */ } };
 }
 
+function openImportSheetModal(parsed, { targetBrandId = null, filename = '', onDone } = {}) {
+  const s = parsed.summary;
+  const totalDetected = s.brandFields + s.voiceFields + s.visualFields + s.activePlatforms + s.pillars + s.hooks + s.ctas + s.references + s.docsWithContent;
+  const brands = store.all('brands').sort((a, b) => a.name.localeCompare(b.name));
+  const matchedBrand = !targetBrandId && parsed.brand?.name
+    ? brands.find((b) => normalizeText(b.name) === normalizeText(parsed.brand.name))
+    : null;
+
+  const stats = [
+    ['Identidad general', `${s.brandFields} campo(s)`],
+    ['Voz y tono', `${s.voiceFields} campo(s)`],
+    ['Identidad visual', `${s.visualFields} elemento(s)`],
+    ['Redes sociales activas', `${s.activePlatforms}`],
+    ['Pilares de contenido', `${s.pillars}`],
+    ['Hooks / CTA', `${s.hooks} hooks · ${s.ctas} CTA`],
+    ['Referencias', `${s.references}`],
+    ['Documentos IA con contenido', `${s.docsWithContent}`],
+  ];
+
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `
+    ${filename ? `<p class="xs muted" style="margin:0">Archivo: <b>${esc(filename)}</b>${parsed.brand?.name ? ` · Marca detectada: <b>${esc(parsed.brand.name)}</b>` : ''}</p>` : ''}
+    ${!totalDetected ? `<div class="notice warn">${icon('alert')}<div><p>No se detectaron campos con contenido en este archivo. Asegúrate de usar el formato de la plantilla <code>.md</code> de Content Studio.</p></div></div>` : ''}
+    <div class="card"><div class="card-b stack small" style="gap:6px">
+      ${stats.map(([label, val]) => `<div class="row-between"><span class="muted">${esc(label)}</span><b>${esc(val)}</b></div>`).join('')}
+    </div></div>
+    ${parsed.warnings.length ? `<div class="notice warn">${icon('alert')}<div><p style="margin:0"><b>Avisos:</b> ${parsed.warnings.map(esc).join(' · ')}</p></div></div>` : ''}
+    ${!targetBrandId ? `<div class="field"><label>Destino</label><select class="input" data-dest>
+      <option value="__new__" ${!matchedBrand ? 'selected' : ''}>Crear marca nueva${parsed.brand?.name ? ` («${esc(parsed.brand.name)}»)` : ''}</option>
+      ${brands.map((b) => `<option value="${esc(b.id)}" ${matchedBrand?.id === b.id ? 'selected' : ''}>Actualizar marca existente: ${esc(b.name)}</option>`).join('')}
+    </select></div>` : ''}
+    <div class="stack" data-update-opts style="${!targetBrandId && !matchedBrand ? 'display:none' : ''}">
+      <div class="field"><label>Listas (pilares, hooks, CTA y referencias)</label><select class="input input-sm" data-mode>
+        <option value="replace">Reemplazar listas con las del archivo</option>
+        <option value="merge">Añadir elementos nuevos sin borrar los actuales</option>
+      </select></div>
+      <label class="check"><input type="checkbox" data-onlyfilled checked><span>No borrar campos existentes si vienen vacíos en el archivo</span></label>
+    </div>
+    ${s.docsWithContent ? `<label class="check"><input type="checkbox" data-docs checked><span>Importar también los ${s.docsWithContent} documento(s) IA con contenido</span></label>` : ''}
+    <p class="xs muted" style="margin:0">Tu configuración de <i>Estilo de edición</i> (skill de reels) y los recursos locales se conservan intactos.</p>
+  `;
+
+  const destSel = body.querySelector('[data-dest]');
+  const updOpts = body.querySelector('[data-update-opts]');
+  if (destSel && updOpts) {
+    destSel.addEventListener('change', () => { updOpts.style.display = destSel.value === '__new__' ? 'none' : ''; });
+  }
+
+  modal({
+    title: targetBrandId ? 'Importar ficha (.md)' : 'Importar marca desde .md',
+    body,
+    size: 'md',
+    actions: [
+      { label: 'Cancelar' },
+      {
+        label: `${icon('upload')}Importar ficha`,
+        kind: 'primary',
+        onClick: async () => {
+          const includeDocs = body.querySelector('[data-docs]')?.checked ?? true;
+          const dest = targetBrandId || destSel?.value || '__new__';
+          if (dest === '__new__') {
+            const nb = await importBrandSheetAsNew(parsed, { includeDocs });
+            app.setBrand(nb.id);
+            toast(`Marca «${nb.name}» creada desde .md`, 'success');
+            onDone?.(nb.id);
+          } else {
+            const mode = body.querySelector('[data-mode]')?.value || 'replace';
+            const onlyFilled = body.querySelector('[data-onlyfilled]')?.checked ?? false;
+            await applyBrandSheet(dest, parsed, { mode, includeDocs, onlyFilled });
+            toast('Ficha actualizada desde .md', 'success');
+            onDone?.(dest);
+          }
+          return true;
+        },
+      },
+    ],
+  });
+}
+
 function renderList(main, query) {
   const draw = () => {
     const brands = store.all('brands').sort((a, b) => (a.status === 'archivada') - (b.status === 'archivada') || a.name.localeCompare(b.name));
-    main.innerHTML = `${pageHeader({ title: 'Marcas', sub: 'Espacios de trabajo independientes: identidad, tono, recursos, calendario y métricas propias.', actions: `<button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button>` })}
+    main.innerHTML = `${pageHeader({ title: 'Marcas', sub: 'Espacios de trabajo independientes: identidad, tono, recursos, calendario y métricas propias.', actions: `<button class="btn" data-tpl title="Descarga la plantilla en blanco (.md) para llenarla y subirla">${icon('download')}Plantilla .md</button><label class="btn" title="Crea o actualiza una marca desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button>` })}
       ${brands.length ? `<div class="grid g-3">${brands.map((b) => {
         const ideas = store.all('ideas', { brandId: b.id }); const pubs = store.all('publications', { brandId: b.id }).length;
         const cfg = brandConfig(b.id);
@@ -131,8 +244,25 @@ function renderList(main, query) {
           <div class="row">${(cfg.visual.colors || []).slice(0, 5).map((c) => `<span class="swatch" style="background:${esc(c.hex)}" title="${esc(c.name)} ${esc(c.hex)}"></span>`).join('')}</div>
           <div class="row"><a class="btn btn-sm btn-primary" href="#/marcas/${b.id}">${icon('edit', 'ic-sm')}Ficha</a><button class="btn btn-sm" data-use="${b.id}">Trabajar con ella</button><button class="icon-btn sm" data-dup="${b.id}" title="Duplicar configuración">${icon('copy', 'ic-sm')}</button><button class="icon-btn sm" data-del="${b.id}" title="Enviar a la papelera">${icon('trash', 'ic-sm')}</button></div>
         </div></article>`;
-      }).join('')}</div>` : `<div class="card">${emptyState('Sin marcas', 'Crea la primera marca para empezar.', `<button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button>`, 'brand')}</div>`}`;
+      }).join('')}</div>` : `<div class="card">${emptyState('Sin marcas', 'Crea la primera marca o sube una ficha .md para empezar.', `<div class="row" style="justify-content:center"><button class="btn" data-tpl>${icon('download')}Plantilla .md</button><button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button></div>`, 'brand')}</div>`}`;
     main.querySelectorAll('[data-new]').forEach((b) => (b.onclick = openNewBrand));
+    main.querySelectorAll('[data-tpl]').forEach((b) => (b.onclick = () => {
+      download('plantilla-ficha-marca.md', brandSheetTemplate({ includeDocs: true }), 'text/markdown;charset=utf-8');
+      toast('Plantilla descargada. Llénala y súbela con «Importar .md».', 'success');
+    }));
+    const imp = main.querySelector('[data-import-sheet]');
+    if (imp) {
+      imp.onchange = async () => {
+        const file = imp.files?.[0];
+        imp.value = '';
+        if (!file) return;
+        try {
+          const text = await readTextFile(file);
+          const parsed = parseBrandSheet(text);
+          openImportSheetModal(parsed, { filename: file.name, onDone: (bid) => go(`/marcas/${bid}`) });
+        } catch (e) { toast(e.message || 'No se pudo leer el archivo .md', 'error'); }
+      };
+    }
     main.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => { app.setBrand(b.dataset.use); go('/'); }));
     main.querySelectorAll('[data-dup]').forEach((b) => (b.onclick = async () => { const nb = await duplicateBrand(b.dataset.dup); toast('Marca duplicada (sin contenidos)', 'success'); go(`/marcas/${nb.id}`); }));
     main.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
