@@ -896,6 +896,54 @@ test('puente de guiones: soporta 2 opciones pegadas a la vez, formato viñetas y
   assert.match(guide, /E1 · Tres actos/);
   assert.match(guide, /L1 · Esqueleto general/);
   assert.match(guide, /## Gancho/);
+  assert.match(guide, /## Copy: Instagram Reels/);
 });
+
+test('puente de copies: parsea múltiples plataformas en Markdown, JSON y agrega créditos obligatorios al copiar', async () => {
+  const { parsePastedCopies, formatCopyForClipboard } = await import('../js/services/script-bridge.js');
+  const md = `## Copy: Instagram Reels
+- **Texto de portada:** Deja de quemar tu café
+- **CTA escrito:** Comenta GUÍA y te la mando.
+- **Hashtags:** #cafe #cafetera #tipsdecafe
+
+### Caption
+Pon agua ya caliente en tu cafetera italiana y bájale al fuego.
+
+---
+
+## Copy: YouTube Shorts
+- **Título:** Por qué tu cafetera italiana quema el café
+- **Texto de portada:** Error en cafetera italiana
+- **Hashtags:** #shorts #cafe
+
+### Caption
+El error de 1 minuto que arruina tu café de la mañana.
+
+### Descripción
+Guía rápida para cafetera italiana sin amargor.`;
+
+  const res = parsePastedCopies(md);
+  assert.equal(res.warnings.length, 0);
+  assert.equal(res.copies.length, 2);
+  assert.equal(res.copies[0].platform, 'instagram');
+  assert.equal(res.copies[0].coverText, 'Deja de quemar tu café');
+  assert.deepEqual(res.copies[0].hashtags, ['#cafe', '#cafetera', '#tipsdecafe']);
+  assert.equal(res.copies[1].platform, 'youtube');
+  assert.equal(res.copies[1].title, 'Por qué tu cafetera italiana quema el café');
+  assert.equal(res.copies[1].description, 'Guía rápida para cafetera italiana sin amargor.');
+
+  const clip = formatCopyForClipboard(res.copies[0], 'Video por Pexels (CC BY)');
+  assert.match(clip, /Créditos: Video por Pexels \(CC BY\)/);
+  assert.match(clip, /#cafe #cafetera #tipsdecafe/);
+  // No duplica créditos si ya estaban en el caption
+  const clip2 = formatCopyForClipboard({ ...res.copies[0], caption: 'Hola\nCréditos: Video por Pexels (CC BY)' }, 'Video por Pexels (CC BY)');
+  assert.equal((clip2.match(/Créditos:/g) || []).length, 1);
+
+  const jsonRes = parsePastedCopies(JSON.stringify([{ platform: 'TT', caption: 'Caption TikTok', hashtags: ['cafe', '#tips'] }]));
+  assert.equal(jsonRes.copies.length, 1);
+  assert.equal(jsonRes.copies[0].platform, 'tiktok');
+  assert.deepEqual(jsonRes.copies[0].hashtags, ['#cafe', '#tips']);
+});
+
 
 

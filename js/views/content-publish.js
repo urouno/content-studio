@@ -2,27 +2,75 @@
 import { store } from '../core/store.js';
 import { settings } from '../core/settings.js';
 import { icon, toast, confirmDialog, withBusy, emptyState, modal, renderFields, readFields, validateFields, setSaving } from '../core/ui.js';
-import { esc, fmtDate, todayISO, copyText, debounce, fmtNum, fmtPct, daysBetween } from '../core/utils.js';
+import { esc, fmtDate, todayISO, copyText, debounce, fmtNum, fmtPct, daysBetween, download } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
 import { METRICS, DERIVED } from '../core/schema.js';
 import { approvedVersion, schedule, removeSchedule, markPublished, addResult, scriptFor } from '../services/workflow.js';
 import { aiCopies } from '../services/assistant.js';
+import { buildCopiesPrompt, parsePastedCopies, formatCopyForClipboard, guionistaInstructions } from '../services/script-bridge.js';
 import { derive } from '../services/analytics.js';
 import { aiGuard, platformLabel } from './shared.js';
+
+const PLATFORM_STUDIO_URL = {
+  tiktok: 'https://www.tiktok.com/tiktokstudio/upload',
+  instagram: 'https://www.instagram.com/',
+  facebook: 'https://business.facebook.com/latest/composer',
+  youtube: 'https://studio.youtube.com/',
+  youtube_long: 'https://studio.youtube.com/',
+  linkedin: 'https://www.linkedin.com/feed/',
+};
+
+const PUB_CHECK_ITEMS = [
+  { id: 'video', label: 'Video exportado y revisado (audio y subtítulos)' },
+  { id: 'cover', label: 'Portada / miniatura lista' },
+  { id: 'copy', label: 'Copy y hashtags revisados (con créditos si aplica)' },
+  { id: 'dm', label: 'Primer comentario o palabra clave de DM lista' },
+];
+
+function getPubChecklist(ideaId) {
+  try { return JSON.parse(localStorage.getItem(`cs.pubcheck.${ideaId}`) || '{}'); } catch { return {}; }
+}
+function setPubChecklist(ideaId, state) {
+  try { localStorage.setItem(`cs.pubcheck.${ideaId}`, JSON.stringify(state)); } catch { /* */ }
+}
+
+/** Devuelve avisos de medición pendiente (hitos de 2, 7 y 30 días tras publicar). */
+function pendingMeasurements(pubs) {
+  const milestones = [2, 7, 30];
+  const due = [];
+  for (const p of pubs) {
+    const days = daysBetween(p.publishedAt, todayISO());
+    if (!Number.isFinite(days) || days < 2) continue;
+    const res = store.filter('results', (r) => r.publicationId === p.id);
+    const maxMeasured = res.reduce((m, r) => Math.max(m, Number(r.daysSincePublish) || 0), -1);
+    const target = [...milestones].reverse().find((d) => days >= d);
+    if (target && maxMeasured < target - 1) {
+      due.push({ pub: p, days, target });
+    }
+  }
+  return due;
+}
 
 // ---------- Copies ----------
 export function renderCopies(host, b, ctx) {
   const { idea } = b;
   const ver = approvedVersion(idea.id);
+  const credits = () => scriptFor(idea.id)?.credits || '';
   const draw = () => {
     const copies = store.filter('copies', (c) => c.ideaId === idea.id).sort((a, c) => a.platform.localeCompare(c.platform) || (a.variant || 0) - (c.variant || 0));
     const platforms = idea.platforms?.length ? idea.platforms : ['tiktok', 'instagram'];
-    host.innerHTML = `${ver ? '' : `<div class="notice warn" style="margin-bottom:12px">${icon('alert')}<div><b>Sin guion aprobado.</b><p>Los copies se generan a partir del guion aprobado para que coincidan con lo que se ve y se dice en el video. Puedes escribirlos a mano igualmente.</p></div></div>`}
-      ${scriptFor(idea.id)?.credits ? `<div class="notice warn" style="margin-bottom:12px">${icon('alert')}<div><b>Créditos obligatorios en la publicación</b><p>El video usa material de terceros con licencia de atribución. Pon al final del texto: <b>Créditos: ${esc(scriptFor(idea.id).credits)}</b>. Los copies generados con IA ya lo incluyen.</p></div></div>` : ''}
-      <div class="card" style="margin-bottom:16px"><div class="card-b row-between">
-        <div class="row"><span class="small muted">Plataformas:</span>${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" data-pl="${p.id}" ${platforms.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div>
-        <div class="row"><button class="btn btn-sm" data-manual>${icon('plus', 'ic-sm')}Copy manual</button><button class="btn btn-sm btn-ai" data-gen ${ver ? '' : 'disabled'}>${icon('sparkle', 'ic-sm')}Generar copies</button></div></div></div>
-      ${copies.length ? `<div class="grid g-2">${copies.map((c) => copyCard(c)).join('')}</div>` : `<div class="card">${emptyState('Sin copies', 'Genera captions, títulos, descripciones, hashtags y texto de portada adaptados a cada plataforma.', '', 'text')}</div>`}`;
+    const cred = credits();
+    host.innerHTML = `${ver ? '' : `<div class="notice warn" style="margin-bottom:12px">${icon('alert')}<div><b>Sin guion aprobado.</b><p>Los copies salen mejor a partir del guion aprobado, pero puedes copiar el prompt o escribirlos a mano igualmente.</p></div></div>`}
+      ${cred ? `<div class="notice warn" style="margin-bottom:12px">${icon('alert')}<div><b>Créditos obligatorios en la publicación</b><p>El video usa material de terceros con licencia de atribución. Al copiar cualquier copy se incluye automáticamente: <b>Créditos: ${esc(cred)}</b>.</p></div></div>` : ''}
+      <div class="card" style="margin-bottom:16px"><div class="card-b stack" style="gap:10px">
+        <div class="row" style="flex-wrap:wrap"><span class="small muted">Plataformas:</span>${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" data-pl="${p.id}" ${platforms.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button class="btn btn-sm btn-primary" data-cprompt>${icon('copy', 'ic-sm')}Copiar prompt (Claude / Gemini)</button>
+          <button class="btn btn-sm" data-cpaste>${icon('upload', 'ic-sm')}Pegar copies</button>
+          <button class="btn btn-sm btn-ghost" data-manual>${icon('plus', 'ic-sm')}Copy manual</button>
+          <button class="btn btn-sm btn-ghost" data-gen ${ver ? '' : 'disabled'}>${icon('sparkle', 'ic-sm')}O generar por API</button>
+        </div></div></div>
+      ${copies.length ? `<div class="grid g-2">${copies.map((c) => copyCard(c)).join('')}</div>` : `<div class="card">${emptyState('Sin copies', 'Copia el prompt para Claude.ai o Gemini y pega los copies de vuelta, o crea uno manual.', '', 'text')}</div>`}`;
   };
   draw();
   // Cola de cambios por copy: varios campos o copies editados antes del guardado no se pierden.
@@ -42,13 +90,22 @@ export function renderCopies(host, b, ctx) {
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
     const card = t.closest('[data-copy]'); const cid = card?.dataset.copy;
+    const selectedPlats = () => [...host.querySelectorAll('[data-pl]:checked')].map((x) => x.dataset.pl);
     if (t.dataset.approve != null) { await saveCopy.flush?.(); const c = store.get('copies', cid); await store.update('copies', cid, { status: c.status === 'aprobado' ? 'borrador' : 'aprobado' }); draw(); }
-    if (t.dataset.copyall != null) { await saveCopy.flush?.(); const c = store.get('copies', cid); await copyText([c.title, c.caption, c.description, c.ctaText, (c.hashtags || []).join(' ')].filter(Boolean).join('\n\n')); toast('Copy copiado al portapapeles', 'success'); }
+    if (t.dataset.copyall != null) { await saveCopy.flush?.(); const c = store.get('copies', cid); await copyText(formatCopyForClipboard(c, credits())); toast('Copy listo para publicar copiado al portapapeles', 'success'); }
     if (t.dataset.del != null) { if (await confirmDialog({ title: 'Eliminar copy', message: 'Irá a la papelera.', confirm: 'Eliminar' })) { await store.remove('copies', cid); draw(); ctx.refresh(); } }
-    if (t.dataset.manual != null) { const pl = [...host.querySelectorAll('[data-pl]:checked')].map((x) => x.dataset.pl)[0] || 'instagram'; await store.create('copies', { brandId: idea.brandId, ideaId: idea.id, platform: pl, title: '', caption: '', description: '', ctaText: '', hashtags: [], coverText: '', variant: 1, status: 'borrador' }); draw(); }
+    if (t.dataset.manual != null) { const pl = selectedPlats()[0] || 'instagram'; await store.create('copies', { brandId: idea.brandId, ideaId: idea.id, platform: pl, title: '', caption: '', description: '', ctaText: '', hashtags: [], coverText: '', variant: 1, status: 'borrador' }); draw(); }
+    if (t.dataset.cprompt != null) {
+      const pls = selectedPlats();
+      if (!pls.length) { toast('Elige al menos una plataforma', 'error'); return; }
+      openCopiesPromptModal(store.get('ideas', idea.id), pls);
+    }
+    if (t.dataset.cpaste != null) {
+      openPasteCopiesModal(store.get('ideas', idea.id), selectedPlats(), { onSaved: () => { draw(); ctx.refresh(); } });
+    }
     if (t.dataset.gen != null) {
       if (!aiGuard()) return;
-      const pls = [...host.querySelectorAll('[data-pl]:checked')].map((x) => x.dataset.pl);
+      const pls = selectedPlats();
       if (!pls.length) { toast('Elige al menos una plataforma', 'error'); return; }
       await withBusy(t, async () => {
         try {
@@ -62,6 +119,103 @@ export function renderCopies(host, b, ctx) {
   return () => saveCopy.flush?.();
 }
 
+function openCopiesPromptModal(idea, platforms) {
+  let savedMode = 'short';
+  try { savedMode = localStorage.getItem('cs.promptMode') || 'short'; } catch { /* */ }
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `
+    <div class="field"><label>Destino del prompt</label><select class="input input-sm" data-pmode>
+      <option value="short" ${savedMode === 'short' ? 'selected' : ''}>Proyecto de Claude / Gem de Gemini (corto)</option>
+      <option value="full" ${savedMode === 'full' ? 'selected' : ''}>Chat nuevo desde cero (completo con ficha)</option>
+    </select></div>
+    <div class="field">
+      <label class="row-between"><span>Prompt de copies (${platforms.map(platformLabel).join(', ')})</span><span class="xs muted" data-pstats></span></label>
+      <textarea class="input mono" rows="12" data-pout readonly style="font-size:12px;line-height:1.45"></textarea>
+    </div>
+    <div class="row-between" style="flex-wrap:wrap;gap:8px">
+      <span class="xs muted">Tu mismo Proyecto de Claude / Gem de Gemini sirve para guiones y copies.</span>
+      <button type="button" class="btn btn-sm" data-dl-guide>${icon('download', 'ic-sm')}Instrucciones Proyecto / Gem (.md)</button>
+    </div>
+  `;
+  const modeEl = body.querySelector('[data-pmode]');
+  const outEl = body.querySelector('[data-pout]');
+  const statsEl = body.querySelector('[data-pstats]');
+  const refresh = () => {
+    const m = modeEl.value;
+    try { localStorage.setItem('cs.promptMode', m); } catch { /* */ }
+    const prompt = buildCopiesPrompt(idea, platforms, { mode: m });
+    outEl.value = prompt;
+    statsEl.textContent = `${prompt.length.toLocaleString('es')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es')} tokens`;
+  };
+  modeEl.addEventListener('change', refresh);
+  body.querySelector('[data-dl-guide]').onclick = () => {
+    download('GUIONISTA-CONTENT-STUDIO.md', guionistaInstructions(), 'text/markdown;charset=utf-8');
+    toast('Instrucciones actualizadas descargadas (incluye formato de guiones y copies).', 'success');
+  };
+  refresh();
+  modal({
+    title: 'Prompt de copies para Claude / Gemini',
+    body,
+    size: 'lg',
+    actions: [
+      { label: 'Cerrar' },
+      { label: `${icon('copy')}Copiar prompt`, kind: 'primary', onClick: async () => { await copyText(outEl.value); toast('Prompt copiado. Pégalo en Claude.ai o Gemini y luego usa «Pegar copies».', 'success'); return true; } },
+    ],
+  });
+}
+
+function openPasteCopiesModal(idea, platforms, { onSaved } = {}) {
+  let parsed = { copies: [], warnings: [] };
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `
+    <p class="small muted" style="margin:0">Pega los copies que te entregó Claude.ai o Gemini en formato Markdown (<code>## Copy: Instagram Reels</code>, <code>### Caption</code>…). Se guardan en la app y se sincronizan con Google Sheets.</p>
+    <textarea class="input mono" rows="12" data-in placeholder="Pega aquí los copies de Claude.ai o Gemini…" style="font-size:12px;line-height:1.45"></textarea>
+    <div data-preview></div>
+  `;
+  const input = body.querySelector('[data-in]');
+  const preview = body.querySelector('[data-preview]');
+  const updatePreview = () => {
+    const val = input.value;
+    if (!val.trim()) { parsed = { copies: [], warnings: [] }; preview.innerHTML = ''; return; }
+    parsed = parsePastedCopies(val, platforms);
+    if (parsed.copies.length) {
+      preview.innerHTML = `<div class="card"><div class="card-b stack small" style="gap:6px">
+        <div class="row-between"><b>${parsed.copies.length} copy(s) detectado(s)</b><span class="badge" style="--bc:var(--ok)">Listo para guardar</span></div>
+        ${parsed.copies.map((c) => `<div style="border-top:1px solid var(--line);padding-top:6px"><div class="row-between"><b>${esc(platformLabel(c.platform))}</b><span class="xs muted">${c.caption.length} car. · ${c.hashtags.length} hashtags${c.coverText ? ' · portada' : ''}</span></div>${c.caption ? `<p class="xs muted" style="margin:3px 0 0">${esc(c.caption.slice(0, 120))}${c.caption.length > 120 ? '…' : ''}</p>` : ''}</div>`).join('')}
+      </div></div>`;
+    } else {
+      preview.innerHTML = `<div class="notice warn">${icon('alert')}<div><p style="margin:0">${esc(parsed.warnings[0] || 'No se reconoció el formato de copies.')}</p></div></div>`;
+    }
+  };
+  input.addEventListener('input', updatePreview);
+  modal({
+    title: 'Pegar copies desde Claude / Gemini',
+    body,
+    size: 'lg',
+    actions: [
+      { label: 'Cancelar' },
+      { label: `${icon('check')}Guardar copies`, kind: 'primary', onClick: async () => {
+        updatePreview();
+        if (!parsed.copies.length) { toast('Pega primero al menos un bloque ## Copy: Plataforma.', 'error'); return false; }
+        const existing = store.filter('copies', (c) => c.ideaId === idea.id);
+        for (const c of parsed.copies) {
+          const samePlat = existing.filter((x) => x.platform === c.platform).length;
+          await store.create('copies', {
+            brandId: idea.brandId, ideaId: idea.id, platform: c.platform, variant: samePlat + 1,
+            title: c.title, caption: c.caption, description: c.description, ctaText: c.ctaText,
+            hashtags: c.hashtags, coverText: c.coverText, status: 'borrador',
+          });
+        }
+        toast(`${parsed.copies.length} copy(s) guardados y sincronizados con Google Sheets`, 'success');
+        onSaved?.();
+        return true;
+      } },
+    ],
+  });
+}
+
 function copyCard(c) {
   const p = byId(PLATFORMS, c.platform);
   const max = p?.maxCaption || 2200;
@@ -69,11 +223,11 @@ function copyCard(c) {
   return `<section class="card copy-card ${c.status === 'aprobado' ? 'approved' : ''}" data-copy="${c.id}">
     <div class="card-h"><h3>${esc(p?.name || c.platform)} <span class="xs muted">variante ${c.variant || 1}</span></h3>
       <div class="row">${c.status === 'aprobado' ? `<span class="badge" style="--bc:var(--ok)">Aprobado</span>` : '<span class="badge">Borrador</span>'}
-      <button class="btn btn-sm" data-approve>${c.status === 'aprobado' ? 'Reabrir' : `${icon('check', 'ic-sm')}Aprobar`}</button><button class="icon-btn sm" data-copyall title="Copiar todo">${icon('copy', 'ic-sm')}</button><button class="icon-btn sm" data-del title="Eliminar">${icon('trash', 'ic-sm')}</button></div></div>
+      <button class="btn btn-sm" data-approve>${c.status === 'aprobado' ? 'Reabrir' : `${icon('check', 'ic-sm')}Aprobar`}</button><button class="icon-btn sm" data-copyall title="Copiar todo listo para publicar">${icon('copy', 'ic-sm')}</button><button class="icon-btn sm" data-del title="Eliminar">${icon('trash', 'ic-sm')}</button></div></div>
     <div class="card-b stack">
-      ${c.platform === 'youtube' || c.title ? `<label class="field"><span>Título${p?.titleMax ? ` (≤ ${p.titleMax})` : ''}</span><input class="input" data-f="title" value="${esc(c.title)}" ${p?.titleMax ? `maxlength="${p.titleMax}"` : ''}></label>` : ''}
+      ${c.platform === 'youtube' || c.platform === 'youtube_long' || c.title ? `<label class="field"><span>Título${p?.titleMax ? ` (≤ ${p.titleMax})` : ''}</span><input class="input" data-f="title" value="${esc(c.title)}" ${p?.titleMax ? `maxlength="${p.titleMax}"` : ''}></label>` : ''}
       <label class="field"><span class="row-between">Caption <span class="xs muted ${cap.length > max ? 'over' : ''}" data-count>${cap.length}/${max}</span></span><textarea class="input" rows="6" data-f="caption">${esc(cap)}</textarea></label>
-      ${c.description || c.platform === 'youtube' ? `<label class="field"><span>Descripción</span><textarea class="input" rows="3" data-f="description">${esc(c.description)}</textarea></label>` : ''}
+      ${c.description || c.platform === 'youtube' || c.platform === 'youtube_long' ? `<label class="field"><span>Descripción</span><textarea class="input" rows="3" data-f="description">${esc(c.description)}</textarea></label>` : ''}
       <div class="form-grid"><label class="field"><span>CTA escrito</span><input class="input" data-f="ctaText" value="${esc(c.ctaText)}"></label>
       <label class="field"><span>Texto de portada</span><input class="input" data-f="coverText" value="${esc(c.coverText)}"></label></div>
       <label class="field"><span>Hashtags <span class="xs muted">(recomendado ${p?.hashtags?.join('–') || '3–5'})</span></span><input class="input" data-f="hashtags" value="${esc((c.hashtags || []).join(' '))}"></label>
@@ -86,34 +240,60 @@ export function renderPublishing(host, b, ctx) {
   const draw = () => {
     const cal = store.filter('calendar', (c) => c.ideaId === idea.id).sort((a, c) => a.date.localeCompare(c.date));
     const pubs = store.filter('publications', (p) => p.ideaId === idea.id);
-    const approvedCopies = store.filter('copies', (c) => c.ideaId === idea.id && c.status === 'aprobado');
+    const allCopies = store.filter('copies', (c) => c.ideaId === idea.id).sort((a, c) => (c.status === 'aprobado') - (a.status === 'aprobado') || a.platform.localeCompare(c.platform));
+    const approvedCopies = allCopies.filter((c) => c.status === 'aprobado');
+    const kitCopies = approvedCopies.length ? approvedCopies : allCopies;
     const ready = ['listo', 'calendarizado', 'publicado', 'analizado'].includes(idea.status);
     const published = pubs.length > 0;
     const pending = cal.filter((c) => c.status !== 'publicado');
+    const dueMetrics = pendingMeasurements(pubs);
+    const checkState = getPubChecklist(idea.id);
+    const credits = scriptFor(idea.id)?.credits || '';
+
     host.innerHTML = `<section class="card step-card ${published && !pending.length ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
         <div><h3>${published ? (pending.length ? `${icon('check')}Publicado (${pending.length} pendiente${pending.length > 1 ? 's' : ''})` : `${icon('check')}Publicado`) : pending.length ? 'Programado: confirma cuando se publique' : 'Publícalo ahora o prográmalo'}</h3>
-          <p class="small muted">${published ? (pending.length ? 'Ya salió en al menos una red; todavía tienes fechas pendientes abajo.' : 'Listo. En unos días registra sus resultados.') : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Se publica a mano en cada red; aquí queda registrado.'}</p></div>
+          <p class="small muted">${published ? (pending.length ? 'Ya salió en al menos una red; todavía tienes fechas pendientes abajo.' : 'Listo. Registra sus resultados a los 2, 7 y 30 días para medir qué funciona mejor.') : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Copia tu paquete por plataforma a la derecha, súbelo en la red y márcalo aquí.'}</p></div>
         <div class="step-acts">${published
           ? `<button class="btn" data-now>${icon('send', 'ic-sm')}Otra red</button><button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button>`
           : `<button class="btn" data-add>${icon('calendar', 'ic-sm')}Programar</button><button class="btn btn-primary" data-now>${icon('send', 'ic-sm')}Publicar ahora</button>`}</div>
       </div></div></section>
+      ${dueMetrics.length ? `<div class="notice warn" style="margin-bottom:16px">${icon('chart')}<div style="flex:1"><b>Toca registrar resultados</b><p class="small" style="margin:4px 0 0">${dueMetrics.map((d) => `${esc(platformLabel(d.pub.platform))} lleva ${d.days} días (hito ${d.target} d)`).join(' · ')}</p></div><button class="btn btn-sm btn-primary" data-tores>Registrar ahora</button></div>` : ''}
       <div class="split"><div class="stack-lg">
         <section class="card"><div class="card-h"><h3>${icon('calendar')}Fechas programadas</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
           ${cal.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Plataforma</th><th>Fecha</th><th>Hora</th><th>Responsable</th><th>Estado</th><th></th></tr></thead><tbody>
           ${cal.map((c) => { const pub = pubs.find((p) => p.calendarId === c.id); return `<tr data-cal="${c.id}"><td>${esc(platformLabel(c.platform))}</td><td><input type="date" class="input input-sm" data-cf="date" value="${esc(c.date)}"></td><td><input type="time" class="input input-sm" data-cf="time" value="${esc(c.time || '')}"></td><td><input class="input input-sm" data-cf="owner" value="${esc(c.owner || '')}"></td>
             <td>${c.status === 'publicado' ? `<span class="badge" style="--bc:var(--ok)">Publicado ${fmtDate(pub?.publishedAt)}</span>` : c.date < todayISO() ? '<span class="badge" style="--bc:var(--danger)">Retrasado</span>' : '<span class="badge" style="--bc:var(--info)">Programado</span>'}</td>
             <td class="nowrap">${c.status === 'publicado' ? (pub?.url ? `<a class="btn btn-sm" href="${esc(pub.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Ver</a>` : '') : `<button class="btn btn-sm" data-pub="${c.id}">${icon('check', 'ic-sm')}Marcar publicado</button>`} <button class="icon-btn sm" data-delcal="${c.id}" title="Quitar">${icon('x', 'ic-sm')}</button></td></tr>`; }).join('')}
-          </tbody></table></div>` : `<div class="card-b muted small">Sin fechas. Programa una publicación por plataforma.</div>`}</section>
+          </tbody></table></div>` : `<div class="card-b muted small">Sin fechas. Programa una publicación por plataforma o usa «Publicar ahora».</div>`}</section>
+        <section class="card"><div class="card-h"><h3>${icon('checklist')}Checklist antes de subir</h3><span class="xs muted">${PUB_CHECK_ITEMS.filter((i) => checkState[i.id]).length} / ${PUB_CHECK_ITEMS.length}</span></div>
+          <div class="card-b stack small" style="gap:8px">
+            ${PUB_CHECK_ITEMS.map((item) => `<label class="check"><input type="checkbox" data-pcheck="${item.id}" ${checkState[item.id] ? 'checked' : ''}><span>${esc(item.label)}</span></label>`).join('')}
+          </div></section>
       </div>
-      <aside class="stack-lg"><section class="card"><div class="card-h"><h3>Materiales para publicar</h3></div><div class="card-b stack small">
+      <aside class="stack-lg"><section class="card"><div class="card-h"><h3>Kit de publicación</h3>${!allCopies.length ? `<button class="btn btn-sm" data-gocopies>Ir a Copies</button>` : ''}</div><div class="card-b stack small">
         <div class="row-between"><span>Guion aprobado</span>${approvedVersion(idea.id) ? icon('check') : '—'}</div>
         <div class="row-between"><span>Video listo</span>${ready ? icon('check') : '—'}</div>
-        <div class="row-between"><span>Copies aprobados</span><b>${approvedCopies.length}</b></div>
-        ${approvedCopies.map((c) => `<button class="btn btn-sm" data-copyc="${c.id}">${icon('copy', 'ic-sm')}Copiar copy ${esc(platformLabel(c.platform))} v${c.variant || 1}</button>`).join('')}
+        <div class="row-between"><span>Copies aprobados</span><b>${approvedCopies.length} / ${allCopies.length}</b></div>
+        ${credits ? `<p class="xs muted" style="margin:0">Créditos incluidos al copiar: <b>${esc(credits)}</b></p>` : ''}
+        ${kitCopies.length ? kitCopies.map((c) => `<div class="stack" style="border-top:1px solid var(--line);padding-top:8px;gap:6px">
+          <div class="row-between"><b>${esc(platformLabel(c.platform))}</b><span class="xs muted">${c.status === 'aprobado' ? 'Aprobado' : 'Borrador'}</span></div>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <button class="btn btn-sm btn-primary" data-copyc="${c.id}">${icon('copy', 'ic-sm')}Copiar copy</button>
+            ${c.coverText ? `<button class="btn btn-sm" data-copycov="${c.id}" title="${esc(c.coverText)}">${icon('text', 'ic-sm')}Portada</button>` : ''}
+            ${PLATFORM_STUDIO_URL[c.platform] ? `<a class="btn btn-sm btn-ghost" href="${esc(PLATFORM_STUDIO_URL[c.platform])}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Abrir red</a>` : ''}
+          </div>
+        </div>`).join('') : '<p class="xs muted" style="margin:4px 0 0">Crea o pega tus copies en la sub-pestaña Copies para copiarlos aquí en 1 clic.</p>'}
       </div></section></aside></div>`;
   };
   draw();
   host.addEventListener('change', async (e) => {
+    if (e.target.dataset.pcheck) {
+      const st = getPubChecklist(idea.id);
+      st[e.target.dataset.pcheck] = e.target.checked;
+      setPubChecklist(idea.id, st);
+      draw();
+      return;
+    }
     const row = e.target.closest('[data-cal]'); const f = e.target.dataset.cf; if (!row || !f) return;
     if (f === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { toast('La fecha es obligatoria (para quitarla, usa el botón ×).', 'error'); draw(); return; }
     await store.update('calendar', row.dataset.cal, { [f]: e.target.value });
@@ -123,9 +303,11 @@ export function renderPublishing(host, b, ctx) {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.add != null) openSchedule(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.tores != null) ctx.setTab('resultados');
+    if (t.dataset.gocopies != null) ctx.setTab('copies');
     if (t.dataset.now != null) publishNow(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await removeSchedule(t.dataset.delcal); draw(); ctx.refresh(); } }
-    if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText([c.title, c.caption, c.description, c.ctaText, (c.hashtags || []).join(' ')].filter(Boolean).join('\n\n')); toast('Copiado', 'success'); }
+    if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText(formatCopyForClipboard(c, scriptFor(idea.id)?.credits || '')); toast('Copy listo para publicar copiado', 'success'); }
+    if (t.dataset.copycov) { const c = store.get('copies', t.dataset.copycov); await copyText(c?.coverText || ''); toast('Texto de portada copiado', 'success'); }
     if (t.dataset.pub) {
       const c = store.get('calendar', t.dataset.pub);
       const fields = [{ name: 'publishedAt', label: 'Fecha de publicación', type: 'date', required: true }, { name: 'url', label: 'URL de la publicación (opcional)', type: 'url' }];
@@ -183,9 +365,11 @@ export function renderResults(host, b, ctx) {
   const draw = () => {
     const pubs = store.filter('publications', (p) => p.ideaId === idea.id);
     if (!pubs.length) { host.innerHTML = `<div class="card">${emptyState('Aún no está publicado', 'Marca la publicación en la pestaña Publicación para registrar resultados por plataforma.', '<button class="btn" data-go>Ir a Publicación</button>', 'chart')}</div>`; host.querySelector('[data-go]').onclick = () => ctx.setTab('publicacion'); return; }
+    const dueMap = new Map(pendingMeasurements(pubs).map((d) => [d.pub.id, d]));
     host.innerHTML = `<div class="stack-lg">${pubs.map((p) => {
       const res = store.filter('results', (r) => r.publicationId === p.id).sort((a, c) => String(c.measuredAt).localeCompare(String(a.measuredAt)));
-      return `<section class="card"><div class="card-h"><h3>${esc(platformLabel(p.platform))} <span class="xs muted">publicado ${fmtDate(p.publishedAt)}</span></h3><button class="btn btn-sm btn-primary" data-addres="${p.id}">${icon('plus', 'ic-sm')}Registrar medición</button></div>
+      const due = dueMap.get(p.id);
+      return `<section class="card"><div class="card-h"><h3>${esc(platformLabel(p.platform))} <span class="xs muted">publicado ${fmtDate(p.publishedAt)}</span>${due ? ` <span class="badge" style="--bc:var(--warn)">Medición ${due.target} d pendiente</span>` : ''}</h3><button class="btn btn-sm btn-primary" data-addres="${p.id}">${icon('plus', 'ic-sm')}Registrar medición</button></div>
         ${res.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Medido</th><th class="num">Días</th><th class="num">Vistas</th><th class="num">% visto</th><th class="num">Me gusta/alc.</th><th class="num">Coment./alc.</th><th class="num">Compart./alc.</th><th class="num">Guard./alc.</th><th class="num">Seg./1k</th><th class="num">Consultas/1k</th><th></th></tr></thead><tbody>
         ${res.map((r) => { const d = derive(r.metrics); return `<tr><td class="small">${fmtDate(r.measuredAt)}</td><td class="num">${r.daysSincePublish ?? '—'}</td><td class="num">${fmtNum(d.views)}</td><td class="num">${fmtPct(d.avgPct)}</td><td class="num">${fmtPct(d.likeRate, 2)}</td><td class="num">${fmtPct(d.commentRate, 2)}</td><td class="num">${fmtPct(d.sendRate, 2)}</td><td class="num">${fmtPct(d.saveRate, 2)}</td><td class="num">${fmtNum(d.followsPer1k, 1)}</td><td class="num">${fmtNum(d.inquiriesPer1k, 2)}</td><td class="nowrap"><button class="icon-btn sm" data-editres="${r.id}" title="Editar">${icon('edit', 'ic-sm')}</button></td></tr>`; }).join('')}
         </tbody></table></div><div class="card-f xs muted">Tasas calculadas por alcance (o vistas si no hay alcance). Compara mediciones con un número de días similar desde la publicación.</div>` : '<div class="card-b small muted">Sin mediciones. Recomendado: a los 2, 7 y 30 días (la distribución puede reactivarse semanas después).</div>'}</section>`;

@@ -9,11 +9,11 @@ import {
   SCRIPT_RULES, SCRIPT_RULES_LONG, HOOK_RULES, WRITING_TECHNIQUES,
   lengthModeFor, targetWordsFor, structureById, byId,
 } from './methodology.js';
-import { normalizeScript, scriptStats, SHOTS } from './scriptkit.js';
+import { normalizeScript, scriptStats, spokenText, SHOTS } from './scriptkit.js';
 import { brandCtx } from './assistant.js';
 import { brandContext, platformName } from './prompts.js';
 import { parseJSON } from './ai.js';
-import { brandConfig } from './workflow.js';
+import { brandConfig, approvedVersion, scriptFor } from './workflow.js';
 
 const normKey = (s) => normalizeText(String(s || '').replace(/^\d+[\.\)\-–—]?\s*/, ''));
 
@@ -55,6 +55,18 @@ Qué tener listo antes de grabar (lugar, producto, utilería).
 ## Verificar antes de publicar
 - Dato o cifra a confirmar — motivo`;
 
+export const COPIES_MD_FORMAT = `## Copy: Instagram Reels
+- **Título:** (solo si aplica, p. ej. YouTube ≤ 100 caracteres)
+- **Texto de portada:** 3–5 palabras para la miniatura
+- **CTA escrito:** Pregunta o palabra clave para comentarios/DM
+- **Hashtags:** #hashtag1 #hashtag2 #hashtag3
+
+### Caption
+Texto principal listo para publicar en esta plataforma, respetando el tono de la marca y el límite de caracteres.
+
+### Descripción
+(Opcional, sobre todo para YouTube)`;
+
 /**
  * Documento de instrucciones fijas para pegar una sola vez en un Proyecto de Claude.ai,
  * un Gem de Gemini o una Skill de Claude.
@@ -64,7 +76,7 @@ export function guionistaInstructions() {
   const longStructs = STRUCTURES.filter((s) => s.length === 'largo').map((s) => `- **${s.name}:** ${s.when}`).join('\n');
   return `# Guionista de Content Studio (Instrucciones para Proyecto de Claude / Gem de Gemini)
 
-Eres el guionista principal de contenido orgánico para redes sociales (video corto vertical y YouTube largo) de las marcas gestionadas en **Content Studio**.
+Eres el guionista y estratega de copies de contenido orgánico para redes sociales (video corto vertical y YouTube largo) de las marcas gestionadas en **Content Studio**.
 
 ## 1. Contexto de marca (siempre prioritario)
 - Si este Proyecto o Gem tiene adjunta la ficha \`<marca>-ficha.md\`, úsala como **fuente de verdad absoluta** para identidad, voz, productos, precios, dolores, reglas y límites.
@@ -94,8 +106,8 @@ ${shortStructs}
 ### Video largo (L1–L5)
 ${longStructs}
 
-## 4. Formato de salida obligatorio (para pegar directo en Content Studio)
-Cuando te pidan un guion (o cuando te pidan la versión final tras iterar), entrégalo **exactamente** en este formato Markdown (si entregas 2 opciones, separa cada una con \`---\` y un nuevo \`# Guion:\`):
+## 4. Formato de salida obligatorio para GUIONES (para pegar en Content Studio)
+Cuando te pidan un guion (o la versión final tras iterar), entrégalo **exactamente** en este formato Markdown (si entregas 2 opciones, separa cada una con \`---\` y un nuevo \`# Guion:\`):
 
 \`\`\`markdown
 ${SCRIPT_MD_FORMAT}
@@ -109,8 +121,18 @@ ${SCRIPT_MD_FORMAT}
 ### Tipos de CTA permitidos
 \`Comentarios\`, \`Guardados\`, \`Compartidos\`, \`Seguidores\`, \`Mensajes directos\`, \`Visitas al sitio\`, \`Solicitud de información\`, \`Ventas\`.
 
-## 5. Cómo trabajamos
-- Si el usuario te pide ajustar un guion («haz el gancho más directo», «bájale 10 segundos», «cambia el enfoque»), discute o ajusta libremente, y entrega el guion actualizado manteniendo el formato Markdown de arriba para que pueda copiarlo y pegarlo en Content Studio con un clic.
+## 5. Formato de salida obligatorio para COPIES (para pegar en Content Studio)
+Cuando te pidan copies de publicación para una o varias plataformas, entrega un bloque \`## Copy: <Plataforma>\` por cada plataforma solicitada:
+
+\`\`\`markdown
+${COPIES_MD_FORMAT}
+\`\`\`
+
+- Adapta extensión, tono, hashtags y portada a cada red (TikTok, Instagram Reels, Facebook Reels, YouTube Shorts, YouTube (largo), LinkedIn).
+- Si el encargo indica **créditos obligatorios**, inclúyelos al final del Caption.
+
+## 6. Cómo trabajamos
+- Si el usuario te pide ajustar un guion o un copy («haz el gancho más directo», «bájale 10 segundos», «haz el caption más corto»), discute o ajusta libremente y entrega el resultado final manteniendo el formato Markdown de arriba para que pueda copiarlo y pegarlo en Content Studio con un clic.
 `;
 }
 
@@ -586,3 +608,198 @@ export function parsePastedScripts(raw, idea = {}, wpm = 160) {
 
   return { scripts, warnings };
 }
+
+// ---------- Puente de Copies para Claude.ai / Gemini ----------
+
+const COPY_PLAT_ALIASES = [
+  ['ig', 'instagram'], ['instagram', 'instagram'], ['reels', 'instagram'], ['ig reels', 'instagram'],
+  ['fb', 'facebook'], ['facebook', 'facebook'], ['fb reels', 'facebook'],
+  ['tt', 'tiktok'], ['tik tok', 'tiktok'],
+  ['yt', 'youtube'], ['shorts', 'youtube'], ['youtube shorts', 'youtube'], ['yt shorts', 'youtube'],
+  ['yt largo', 'youtube_long'], ['youtube largo', 'youtube_long'], ['youtube (largo)', 'youtube_long'],
+  ['in', 'linkedin'], ['linked in', 'linkedin'],
+];
+
+function matchCopyPlatform(val, fallback = 'instagram') {
+  const n = normalizeText(val);
+  if (!n) return fallback;
+  const exact = PLATFORMS.find((p) => normalizeText(p.id) === n || normalizeText(p.name) === n);
+  if (exact) return exact.id;
+  for (const [alias, id] of COPY_PLAT_ALIASES) {
+    if (n === normalizeText(alias)) return id;
+  }
+  const partial = PLATFORMS.find((p) => n.includes(normalizeText(p.id)) || n.includes(normalizeText(p.name)));
+  return partial?.id || fallback;
+}
+
+function parseHashtags(val) {
+  return String(val || '')
+    .split(/[\s,;]+/)
+    .map((x) => x.trim().replace(/\.$/, ''))
+    .filter((x) => x && x !== '—' && x !== '-')
+    .map((x) => (x.startsWith('#') ? x : `#${x}`));
+}
+
+/**
+ * Construye el prompt estandarizado de Copies para Claude.ai / Gemini.
+ */
+export function buildCopiesPrompt(idea, platforms = [], { mode = 'short' } = {}) {
+  const brand = store.get('brands', idea.brandId);
+  const ver = approvedVersion(idea.id);
+  const scriptRec = scriptFor(idea.id);
+  const plats = platforms.length ? platforms : (idea.platforms?.length ? idea.platforms : ['tiktok', 'instagram']);
+  const platSpecs = plats.map((pid) => {
+    const p = byId(PLATFORMS, pid);
+    if (!p) return `- ${pid}`;
+    const parts = [`máx. ${p.maxCaption} caracteres`, `hashtags: ${p.hashtags?.join('–') || '3–5'}`];
+    if (p.titleMax) parts.push(`título ≤ ${p.titleMax} caracteres`);
+    return `- **${p.name}:** ${parts.join(', ')}`;
+  });
+
+  const spoken = scriptRec?.finalText?.trim() || (ver ? spokenText(ver.data) : '');
+  const brief = [
+    `## Encargo de copies${brand ? ` — ${brand.name}` : ''}`,
+    `- **Contenido:** ${idea.title || '(sin título)'}`,
+    idea.objective && `- **Objetivo:** ${byId(OBJECTIVES, idea.objective)?.name || idea.objective}`,
+    idea.keyword && `- **Palabra clave (si aplica):** ${idea.keyword}`,
+    ver?.data?.hook?.narrado && `- **Gancho del video:** ${ver.data.hook.narrado}`,
+    ver?.data?.cta?.text && `- **CTA del video:** ${ver.data.cta.text}`,
+    scriptRec?.credits && `- **Créditos obligatorios (incluir al final de cada Caption):** Créditos: ${scriptRec.credits}`,
+    '',
+    spoken ? `### Lo que se dice en el video\n${spoken}` : `### Resumen de la idea\n${[idea.problem, idea.pitch?.promise, idea.notes].filter(Boolean).join('\n') || idea.title}`,
+    '',
+    '### Plataformas solicitadas',
+    ...platSpecs,
+    '',
+    '## Qué necesito',
+    `Escribe un copy adaptado y nativo para cada una de las ${plats.length} plataforma(s) listadas arriba. El caption debe complementar lo que se ve y se dice en el video (no repetirlo palabra por palabra), respetar las palabras prohibidas de la marca y cerrar con un CTA claro.`,
+  ].filter((x) => x !== false && x !== undefined);
+
+  if (mode === 'short') {
+    brief.push(
+      '',
+      'Usa la ficha de la marca y las instrucciones de **Guionista Content Studio** de este Proyecto/Gem. Entrega un bloque `## Copy: <Plataforma>` por cada red usando el **formato Markdown estándar** para pegarlo directo en la app.',
+    );
+    return brief.join('\n');
+  }
+
+  const ctx = brandCtx(idea.brandId, 'copies');
+  return [
+    `Eres un copywriter especialista en redes sociales para **${brand?.name || 'esta marca'}**.`,
+    '',
+    '## Contexto de la marca (fuente de verdad)',
+    brandContext(ctx, { compact: true }),
+    '',
+    ...brief,
+    '',
+    '## Formato de salida obligatorio (Markdown para pegar en Content Studio)',
+    'Entrega un bloque `## Copy: <Plataforma>` por cada plataforma solicitada siguiendo exactamente esta estructura:',
+    '```markdown',
+    COPIES_MD_FORMAT,
+    '```',
+  ].join('\n');
+}
+
+/**
+ * Parsea copies pegados desde Claude.ai o Gemini (Markdown `## Copy: <Plataforma>` o JSON).
+ */
+export function parsePastedCopies(raw, defaultPlatforms = []) {
+  const text = unwrapCodeFences(raw);
+  const warnings = [];
+  if (!text) return { copies: [], warnings: ['Pega los copies primero.'] };
+  const fallbackPlat = defaultPlatforms[0] || 'instagram';
+
+  // 1. Intento JSON
+  if (/^\s*[\[{]/.test(text)) {
+    const parsed = parseJSON(text);
+    if (parsed && typeof parsed === 'object') {
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.copies) ? parsed.copies : [parsed]);
+      const copies = list
+        .filter((c) => c && typeof c === 'object' && (c.caption || c.title || c.description))
+        .map((c) => ({
+          platform: matchCopyPlatform(c.platform, fallbackPlat),
+          title: String(c.title || '').trim(),
+          caption: String(c.caption || '').trim(),
+          description: String(c.description || '').trim(),
+          ctaText: String(c.ctaText || c.cta || '').trim(),
+          hashtags: Array.isArray(c.hashtags) ? c.hashtags.map((h) => (String(h).startsWith('#') ? String(h) : `#${h}`)) : parseHashtags(c.hashtags),
+          coverText: String(c.coverText || c.portada || '').trim(),
+          variant: Number(c.variant) || 1,
+        }));
+      if (copies.length) return { copies, warnings };
+    }
+  }
+
+  // 2. Markdown estándar: bloques ## Copy: <Plataforma> (o # Copy: <Plataforma>)
+  const blocks = text
+    .split(/\n(?=(?:---\s*\n+)?#{1,2}\s+(?:Copy\s*[:\-–—]\s*|TikTok|Instagram|Facebook|YouTube|LinkedIn))/i)
+    .map((b) => b.replace(/^---\s*\n+/, '').trim())
+    .filter(Boolean);
+
+  const copies = [];
+  for (const block of blocks) {
+    const lines = block.replace(/\r/g, '').split('\n');
+    const headM = /^#{1,2}\s+(?:Copy\s*[:\-–—]\s*)?(.+?)\s*$/i.exec(lines[0] || '');
+    if (!headM) continue;
+    const platform = matchCopyPlatform(headM[1], fallbackPlat);
+    const out = { platform, title: '', caption: '', description: '', ctaText: '', hashtags: [], coverText: '', variant: 1 };
+
+    let curSub = 'meta';
+    const capLines = [];
+    const descLines = [];
+    for (const line of lines.slice(1)) {
+      const h3 = /^###\s+(.+)$/.exec(line);
+      if (h3) {
+        const sk = normKey(h3[1]);
+        if (sk.includes('caption') || sk.includes('texto') || sk.includes('copy')) curSub = 'caption';
+        else if (sk.includes('descripcion')) curSub = 'description';
+        else curSub = 'other';
+        continue;
+      }
+      if (curSub === 'caption') { capLines.push(line); continue; }
+      if (curSub === 'description') { descLines.push(line); continue; }
+      const kv = parseKvLine(line);
+      if (kv) {
+        if (kv.key === 'titulo') out.title = kv.value;
+        else if (kv.key.includes('portada') || kv.key.includes('miniatura')) out.coverText = kv.value;
+        else if (kv.key.includes('cta')) out.ctaText = kv.value;
+        else if (kv.key.includes('hashtag')) out.hashtags = parseHashtags(kv.value);
+        else if (kv.key === 'caption') capLines.push(kv.value);
+        else if (kv.key === 'descripcion') descLines.push(kv.value);
+      } else if (line.trim() && !/^<!--/.test(line.trim())) {
+        capLines.push(line);
+      }
+    }
+
+    const cleanField = (v) => {
+      const t = String(v || '').trim();
+      return /^\(opcional/i.test(t) || /^\(solo si aplica/i.test(t) || t === '—' ? '' : t;
+    };
+    out.title = cleanField(out.title);
+    out.coverText = cleanField(out.coverText);
+    out.ctaText = cleanField(out.ctaText);
+    out.caption = cleanField(capLines.join('\n'));
+    out.description = cleanField(descLines.join('\n'));
+
+    if (out.caption || out.title || out.description) copies.push(out);
+  }
+
+  if (!copies.length) {
+    warnings.push('No se reconocieron bloques de copy (`## Copy: Instagram Reels`, `### Caption`, etc.).');
+  }
+  return { copies, warnings };
+}
+
+/** Formatea un copy listo para pegar en la red, añadiendo créditos obligatorios si faltan. */
+export function formatCopyForClipboard(c, credits = '') {
+  const parts = [c.title, c.caption, c.description, c.ctaText].map((x) => String(x || '').trim()).filter(Boolean);
+  const cred = String(credits || '').trim();
+  const joined = parts.join('\n\n');
+  if (cred && !joined.toLowerCase().includes(cred.toLowerCase())) {
+    parts.push(`Créditos: ${cred}`);
+  }
+  const tags = (c.hashtags || []).filter(Boolean).join(' ');
+  if (tags) parts.push(tags);
+  return parts.join('\n\n');
+}
+
