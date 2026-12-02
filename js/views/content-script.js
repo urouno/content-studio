@@ -82,33 +82,33 @@ export function render(host, b, ctx) {
           ? `<button class="btn btn-ghost" data-unlock>${icon('edit', 'ic-sm')}Editar</button><button class="btn btn-primary" data-torec>${icon('camera', 'ic-sm')}Ir a grabación</button>`
           : `<button class="btn" data-prompt title="Copia un prompt para ajustar o reescribir este guion en Claude.ai o Gemini">${icon('copy', 'ic-sm')}Prompt</button><button class="btn" data-paste title="Pega un guion nuevo o revisado desde Claude.ai o Gemini">${icon('upload', 'ic-sm')}Pegar guion</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar este guion</button>`}</div>
       </div>
-      <p class="sc-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span>Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
+      <p class="sc-meta mono-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span class="sc-meta-hint">Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
 
       ${problems.length ? `<div class="notice warn">${icon('alert')}<div><b>Revisa antes de aprobar</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${problems.slice(0, 4).map((f) => `<li>${esc(f.text)}${f.fix ? ` <span class="muted">— ${esc(f.fix)}</span>` : ''}</li>`).join('')}</ul></div></div>` : ''}
 
       ${prepSection}
 
-      <section class="card sc-card">
-        <div class="sc-block sc-hook">
-          <div class="sc-h"><span class="sc-n">${icon('zap', 'ic-sm')}</span><b>Gancho</b><span class="xs muted">lo primero que se ve y se escucha</span></div>
+      <div class="sc-blocks">
+        <section class="card sc-block sc-hook">
+          <div class="sc-h"><span class="sc-role sc-role-hook">${icon('zap', 'ic-sm')}Gancho</span><span class="xs muted">lo primero que se ve y se escucha</span></div>
           ${ta('hook.narrado', draft.hook.narrado, { cls: 'sc-voice', ph: 'Lo que dices al empezar…' })}
           ${line('Toma', 'hook.visual', draft.hook.visual, 'Cómo se graba el primer cuadro')}
           ${line('Texto en pantalla', 'hook.textual', draft.hook.textual, 'Texto corto del primer cuadro')}
-        </div>
-        ${draft.sections.map((x, i) => `<div class="sc-block" data-sec="${i}">
-          <div class="sc-h"><span class="sc-n">${i + 1}</span>${x.beat ? `<span class="sc-beat">${esc(x.beat)}</span>` : ''}${shotSel(`sections.${i}.shot`, x.shot)}
+        </section>
+        ${draft.sections.map((x, i) => `<section class="card sc-block sc-dev" data-sec="${i}">
+          <div class="sc-h"><span class="sc-n mono-meta">${i + 1}</span><span class="sc-role sc-role-dev">${esc(x.beat || 'Desarrollo')}</span>${shotSel(`sections.${i}.shot`, x.shot)}
             ${lk ? '' : `<span class="sc-tools"><button type="button" class="icon-btn sm" data-up="${i}" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="icon-btn sm" data-down="${i}" title="Bajar" ${i === draft.sections.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="icon-btn sm" data-del="${i}" title="Quitar bloque">${icon('x', 'ic-sm')}</button></span>`}</div>
           ${ta(`sections.${i}.voice`, x.voice, { cls: 'sc-voice', ph: x.shot === 'apoyo' ? 'Lo que dices (voz encima de la toma)…' : 'Lo que dices…' })}
           ${line('Toma', `sections.${i}.visual`, x.visual, 'Encuadre y qué se ve')}
           ${line('Texto en pantalla', `sections.${i}.onScreenText`, x.onScreenText, 'Opcional')}
-        </div>`).join('')}
+        </section>`).join('')}
         ${lk ? '' : `<button type="button" class="sc-add" data-add>${icon('plus', 'ic-sm')}Añadir bloque</button>`}
-        <div class="sc-block sc-end">
-          <div class="sc-h"><span class="sc-n">${icon('send', 'ic-sm')}</span><b>Cierre</b></div>
+        <section class="card sc-block sc-end">
+          <div class="sc-h"><span class="sc-role sc-role-end">${icon('send', 'ic-sm')}Cierre / CTA</span><span class="xs muted">llamado a la acción final</span></div>
           ${ta('cta.text', draft.cta.text, { cls: 'sc-voice', ph: 'Lo que dices al final (llamado a la acción)…' })}
           ${line('Toma', 'cta.visual', draft.cta.visual, 'Cómo se graba el cierre')}
-        </div>
-      </section>
+        </section>
+      </div>
       ${draft.verify.length ? `<div class="notice warn">${icon('alert')}<div><b>Confirma estos datos antes de publicar</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${draft.verify.map((v) => `<li>${esc(v.claim)}${v.reason ? ` <span class="muted">— ${esc(v.reason)}</span>` : ''}</li>`).join('')}</ul></div></div>` : ''}
     </div>`;
     host.querySelectorAll('textarea.sc-in').forEach(autoGrow);

@@ -1,4 +1,4 @@
-// Ideas: tablero kanban de post-its (Algún día → En valoración → Aprobadas).
+// Ideas: tablero kanban de post-its pastel (Algún día → En valoración → Aprobadas).
 // Se arrastran entre columnas (escritorio) o se mueven con el botón «Mover» (celular).
 // Cualquier idea se puede aprobar desde cualquier columna.
 import { store } from '../core/store.js';
@@ -6,7 +6,8 @@ import { app, go } from '../core/app.js';
 import { on } from '../core/events.js';
 import { icon, toast, modal, emptyState } from '../core/ui.js';
 import { esc, fmtRelative } from '../core/utils.js';
-import { pageHeader } from './shared.js';
+import { lengthModeFor } from '../services/methodology.js';
+import { pageHeader, platformShort } from './shared.js';
 import { LANES, laneOf, moveToLane, approveIdea, ideaRefs, refImage } from '../services/ideas.js';
 import { openIdeaNote, openAiIdeas } from './idea-note.js';
 
@@ -26,18 +27,20 @@ export function render(mainEl) {
     const by = Object.fromEntries(LANES.map((l) => [l.id, ideas.filter((i) => laneOf(i) === l.id)]));
 
     main.innerHTML = `${pageHeader({ title: 'Ideas', sub: `${esc(app.brand()?.name || '')} · anota rápido, valora y aprueba`,
-      actions: `<button class="btn btn-ai" data-ai>${icon('sparkle')}Generar con IA</button><button class="btn btn-primary" data-new>${icon('plus')}Nueva idea</button>` })}
+      actions: `<button class="btn btn-ai" data-ai>${icon('sparkle')}Proponer / Multiplicar</button><button class="btn btn-primary" data-new>${icon('plus')}Nueva idea</button>` })}
       <div class="ideas-bar">
         <label class="searchbox">${icon('search', 'ic-sm')}<input class="input input-sm" type="search" data-q value="${esc(state.q)}" placeholder="Buscar ideas" aria-label="Buscar ideas"></label>
-        <button type="button" class="btn btn-sm btn-ghost ${state.showDiscarded ? 'active' : ''}" data-disc>${icon('trash', 'ic-sm')}Descartadas <em>${discarded.length}</em></button>
+        <span class="mono-meta ideas-count">${ideas.length} activa${ideas.length === 1 ? '' : 's'}</span>
+        <button type="button" class="btn btn-sm btn-ghost ${state.showDiscarded ? 'active' : ''}" data-disc>${icon('trash', 'ic-sm')}Descartadas <em class="mono-meta">${discarded.length}</em></button>
       </div>
       ${state.showDiscarded ? discardedList(discarded) : ''}
-      <div class="lane-tabs" role="tablist" aria-label="Columnas">${LANES.map((l) => `<button type="button" role="tab" class="lane-tab ${l.id === state.lane ? 'on' : ''}" aria-selected="${l.id === state.lane}" data-tab="${l.id}" style="--lc:${l.color}"><i></i>${esc(l.name)}<em>${by[l.id].length}</em></button>`).join('')}</div>
+      <div class="lane-tabs" role="tablist" aria-label="Columnas">${LANES.map((l) => `<button type="button" role="tab" class="lane-tab ${l.id === state.lane ? 'on' : ''}" aria-selected="${l.id === state.lane}" data-tab="${l.id}" style="--lc:${l.color}"><span>${esc(l.name)}</span><em class="mono-meta">(${by[l.id].length})</em></button>`).join('')}</div>
       <div class="lanes">${LANES.map((l) => `<section class="lane ${l.id === state.lane ? 'cur' : ''}" data-lane="${l.id}" style="--lc:${l.color}" aria-label="${esc(l.name)}">
-        <header><i></i><h3>${esc(l.name)}</h3><em>${by[l.id].length}</em><button type="button" class="icon-btn sm" data-quick="${l.id}" title="Añadir idea en ${esc(l.name)}" aria-label="Añadir idea en ${esc(l.name)}">${icon('plus', 'ic-sm')}</button></header>
+        <header><i></i><h3>${esc(l.name)}</h3><em class="mono-meta">${by[l.id].length}</em><button type="button" class="icon-btn sm" data-quick="${l.id}" title="Añadir idea en ${esc(l.name)}" aria-label="Añadir idea en ${esc(l.name)}">${icon('plus', 'ic-sm')}</button></header>
         <div class="lane-b">${by[l.id].map(note).join('') || `<div class="lane-empty">${q ? 'Sin coincidencias' : esc(l.hint)}</div>`}</div>
         <button type="button" class="lane-add" data-quick="${l.id}">${icon('plus', 'ic-sm')}Añadir idea</button>
-      </section>`).join('')}</div>`;
+      </section>`).join('')}</div>
+      <button type="button" class="ai-fab" data-ai-fab aria-label="IA: Proponer o multiplicar ideas">${icon('sparkle', 'ic-sm')}<span>IA: Proponer / Multiplicar</span></button>`;
     wire(main, draw);
   };
   draw();
@@ -62,13 +65,33 @@ function note(i) {
   const img = refs.map(refImage).find(Boolean);
   const n = { link: refs.filter((r) => r.kind === 'link').length, nota: refs.filter((r) => r.kind === 'nota').length, imagen: refs.filter((r) => r.kind === 'imagen').length };
   const lane = laneOf(i);
-  return `<article class="note" draggable="true" tabindex="0" data-id="${i.id}">
+  const mode = lengthModeFor({ lengthMode: i.pitch?.lengthMode, platform: (i.platforms || [])[0], structureId: i.format }) === 'largo' ? 'Largo' : 'Corto';
+  const tone = lane === 'approved' ? 'tone-mint' : lane === 'someday' ? 'tone-lavender' : (i.source === 'ai' ? 'tone-lavender' : 'tone-amber');
+  const plats = (i.platforms || []).map((p) => platformShort(p)).join(' · ');
+  const snippet = String(i.notes || '').trim();
+  const refChips = [
+    n.link ? `<span class="nchip">${icon('link', 'ic-sm')}${n.link} enlace${n.link === 1 ? '' : 's'}</span>` : '',
+    n.imagen ? `<span class="nchip">${icon('image', 'ic-sm')}${n.imagen} img</span>` : '',
+    n.nota ? `<span class="nchip">${icon('text', 'ic-sm')}${n.nota} nota${n.nota === 1 ? '' : 's'}</span>` : '',
+  ].filter(Boolean).join('');
+
+  return `<article class="note ${tone}" draggable="true" tabindex="0" data-id="${i.id}">
+    <div class="note-top">
+      <div class="note-chips">
+        <span class="nchip nchip-fmt mono-meta">${mode}</span>
+        ${refChips}
+      </div>
+      <span class="note-ic" title="${i.source === 'ai' ? 'Propuesta con IA' : 'Idea'}">${icon(i.source === 'ai' ? 'sparkle' : 'bulb', 'ic-sm')}</span>
+    </div>
     ${img ? `<img class="note-img" src="${esc(img)}" alt="" loading="lazy">` : ''}
     <p class="note-t">${esc(i.title)}</p>
+    ${snippet ? `<p class="note-sub">${esc(snippet)}</p>` : ''}
     <div class="note-f">
-      <span class="note-meta">${i.source === 'ai' ? `<span title="Generada con IA">${icon('sparkle', 'ic-sm')}</span>` : ''}${n.link ? `<span title="Enlaces">${icon('link', 'ic-sm')}${n.link}</span>` : ''}${n.nota ? `<span title="Notas">${icon('text', 'ic-sm')}${n.nota}</span>` : ''}${n.imagen ? `<span title="Imágenes">${icon('image', 'ic-sm')}${n.imagen}</span>` : ''}<span class="note-age">${esc(fmtRelative(i.updatedAt))}</span></span>
+      <span class="note-meta mono-meta">${plats ? `<span>${esc(plats)}</span>` : `<span class="note-age">${esc(fmtRelative(i.updatedAt))}</span>`}</span>
       <span class="note-act">
-        ${lane === 'approved' ? `<a class="btn btn-sm btn-soft" href="#/contenido/${i.id}" data-stop>Desarrollar${icon('right', 'ic-sm')}</a>` : `<button type="button" class="btn btn-sm btn-ok" data-approve="${i.id}" title="Aprobar idea">${icon('check', 'ic-sm')}Aprobar</button>`}
+        ${lane === 'approved'
+          ? `<a class="btn btn-sm note-btn-dev" href="#/contenido/${i.id}" data-stop>${icon('sparkle', 'ic-sm')}Desarrollar ficha</a>`
+          : `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="Aprobar idea">${icon('check', 'ic-sm')}Aprobar</button>`}
         <button type="button" class="icon-btn sm note-move" data-move="${i.id}" title="Mover a otra columna" aria-label="Mover a otra columna">${icon('arrow', 'ic-sm')}</button>
       </span>
     </div>
@@ -76,13 +99,14 @@ function note(i) {
 }
 
 function discardedList(list) {
-  return `<section class="card disc-list"><div class="card-h"><h3>Descartadas</h3><span class="xs muted">${list.length}</span></div>
+  return `<section class="card disc-list"><div class="card-h"><h3>Descartadas</h3><span class="xs muted mono-meta">${list.length}</span></div>
     ${list.length ? `<ul>${list.map((i) => `<li><span>${esc(i.title)}</span><button type="button" class="btn btn-sm" data-reopen="${i.id}">Recuperar</button></li>`).join('')}</ul>` : '<p class="card-b muted small" style="margin:0">No hay ideas descartadas.</p>'}</section>`;
 }
 
 function wire(main, draw) {
   main.querySelector('[data-new]').onclick = () => openIdeaNote({ lane: state.lane === 'approved' ? 'review' : state.lane, onSaved: draw });
   main.querySelector('[data-ai]').onclick = () => openAiIdeas({ onDone: draw });
+  main.querySelector('[data-ai-fab]')?.addEventListener('click', () => openAiIdeas({ onDone: draw }));
   main.querySelector('[data-disc]').onclick = () => { state.showDiscarded = !state.showDiscarded; draw(); };
   const qi = main.querySelector('[data-q]');
   let t; qi.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = qi.value; draw(); const s = main.querySelector('[data-q]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 250); });
@@ -123,4 +147,3 @@ function moveMenu(id, draw) {
     draw();
   });
 }
-

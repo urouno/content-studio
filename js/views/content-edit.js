@@ -50,17 +50,29 @@ export function render(host, b, ctx) {
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const ps = productionState(store.get('ideas', idea.id));
     const canSend = fs.connected && fs.granted;
+    const msgPreview = editMessage({ folderName, opts, take: st?.takes?.[0]?.name || '' });
     const stepCard = `<section class="card step-card ${ps.edited ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
       <div><h3>${ps.edited ? `${icon('check')}Ya está editado` : 'Edita con Claude Code'}</h3>
-        <p class="small muted">${ps.edited ? 'Ahora prográmalo o publícalo.' : !ps.recorded ? 'Primero confirma la grabación en la pestaña Grabación.' : '1. Copia el mensaje y pégalo en Claude Code (carpeta «Reels con Claude»). 2. Cuando la skill termine, confirma aquí.'}</p></div>
+        <p class="small muted">${ps.edited ? 'Ahora prográmalo o publícalo.' : !ps.recorded ? 'Primero confirma la grabación en la pestaña Grabación.' : '1. Copia el paquete de instrucciones y pégalo en Claude Code. 2. Cuando la skill termine, confirma aquí.'}</p></div>
       <div class="step-acts">${ps.edited
         ? `<button class="btn btn-primary" data-topub>Ir a publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}`
-        : `<button class="btn btn-ai" data-msg>${icon('copy', 'ic-sm')}${canSend && !sent ? 'Preparar y copiar mensaje' : 'Copiar mensaje para Claude Code'}</button><button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
+        : `<button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
     </div></div></section>`;
+    const consoleCard = `<section class="card md-console-card">
+      <div class="card-h">
+        <h3>${icon('text', 'ic-sm')}Paquete de instrucciones para Claude Code</h3>
+        <span class="mono-meta xs muted">.md · ${esc(skill)}</span>
+      </div>
+      <div class="card-b stack">
+        <pre class="md-console-pre mono-meta">${esc(msgPreview)}</pre>
+        <button type="button" class="btn btn-ai md-console-btn" data-msg>${icon('copy', 'ic-sm')}${canSend && !sent ? 'Preparar encargo y copiar paquete .md' : 'Copiar paquete .md'}</button>
+      </div>
+    </section>`;
     host.innerHTML = `${stepCard}<div class="split">
       <div class="stack-lg">
+        ${consoleCard}
         ${folderNotice()}
-        ${st?.final ? `<section class="card"><div class="card-h"><h3>${icon('eye')}Video editado</h3><span class="xs muted">${esc(st.final.name)} · ${fmtSize(st.final.size)} · ${esc(fmtRelative(new Date(st.final.modified).toISOString()))}</span></div>
+        ${st?.final ? `<section class="card"><div class="card-h"><h3>${icon('eye')}Video editado</h3><span class="xs muted mono-meta">${esc(st.final.name)} · ${fmtSize(st.final.size)} · ${esc(fmtRelative(new Date(st.final.modified).toISOString()))}</span></div>
           <div class="card-b row" style="align-items:flex-start;gap:16px"><video data-final controls playsinline style="max-height:520px;max-width:100%;border-radius:12px;background:#000"></video>${st.portada ? '<img data-portada alt="Portada" style="max-height:520px;max-width:40%;border-radius:12px">' : ''}</div></section>` : ''}
         <details class="card"><summary class="card-h"><h3>${icon('film')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
           <div class="card-b"><form class="form-grid cols-3" data-opts>${renderFields(fields(opts), opts)}</form>

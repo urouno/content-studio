@@ -289,16 +289,43 @@ function renderList(main, query) {
 
 function tabGeneral(host, id) {
   const brand = store.get('brands', id);
+  const cfg = brandConfig(id);
   const core = GENERAL.slice(0, 6);
   const extra = GENERAL.slice(6);
   const filled = extra.filter((f) => String(brand?.[f.name] || '').trim()).length;
-  host.innerHTML = `<div class="card"><div class="card-b"><form class="form-grid cols-3">
+  const toneText = [cfg.voice?.personality, cfg.voice?.tone].filter(Boolean).join(' · ');
+  const pillars = (cfg.strategy?.pillars || []).filter((p) => p?.name);
+  const chipTones = ['tone-lavender', 'tone-amber', 'tone-mint', 'tone-sky'];
+  const summaryCard = `<section class="card brand-sum-card">
+    <div class="card-b stack">
+      <div class="brand-sum-head">
+        <span class="brand-av" style="background:${esc(brand.color || 'var(--accent)')}">${esc((brand.name || 'M').slice(0, 2).toUpperCase())}</span>
+        <div class="brand-sum-meta">
+          <div class="row" style="gap:8px;flex-wrap:wrap"><h3>${esc(brand.name)}</h3><span class="badge" style="--bc:${brand.status === 'archivada' ? 'var(--text-3)' : 'var(--ok)'}">${brand.status === 'archivada' ? 'Archivada' : 'Activa'}</span></div>
+          <p class="small muted" style="margin:2px 0 0">${esc(brand.sector || 'Sin sector definido')}</p>
+        </div>
+        <a class="btn btn-sm" href="#/marcas">Cambiar marca</a>
+      </div>
+      <div class="brand-sum-grid">
+        <div class="brand-sum-box">
+          <span class="bsb-h">${icon('mic', 'ic-sm')}Tono de voz</span>
+          <p>${toneText ? esc(toneText) : '<span class="muted">Aún sin definir. Configúralo en «Voz y tono».</span>'}</p>
+        </div>
+        <div class="brand-sum-box">
+          <span class="bsb-h is-ok">${icon('user', 'ic-sm')}Audiencia objetivo</span>
+          <p>${brand.audience ? esc(brand.audience) : '<span class="muted">Aún sin definir. Agrégala abajo o en Documentos IA.</span>'}</p>
+        </div>
+      </div>
+      ${pillars.length ? `<div><span class="xs muted" style="display:block;margin-bottom:6px">Pilares de contenido</span><div class="brand-pillars">${pillars.map((p, idx) => `<span class="pillar-chip ${chipTones[idx % chipTones.length]}">${esc(p.name)}</span>`).join('')}</div></div>` : ''}
+    </div>
+  </section>`;
+  host.innerHTML = `<div class="stack-lg">${summaryCard}<div class="card"><div class="card-b"><form class="form-grid cols-3">
     ${renderFields(core, brand)}
     <details class="more-fields span-3" ${filled ? 'open' : ''}>
       <summary>${icon('down', 'ic-sm')}Resumen comercial y audiencia (si no usas Documentos IA)${filled ? ` <span class="muted">· ${filled} con datos</span>` : ''}</summary>
       <div class="form-grid cols-3">${renderFields(extra, brand)}</div>
     </details>
-  </form></div></div>`;
+  </form></div></div></div>`;
   const a = bindAutosave(host.querySelector('form'), GENERAL, () => store.get('brands', id), (d) => { if (!d.name?.trim()) throw new Error('El nombre es obligatorio'); return store.update('brands', id, d); });
   return () => a.destroy();
 }

@@ -48,30 +48,44 @@ export function tabDocs(host, brandId, docParam) {
     const docs = docsFor(brandId);
     const ctx = docsContext(brandId, 'guion');
     const filled = docs.filter((d) => cleanDoc(d.content)).length;
+    const fmtKb = (txt) => `${Math.max(0.1, new Blob([String(txt || '')]).size / 1024).toFixed(1)} KB`;
     const docBtn = (d) => {
       const t = templateFor(d.docType); const pct = docCompleteness(d.content);
-      return `<button class="doc-item ${d.id === selected ? 'active' : ''} ${d.active === false ? 'off' : ''}" data-doc="${d.id}">
-        <span class="doc-t">${esc(d.title)}</span>
-        <span class="row xs muted" style="gap:6px">${t ? `<span class="tier tier-${t.tier}">${DOC_TIERS[t.tier].name}</span>` : '<span class="tier">Propio</span>'}${d.active === false ? '<span>· no se usa</span>' : ''}</span>
-        <span class="meter"><i style="width:${Math.round(pct * 100)}%"></i></span></button>`;
+      const tierTone = t?.tier === 'esencial' ? 'tone-lavender' : t?.tier === 'recomendado' ? 'tone-amber' : 'tone-mint';
+      const fname = `${slug(d.title)}.md`;
+      return `<div class="doc-item doc-file ${d.id === selected ? 'active' : ''} ${d.active === false ? 'off' : ''}" data-doc="${d.id}" role="button" tabindex="0">
+        <span class="doc-file-ic ${tierTone}">${icon('book', 'ic-sm')}</span>
+        <span class="doc-file-body">
+          <span class="doc-t">${esc(d.title)}</span>
+          <span class="doc-file-meta mono-meta">${esc(fname)} · ${fmtKb(d.content)} · ${esc(fmtRelative(d.updatedAt))}</span>
+          <span class="meter"><i style="width:${Math.round(pct * 100)}%"></i></span>
+        </span>
+        <span class="doc-file-acts">
+          <button type="button" class="icon-btn sm" data-qview="${d.id}" title="Vista previa" aria-label="Vista previa">${icon('eye', 'ic-sm')}</button>
+          <button type="button" class="icon-btn sm" data-qdl="${d.id}" title="Descargar .md" aria-label="Descargar .md">${icon('download', 'ic-sm')}</button>
+        </span>
+      </div>`;
     };
     const core = docs.filter((d) => templateFor(d.docType)?.tier === 'esencial');
     const rest = docs.filter((d) => templateFor(d.docType)?.tier !== 'esencial');
     const restHasSelected = rest.some((d) => d.id === selected);
     side.innerHTML = `<section class="card"><div class="card-b stack small">
-        <div class="row-between"><span>Con contenido</span><b>${filled} / ${docs.length}</b></div>
-        <div class="row-between"><span>Contexto al escribir un guion</span><b title="${ctx.chars.toLocaleString('es')} caracteres">≈ ${approxTokens(ctx.chars).toLocaleString('es')} tokens</b></div>
+        <div class="row-between"><span>Con contenido</span><b class="mono-meta">${filled} / ${docs.length}</b></div>
+        <div class="row-between"><span>Contexto al escribir un guion</span><b class="mono-meta" title="${ctx.chars.toLocaleString('es')} caracteres">≈ ${approxTokens(ctx.chars).toLocaleString('es')} tokens</b></div>
         ${ctx.used.some((u) => u.truncated) || ctx.skipped.some((s) => s.reason === 'sin espacio en el contexto') ? `<p class="xs" style="color:var(--warn);margin:0">${icon('alert', 'ic-sm')} Algún documento supera el límite y se recorta (máx. ${DOC_LIMITS.perDoc.toLocaleString('es')} caracteres por documento y ${DOC_LIMITS.total.toLocaleString('es')} en total). Resume o desactiva lo menos útil.</p>` : ''}
-        <button class="btn btn-sm" data-preview>${icon('eye', 'ic-sm')}Ver lo que recibe la IA</button></div></section>
+        <div class="docs-io-row">
+          <label class="btn btn-sm btn-primary">${icon('upload', 'ic-sm')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden data-importnew></label>
+          <button class="btn btn-sm" data-exportall>${icon('download', 'ic-sm')}Exportar todo</button>
+        </div>
+        <div class="docs-io-row">
+          <button class="btn btn-sm btn-ghost" data-newdoc>${icon('plus', 'ic-sm')}Nuevo .md</button>
+          <button class="btn btn-sm btn-ghost" data-preview>${icon('eye', 'ic-sm')}Ver contexto IA</button>
+        </div>
+      </div></section>
       <nav class="card docs-list" aria-label="Documentos esenciales">
         ${core.map(docBtn).join('')}
-        ${rest.length ? `<details class="more-fields docs-more" ${restHasSelected ? 'open' : ''}><summary>${icon('down', 'ic-sm')}Recomendados, tácticos y propios (${rest.length})</summary><div class="docs-more-list">${rest.map(docBtn).join('')}</div></details>` : ''}
-      </nav>
-      <div class="stack">
-        <button class="btn btn-sm" data-newdoc>${icon('plus', 'ic-sm')}Documento propio</button>
-        <label class="btn btn-sm">${icon('upload', 'ic-sm')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden data-importnew></label>
-        <button class="btn btn-sm" data-exportall>${icon('download', 'ic-sm')}Exportar todos (.md)</button>
-      </div>`;
+        ${rest.length ? `<details class="more-fields docs-more" ${restHasSelected ? 'open' : ''}><summary>${icon('down', 'ic-sm')}Recomendados, tácticos y propios <span class="mono-meta">(${rest.length})</span></summary><div class="docs-more-list">${rest.map(docBtn).join('')}</div></details>` : ''}
+      </nav>`;
   }
 
   function drawEditor() {
@@ -152,6 +166,19 @@ export function tabDocs(host, brandId, docParam) {
 
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('button, [data-doc]'); if (!b) return;
+    if (b.dataset.qview) {
+      e.stopPropagation();
+      state.mode = 'view';
+      await select(b.dataset.qview);
+      return;
+    }
+    if (b.dataset.qdl) {
+      e.stopPropagation();
+      await save.flush?.();
+      const doc = store.get('brandDocs', b.dataset.qdl);
+      if (doc) download(`${slug(doc.title)}.md`, doc.content || '', 'text/markdown');
+      return;
+    }
     if (b.dataset.doc) { await select(b.dataset.doc); return; }
     if (b.dataset.mode) { await save.flush?.(); state.mode = b.dataset.mode; drawEditor(); return; }
     if (b.dataset.preview != null) { await save.flush?.(); showContextPreview(brandId); return; }
