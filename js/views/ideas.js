@@ -70,10 +70,11 @@ export function render(mainEl) {
   };
   draw();
   main.addEventListener('click', async (e) => {
-    const ap = e.target.closest('[data-approve]'); const mv = e.target.closest('[data-move]'); const qk = e.target.closest('[data-quick]'); const ro = e.target.closest('[data-reopen]');
-    if (ap) { e.stopPropagation(); await approveIdea(ap.dataset.approve); toast('Idea aprobada', 'success', { action: { label: 'Desarrollar', fn: () => go(`/contenido/${ap.dataset.approve}`) } }); draw(); return; }
+    const rv = e.target.closest('[data-review]'); const ap = e.target.closest('[data-approve]'); const mv = e.target.closest('[data-move]'); const qk = e.target.closest('[data-quick]'); const ro = e.target.closest('[data-reopen]');
+    if (rv) { e.stopPropagation(); await moveToLane(rv.dataset.review, 'review'); toast('Idea movida a «En valoración»', 'success'); draw(); return; }
+    if (ap) { e.stopPropagation(); await approveIdea(ap.dataset.approve); toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } }); draw(); return; }
     if (mv) { e.stopPropagation(); moveMenu(mv.dataset.move, draw); return; }
-    if (qk) { openIdeaNote({ lane: qk.dataset.quick, onSaved: draw }); return; }
+    if (qk) { openIdeaNote({ lane: qk.dataset.quick, lockLane: true, onSaved: draw }); return; }
     if (ro) { await moveToLane(ro.dataset.reopen, 'review'); state.lane = 'review'; toast('Idea recuperada en «En valoración»', 'success'); draw(); return; }
     if (e.target.closest('[data-stop]')) return;
     const c = e.target.closest('.note'); if (c) openIdeaNote({ idea: store.get('ideas', c.dataset.id), onSaved: draw });
@@ -100,7 +101,7 @@ function developedSection(list, q) {
             <span class="dev-item-st" style="--sc:${st.color}"><i></i>${esc(st.name)}</span>
           </a>`;
         }).join('')
-        : `<p class="lane-dev-empty">${q ? 'Sin coincidencias en desarrolladas.' : 'Las ideas aprobadas que ya estén en guion o producción aparecerán aquí.'}</p>`}
+        : `<p class="lane-dev-empty">${q ? 'Sin coincidencias en desarrolladas.' : 'Las ideas aprobadas que ya se estén trabajando en Contenidos aparecerán aquí.'}</p>`}
     </div>
   </details>`;
 }
@@ -129,6 +130,11 @@ function note(i) {
     n.imagen ? `<span class="nchip">${icon('image', 'ic-sm')}${n.imagen} img</span>` : '',
     n.nota ? `<span class="nchip">${icon('text', 'ic-sm')}${n.nota} nota${n.nota === 1 ? '' : 's'}</span>` : '',
   ].filter(Boolean).join('');
+  const actionBtn = lane === 'someday'
+    ? `<button type="button" class="btn btn-sm note-btn-review" data-review="${i.id}" title="Pasar a «En valoración»">${icon('arrow', 'ic-sm')}Valorar</button>`
+    : lane === 'review'
+      ? `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="Aprobar idea">${icon('check', 'ic-sm')}Aprobar</button>`
+      : '';
 
   return `<article class="note ${tone}" draggable="true" tabindex="0" data-id="${i.id}">
     <div class="note-top">
@@ -143,12 +149,10 @@ function note(i) {
     ${snippet ? `<p class="note-sub">${esc(snippet)}</p>` : ''}
     <div class="note-f">
       <span class="note-meta mono-meta">${plats ? `<span>${esc(plats)}</span>` : `<span class="note-age">${esc(fmtRelative(i.updatedAt))}</span>`}</span>
-      <span class="note-act">
-        ${lane === 'approved'
-          ? `<a class="btn btn-sm note-btn-dev" href="#/contenido/${i.id}" data-stop>${icon('sparkle', 'ic-sm')}Desarrollar ficha</a>`
-          : `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="Aprobar idea">${icon('check', 'ic-sm')}Aprobar</button>`}
+      ${lane === 'approved' ? '' : `<span class="note-act">
+        ${actionBtn}
         <button type="button" class="icon-btn sm note-move" data-move="${i.id}" title="Mover a otra columna" aria-label="Mover a otra columna">${icon('arrow', 'ic-sm')}</button>
-      </span>
+      </span>`}
     </div>
   </article>`;
 }
@@ -188,7 +192,7 @@ function wire(main, draw) {
     const before = laneOf(store.get('ideas', id));
     if (before === l.dataset.lane) return;
     await moveToLane(id, l.dataset.lane);
-    if (l.dataset.lane === 'approved') toast('Idea aprobada', 'success', { action: { label: 'Desarrollar', fn: () => go(`/contenido/${id}`) } });
+    if (l.dataset.lane === 'approved') toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } });
     draw();
   });
 }

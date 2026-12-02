@@ -41,19 +41,47 @@ function recentHooks(brandId, excludeIdeaId) {
 
 // Etapa de ideas: solo el texto de cada idea (post-it). `seed` = idea propia que se pule o de la que salen más.
 // lengthMode: 'corto' | 'largo' | '' (la IA elige el formato de cada idea).
+export const MAX_AI_IDEAS = 10;
 export async function aiIdeas(brandId, { count = 6, lengthMode = '', objective = '', topic = '', seed = '' } = {}) {
+  const safeCount = Math.max(1, Math.min(MAX_AI_IDEAS, Math.round(Number(count) || 6)));
   const ctx = brandCtx(brandId, 'ideas');
   const existing = store.all('ideas', { brandId }).filter((i) => i.status !== 'descartada').map((i) => i.title).filter((t) => t && t !== seed);
   const winners = topContents(brandId, 5);
   const r = await generate({
     task: 'ideas',
     system: P.systemPrompt(ctx, 'estratega de contenido', { task: 'ideas', lengthMode: lengthMode || 'corto', compact: true }),
-    prompt: P.ideasPrompt({ count, lengthMode, objective, topic, seed, existing, winners }),
+    prompt: P.ideasPrompt({ count: safeCount, lengthMode, objective, topic, seed, existing, winners }),
     maxTokens: 3000, temperature: 0.9,
   });
   const list = r.json?.ideas || (Array.isArray(r.json) ? r.json : []);
   const modeOf = (i) => (['corto', 'largo'].includes(i?.lengthMode) ? i.lengthMode : lengthMode || '');
-  return list.map((i) => ({ text: String(typeof i === 'string' ? i : i.idea || i.text || i.title || '').trim(), lengthMode: modeOf(i) })).filter((i) => i.text).slice(0, count);
+  return list.map((i) => ({ text: String(typeof i === 'string' ? i : i.idea || i.text || i.title || '').trim(), lengthMode: modeOf(i) })).filter((i) => i.text).slice(0, safeCount);
+}
+
+/** Normaliza el resultado del análisis de afinidad de una idea manual. */
+export function normalizeIdeaAnalysis(raw) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const afin = typeof d.afin === 'boolean' ? d.afin : /^s[ií]|true|af[ií]n/i.test(String(d.afin ?? ''));
+  return {
+    afin,
+    razon: String(d.razon || d.reason || d.verdict || '').trim(),
+    mejora: String(d.mejora || d.improved || d.suggestion || '').trim(),
+    enfoque: String(d.enfoque || d.why || '').trim(),
+  };
+}
+
+/** Analiza una idea escrita manualmente: indica si es afín con la marca y siempre propone una mejora. */
+export async function aiAnalyzeIdea(brandId, { text, refs = [] } = {}) {
+  const clean = String(text || '').trim();
+  if (!clean) throw new Error('Escribe primero tu idea para analizarla.');
+  const ctx = brandCtx(brandId, 'ideas');
+  const r = await generate({
+    task: 'ideas',
+    system: P.systemPrompt(ctx, 'estratega de contenido', { task: 'ideas', lengthMode: 'corto', compact: true }),
+    prompt: P.analyzeIdeaPrompt({ text: clean, refs }),
+    maxTokens: 1500, temperature: 0.45,
+  });
+  return normalizeIdeaAnalysis(r.json);
 }
 
 // Etapa de desarrollo (idea aprobada): devuelve los campos de la ficha listos para guardar.

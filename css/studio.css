@@ -679,8 +679,25 @@ main:focus, main:focus-visible { outline: none; }
 .note-t { font-family: var(--font-head); font-weight: 700; font-size: var(--fs); line-height: 1.38; }
 .note-sub { margin: -2px 0 0; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .note-btn-dev { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.note-btn-review { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 38%, transparent); color: var(--warn); }
+.note-btn-review:hover { background: color-mix(in srgb, var(--warn) 22%, var(--surface)); }
 .note-btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: none; }
 .note-btn-ok:hover { background: color-mix(in srgb, var(--ok) 88%, #000); }
+
+/* Analizar idea (botón auxiliar opcional en post-it manual) */
+.note-analyze-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -4px; }
+.analyze-box:empty { display: none; }
+.analyze-card { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--border); background: var(--surface-2); }
+.analyze-card.is-ok { border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); background: color-mix(in srgb, var(--ok-soft) 55%, var(--surface)); }
+.analyze-card.is-warn { border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); background: color-mix(in srgb, var(--warn-soft) 60%, var(--surface)); }
+.analyze-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.analyze-badge { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 700; padding: 3px 9px; border-radius: var(--r-pill); }
+.analyze-badge.ok { background: var(--ok-soft); color: var(--ok); }
+.analyze-badge.warn { background: var(--warn-soft); color: var(--warn); }
+.analyze-reason { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text); }
+.analyze-improve { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); }
+.analyze-improve-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.analyze-improve-t { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.45; color: var(--text); white-space: pre-wrap; }
 
 /* ---------- Guion semántico y Teleprompter oscuro ---------- */
 .sc-blocks { display: flex; flex-direction: column; gap: 12px; }

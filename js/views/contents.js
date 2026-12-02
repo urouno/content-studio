@@ -53,6 +53,7 @@ export function render(mainEl, { query }) {
       .filter(({ i, p, mode }) => {
         if (state.platform && !(i.platforms || []).includes(state.platform)) return false;
         if (q && !i.title.toLowerCase().includes(q)) return false;
+        if (state.pill === 'pending' && i.status !== 'aprobada') return false;
         if (state.pill === 'corto' && mode !== 'corto') return false;
         if (state.pill === 'largo' && mode !== 'largo') return false;
         if (state.pill === 'active' && p.pct >= 100) return false;
@@ -66,12 +67,14 @@ export function render(mainEl, { query }) {
       })
       .sort((a, b) => (a.p.pct === 100) - (b.p.pct === 100) || a.p.pct - b.p.pct || b.i.updatedAt.localeCompare(a.i.updatedAt));
 
+    const pendingCount = enriched.filter(({ i }) => i.status === 'aprobada').length;
     const doneCount = enriched.filter(({ p }) => p.pct === 100).length;
     const readyCount = enriched.filter(({ i }) => ['listo', 'calendarizado'].includes(i.status)).length;
     const avgPct = enriched.length ? Math.round(enriched.reduce((s, x) => s + x.p.pct, 0) / enriched.length) : 0;
 
     const pills = [
       { id: 'all', label: 'Todos', count: enriched.length },
+      { id: 'pending', label: 'Por desarrollar', count: pendingCount },
       { id: 'corto', label: 'Cortos', count: enriched.filter((x) => x.mode === 'corto').length },
       { id: 'largo', label: 'Largos', count: enriched.filter((x) => x.mode === 'largo').length },
       { id: 'active', label: 'En curso', count: enriched.filter((x) => x.p.pct < 100).length },
@@ -90,7 +93,7 @@ export function render(mainEl, { query }) {
         <div class="ct-hero-l">
           <span class="eyebrow">Producción activa</span>
           <h2>Contenidos en marcha</h2>
-          <p class="small muted">${all.length} pieza${all.length === 1 ? '' : 's'} aprobada${all.length === 1 ? '' : 's'} · ${readyCount} lista${readyCount === 1 ? '' : 's'} para publicar · ${doneCount} publicada${doneCount === 1 ? '' : 's'}</p>
+          <p class="small muted">${all.length} pieza${all.length === 1 ? '' : 's'} aprobada${all.length === 1 ? '' : 's'}${pendingCount ? ` · ${pendingCount} pendiente${pendingCount === 1 ? '' : 's'} por desarrollar` : ''} · ${readyCount} lista${readyCount === 1 ? '' : 's'} para publicar · ${doneCount} publicada${doneCount === 1 ? '' : 's'}</p>
         </div>
         ${ringSvg(avgPct, 60)}
       </section>
@@ -107,19 +110,23 @@ export function render(mainEl, { query }) {
       </div>
 
       ${rows.length ? `<div class="ct-grid">${rows.map(({ i, p, mode, cal }) => {
+        const isPending = i.status === 'aprobada';
         const isDone = p.pct === 100;
         const doneSteps = p.steps.filter((s) => s.done).length;
         const stepNum = Math.min(4, doneSteps + (isDone ? 0 : 1));
         const nextKey = p.next?.id;
-        const cta = isDone
-          ? { label: 'Ver métricas', icon: 'chart', tab: 'resultados', cls: 'btn-ok' }
-          : (NEXT_CTA[nextKey] || { label: 'Abrir ficha', icon: 'right', tab: 'estrategia', cls: 'btn-primary' });
-        const stageLabel = isDone ? 'Publicado' : (p.next ? `Siguiente: ${p.next.label}` : 'En curso');
+        const cta = isPending
+          ? { label: 'Comenzar desarrollo', icon: 'sparkle', tab: 'estrategia', cls: 'btn-primary' }
+          : isDone
+            ? { label: 'Ver métricas', icon: 'chart', tab: 'resultados', cls: 'btn-ok' }
+            : (NEXT_CTA[nextKey] || { label: 'Abrir ficha', icon: 'right', tab: 'estrategia', cls: 'btn-primary' });
+        const stageLabel = isPending ? 'Pendiente por desarrollar' : isDone ? 'Publicado' : (p.next ? `Siguiente: ${p.next.label}` : 'En curso');
         const plats = (i.platforms || []).map((x) => platformShort(x)).join(' · ');
         const dur = Number(i.pitch?.durationSec) ? (i.pitch.durationSec >= 90 ? `${Math.round(i.pitch.durationSec / 60)}m` : `${i.pitch.durationSec}s`) : '';
         return `<article class="card ct-card ${isDone ? 'is-done' : ''}" data-id="${i.id}">
           <div class="ct-card-top">
             <span class="fmt-pill ${mode === 'largo' ? 'fmt-long' : 'fmt-short'}">${mode === 'largo' ? 'Formato Largo' : 'Formato Corto'}</span>
+            ${isPending ? '<span class="badge dot" style="--bc:var(--warn)">Por desarrollar</span>' : ''}
             <span class="mono-meta ct-plat">${esc([plats, dur].filter(Boolean).join(' · ') || 'Sin red')}</span>
             <span class="xs muted ct-age">${esc(fmtRelative(i.updatedAt))}</span>
           </div>
@@ -128,7 +135,7 @@ export function render(mainEl, { query }) {
           <div class="ct-prog-box ${isDone ? 'is-done' : ''}">
             <div class="ct-prog-h">
               <span class="ct-prog-st"><b class="mono-meta">${p.pct}%</b> · ${esc(stageLabel)}</span>
-              <span class="mono-meta xs muted">${isDone ? 'Completado' : `Paso ${stepNum} de 4`}</span>
+              <span class="mono-meta xs muted">${isPending ? 'Sin iniciar' : isDone ? 'Completado' : `Paso ${stepNum} de 4`}</span>
             </div>
             <div class="seg4" aria-label="Avance en 4 pasos">
               ${p.steps.map((st) => `<div class="seg4-item ${st.done ? 'done' : st.current ? 'cur' : ''}"><i></i><span>${esc(st.label)}</span></div>`).join('')}

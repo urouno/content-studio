@@ -1001,6 +1001,29 @@ test('inspiración: genera enlaces de búsqueda para TikTok e Instagram Reels y 
   assert.match(p, /molienda/);
 });
 
+test('ideas: límite máximo de 10 en IA y análisis de afinidad con mejora obligatoria', async () => {
+  const { MAX_AI_IDEAS, normalizeIdeaAnalysis } = await import('../js/services/assistant.js');
+  const { analyzeIdeaPrompt } = await import('../js/services/prompts.js');
+
+  assert.equal(MAX_AI_IDEAS, 10);
+
+  const prompt = analyzeIdeaPrompt({ text: 'Mostrar cómo hacer un latte art básico en casa', refs: ['Nota: sin máquina profesional'] });
+  assert.match(prompt, /afín/i);
+  assert.match(prompt, /SIEMPRE propón/);
+  assert.match(prompt, /latte art/);
+  assert.match(prompt, /sin máquina profesional/);
+
+  const ok = normalizeIdeaAnalysis({ afin: true, razon: 'Conecta con principiantes', mejora: 'Cómo hacer espuma cremosa en casa sin máquina de espresso', enfoque: 'Más específico y accionable' });
+  assert.equal(ok.afin, true);
+  assert.equal(ok.razon, 'Conecta con principiantes');
+  assert.match(ok.mejora, /espuma cremosa/);
+
+  const no = normalizeIdeaAnalysis({ afin: 'no', razon: 'Fuera de tema', mejora: 'Reenfocar hacia el cuidado del grano' });
+  assert.equal(no.afin, false);
+  assert.equal(no.mejora, 'Reenfocar hacia el cuidado del grano');
+});
+
+
 
 
 

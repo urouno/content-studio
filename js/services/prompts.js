@@ -287,6 +287,21 @@ ES SOLO LA IDEA, como un post-it: una o dos frases que digan de qué trata el vi
 Devuelve JSON: {"ideas": [{"idea": "una o dos frases", "lengthMode": "corto|largo"}]}`;
 }
 
+// Análisis auxiliar opcional de una idea manual: evalúa afinidad con la marca y propone siempre una mejora.
+export function analyzeIdeaPrompt({ text, refs = [] } = {}) {
+  return `Evalúa qué tan afín es esta idea de video con la marca, su público, sus pilares y sus lineamientos.
+IDEA PROPUESTA:
+${text}
+${refs.length ? `\nREFERENCIAS INCLUIDAS:\n${refs.map((r) => `- ${r}`).join('\n')}` : ''}
+
+Instrucciones:
+- Responde con claridad si SÍ es afín ("afin": true) o NO es afín ("afin": false) con la marca.
+- Explica en 1-2 frases directas por qué sí o por qué no encaja ("razon").
+- SIEMPRE propón una opción concreta de cómo mejorar la redacción o el enfoque de la idea ("mejora", 1-2 frases listas como post-it; si no era afín, reenfócala para que sí conecte con la marca y su público).
+- Explica brevemente qué mejora esa propuesta ("enfoque").
+Devuelve JSON: {"afin": true, "razon": "por qué sí o no es afín con la marca", "mejora": "versión mejorada de la idea como post-it", "enfoque": "qué cambia o mejora respecto a la original"}`;
+}
+
 // Etapa de desarrollo (idea ya aprobada): de la idea-post-it a la ficha completa, con las reglas del manual.
 export function developIdeaPrompt({ idea, refs = [], lengthMode = 'corto', existing = [], winners = [] }) {
   const isLong = lengthMode === 'largo';

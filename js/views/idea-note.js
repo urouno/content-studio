@@ -4,10 +4,10 @@ import { app, go } from '../core/app.js';
 import { icon, modal, toast, withBusy, confirmDialog } from '../core/ui.js';
 import { esc } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
-import { aiIdeas } from '../services/assistant.js';
+import { aiIdeas, aiAnalyzeIdea, MAX_AI_IDEAS } from '../services/assistant.js';
 import { findSimilarIdeas, setStatus } from '../services/workflow.js';
 import { OBJECTIVES, LENGTH_MODES } from '../services/methodology.js';
-import { LANES, laneOf, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
+import { LANES, laneOf, laneInfo, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const isImgUrl = (u) => /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(u);
@@ -32,18 +32,26 @@ function refItem(r, i) {
 /**
  * Crear o editar una idea como post-it. Solo pide la idea; las referencias son opcionales.
  * lane: columna donde se crea (someday | review | approved).
+ * lockLane: si true al crear desde una columna específica, no vuelve a preguntar la columna.
  */
-export function openIdeaNote({ idea = null, lane = 'review', onSaved } = {}) {
+export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, onSaved } = {}) {
   const brandId = idea?.brandId || app.brandId;
   if (!brandId) { toast('Primero crea una marca.', 'error'); go('/marcas?new=1'); return; }
   let curLane = idea ? (laneOf(idea) || 'review') : lane;
+  const askLane = !!idea || !lockLane;
+  const showAnalyze = !idea || idea.source !== 'ai';
   const refs = idea ? ideaRefs(idea.id).map((r) => ({ ...r })) : [];
   const removed = [];
   const body = document.createElement('div');
   body.className = 'note-form';
   body.innerHTML = `<label class="sr-only" for="note-text">Idea</label>
     <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || '')}</textarea>
-    <div class="note-row"><span class="eyebrow">Columna</span>${laneSeg(curLane)}</div>
+    ${showAnalyze ? `<div class="note-analyze-bar">
+      <button type="button" class="btn btn-sm btn-ai" data-analyze>${icon('sparkle', 'ic-sm')}Analizar idea</button>
+      <span class="xs muted">Opcional · revisa afinidad con la marca y propone mejoras</span>
+    </div>
+    <div class="analyze-box"></div>` : ''}
+    ${askLane ? `<div class="note-row"><span class="eyebrow">Columna</span>${laneSeg(curLane)}</div>` : ''}
     <div class="note-refs"><div class="note-row"><span class="eyebrow">Referencias <span class="muted">(opcional)</span></span>
       <div class="row ref-add"><button type="button" class="btn btn-sm" data-add="link">${icon('link', 'ic-sm')}Enlace</button><button type="button" class="btn btn-sm" data-add="nota">${icon('text', 'ic-sm')}Nota</button><label class="btn btn-sm">${icon('image', 'ic-sm')}Imagen<input type="file" accept="image/*" data-file hidden></label></div></div>
       <div class="ref-input" hidden></div>
@@ -52,10 +60,44 @@ export function openIdeaNote({ idea = null, lane = 'review', onSaved } = {}) {
   const text = body.querySelector('.note-text');
   const list = body.querySelector('.ref-list');
   const input = body.querySelector('.ref-input');
+  const analyzeBtn = body.querySelector('[data-analyze]');
+  const analyzeBox = body.querySelector('.analyze-box');
   const drawRefs = () => { list.innerHTML = refs.map(refItem).join(''); list.hidden = !refs.length; };
   drawRefs();
 
-  body.querySelector('.seg').addEventListener('click', (e) => {
+  if (analyzeBtn && analyzeBox) {
+    analyzeBtn.addEventListener('click', async () => {
+      const val = text.value.trim();
+      if (!val) { toast('Escribe primero tu idea para analizarla', 'error'); text.focus(); return; }
+      if (!aiOk()) return;
+      const refLines = refs.map((r) => (r.kind === 'nota' ? `Nota: ${r.notes}` : r.kind === 'link' ? `Enlace: ${r.url}` : `Imagen: ${r.title || 'referencia'}`));
+      await withBusy(analyzeBtn, async () => {
+        try {
+          const res = await aiAnalyzeIdea(brandId, { text: val, refs: refLines });
+          analyzeBox.innerHTML = `<div class="analyze-card ${res.afin ? 'is-ok' : 'is-warn'}">
+            <div class="analyze-top">
+              <span class="analyze-badge ${res.afin ? 'ok' : 'warn'}">${icon(res.afin ? 'check' : 'alert', 'ic-sm')}${res.afin ? 'Sí es afín con la marca' : 'No es afín con la marca'}</span>
+            </div>
+            ${res.razon ? `<p class="analyze-reason">${esc(res.razon)}</p>` : ''}
+            ${res.mejora ? `<div class="analyze-improve">
+              <div class="analyze-improve-h"><span class="eyebrow">Propuesta de mejora</span><button type="button" class="btn btn-sm btn-primary" data-apply-improve>${icon('check', 'ic-sm')}Usar esta redacción</button></div>
+              <p class="analyze-improve-t">${esc(res.mejora)}</p>
+              ${res.enfoque ? `<small class="muted">${esc(res.enfoque)}</small>` : ''}
+            </div>` : ''}
+          </div>`;
+          analyzeBox.querySelector('[data-apply-improve]')?.addEventListener('click', () => {
+            text.value = res.mejora;
+            text.focus();
+            toast('Redacción actualizada con la propuesta', 'success');
+          });
+        } catch (e) {
+          toast(e.message, 'error');
+        }
+      }, 'Analizando…');
+    });
+  }
+
+  body.querySelector('.seg')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lane]'); if (!b) return;
     curLane = b.dataset.lane;
     body.querySelectorAll('.seg-b').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
@@ -128,15 +170,16 @@ export function openIdeaNote({ idea = null, lane = 'review', onSaved } = {}) {
       if (!(await confirmDialog({ title: 'Descartar idea', message: 'Se guarda en «Descartadas» y puedes recuperarla cuando quieras.', confirm: 'Descartar' }))) return false;
       await setStatus(idea.id, 'descartada'); toast('Idea descartada', 'success'); onSaved?.(); return true;
     } });
-    if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir ficha`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
+    if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir en Contenidos`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
     else actions.push({ label: `${icon('sparkle', 'ic-sm')}Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
   } else actions.push({ label: 'Cancelar' });
   actions.push({ label: idea ? 'Guardar' : 'Guardar idea', kind: 'primary', onClick: async () => {
     const s = await save(); if (!s) return false;
-    toast(idea ? 'Idea guardada' : 'Idea anotada', 'success'); onSaved?.(s); return true;
+    toast(idea ? 'Idea guardada' : (curLane === 'approved' ? 'Idea aprobada · disponible en Contenidos' : 'Idea anotada'), 'success'); onSaved?.(s); return true;
   } });
+  const modalTitle = idea ? 'Idea' : (lockLane ? `Nueva idea · ${laneInfo(curLane).name}` : 'Nueva idea');
   const m = modal({
-    title: idea ? 'Idea' : 'Nueva idea', body, size: 'md', actions,
+    title: modalTitle, body, size: 'md', actions,
     onClose: () => refs.forEach((r) => { if (r.preview) { URL.revokeObjectURL(r.preview); r.preview = ''; } }),
   });
   m.el.querySelector('.modal').classList.add('modal-note');
@@ -156,12 +199,21 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
   body.innerHTML = `${seed ? `<div class="seed-note"><span class="eyebrow">Tu idea (dolor, tema o contenido principal)</span><p>${esc(seed.title)}</p>${ideaRefs(seed.id).length ? `<span class="xs muted">${ideaRefs(seed.id).length} referencias incluidas</span>` : ''}</div>` : `<p class="small muted" style="margin:0 0 14px">Ideas para <b>${esc(brand?.name || '')}</b>, según el método y los lineamientos de la marca. Solo la idea: lo demás se desarrolla al aprobarla.</p>`}
     <form class="form-grid cols-3 ai-form">
       <div class="field"><label>Formato</label><select class="input" name="lengthMode"><option value="">El que mejor le quede</option>${LENGTH_MODES.map((f) => `<option value="${f.id}" ${seed?.pitch?.lengthMode === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
-      <div class="field"><label>Cantidad</label><input class="input" type="number" name="count" min="1" max="15" value="${seed ? 3 : 6}"></div>
+      <div class="field"><label>Cantidad</label><input class="input" type="number" name="count" min="1" max="${MAX_AI_IDEAS}" value="${seed ? 3 : 6}"><small class="hint">Máximo ${MAX_AI_IDEAS} ideas</small></div>
       <div class="field"><label>Objetivo</label><select class="input" name="objective"><option value="">Cualquiera</option>${OBJECTIVES.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div>
       ${seed ? '' : '<div class="field span-3"><label>Tema o punto de partida <span class="muted">(opcional)</span></label><textarea class="input" name="topic" rows="2" placeholder="Ej.: dudas al cambiar el aceite de la transmisión"></textarea></div>'}
     </form>
     <div class="ai-out"></div>`;
   const form = body.querySelector('form'); const out = body.querySelector('.ai-out');
+  const countInput = form.querySelector('input[name="count"]');
+  countInput.addEventListener('input', () => {
+    const n = Number(countInput.value);
+    if (Number.isFinite(n) && n > MAX_AI_IDEAS) countInput.value = String(MAX_AI_IDEAS);
+  });
+  countInput.addEventListener('change', () => {
+    const n = Math.round(Number(countInput.value) || 1);
+    countInput.value = String(Math.max(1, Math.min(MAX_AI_IDEAS, n)));
+  });
   let results = [];
   const m = modal({
     title: seed ? 'Desarrollar idea con IA' : 'Generar ideas con IA', body, size: 'lg',
@@ -169,7 +221,8 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
       { label: 'Cerrar' },
       { label: `${icon('sparkle')}Generar`, kind: 'ai', onClick: async (w) => {
         const fd = Object.fromEntries(new FormData(form));
-        const count = Math.max(1, Math.min(15, Number(fd.count) || 3));
+        const count = Math.max(1, Math.min(MAX_AI_IDEAS, Math.round(Number(fd.count) || 3)));
+        countInput.value = String(count);
         await withBusy(w.querySelector('.btn-ai'), async () => {
           try {
             const seedText = seed ? [seed.title, ...refsForAi(seed.id)].join('\n') : '';
