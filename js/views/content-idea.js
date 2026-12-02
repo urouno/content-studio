@@ -57,6 +57,7 @@ export function render(host, b, ctx) {
   const chips = [
     `<span class="chip-k">${mode === 'largo' ? 'Video largo' : 'Video corto'}</span>`,
     idea.source === 'ai' && `<span class="chip-k">${icon('sparkle', 'ic-sm')}Generada con IA</span>`,
+    idea.source === 'inspiracion' && `<span class="chip-k">${icon('compass', 'ic-sm')}Desde inspiración</span>`,
     idea.contentType && `<span class="chip-k">${esc(byId(CONTENT_TYPES, idea.contentType)?.name || idea.contentType)}</span>`,
     idea.objective && `<span class="chip-k">Objetivo: ${esc(byId(OBJECTIVES, idea.objective)?.name || idea.objective)}</span>`,
     idea.format && structureById(idea.format) && `<span class="chip-k">${esc(structureById(idea.format).name)}</span>`,

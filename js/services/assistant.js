@@ -83,6 +83,25 @@ export async function aiResearch(brandId, topic, idea) {
   return { text: r.text, sources: r.sources };
 }
 
+export async function aiInspiration(brandId, { query = '', platform = 'both' } = {}) {
+  const ctx = brandCtx(brandId, 'ideas');
+  const { normalizeInspirationResults } = await import('./inspiration.js');
+  const r = await generate({
+    task: 'investigacion',
+    system: P.systemPrompt(ctx, 'investigador de tendencias en video corto', { task: 'ideas', lengthMode: 'corto', compact: true }),
+    prompt: P.inspirationPrompt({
+      query, platform,
+      brandName: ctx.brand.name,
+      sector: ctx.brand.sector || '',
+      pillars: ctx.pillars.map((p) => p.name).filter(Boolean),
+    }),
+    grounding: true,
+    temperature: 0.5,
+    maxTokens: 4000,
+  });
+  return { ...normalizeInspirationResults(r.json, { query, platform, sources: r.sources }), provider: r.provider };
+}
+
 export async function aiScripts(idea, opts = {}) {
   const ctx = brandCtx(idea.brandId, 'guion');
   const pillar = idea.pillarId ? store.get('pillars', idea.pillarId) : null;

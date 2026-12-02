@@ -945,5 +945,62 @@ Guía rápida para cafetera italiana sin amargor.`;
   assert.deepEqual(jsonRes.copies[0].hashtags, ['#cafe', '#tips']);
 });
 
+test('ideas: aprobadas desarrolladas pasan al desplegable «Desarrolladas» sin desaparecer', async () => {
+  const { laneOf, isDeveloped, LANES } = await import('../js/services/ideas.js');
+  assert.equal(LANES.find((l) => l.id === 'someday').desc, 'Ideas en el tintero');
+  assert.equal(LANES.find((l) => l.id === 'review').desc, 'Potenciales de aprobación');
+  assert.equal(isDeveloped({ status: 'idea' }), false);
+  assert.equal(isDeveloped({ status: 'aprobada' }), false);
+  assert.equal(isDeveloped({ status: 'descartada' }), false);
+  assert.equal(isDeveloped({ status: 'guion' }), true);
+  assert.equal(isDeveloped({ status: 'por_grabar' }), true);
+  assert.equal(isDeveloped({ status: 'publicado' }), true);
+  assert.equal(isDeveloped({ status: 'analizado' }), true);
+  // laneOf sigue manteniendo el comportamiento original para aprobadas pendientes vs desarrolladas.
+  assert.equal(laneOf({ status: 'aprobada' }), 'approved');
+  assert.equal(laneOf({ status: 'guion' }), null);
+});
+
+test('inspiración: genera enlaces de búsqueda para TikTok e Instagram Reels y normaliza resultados IA', async () => {
+  const { buildSearchLinks, toHashtag, detectVideoPlatform, normalizeInspirationResults } = await import('../js/services/inspiration.js');
+  const { inspirationPrompt } = await import('../js/services/prompts.js');
+
+  assert.equal(toHashtag('Café de Especialidad!'), 'cafedeespecialidad');
+  assert.equal(detectVideoPlatform('https://www.tiktok.com/@user/video/123'), 'tiktok');
+  assert.equal(detectVideoPlatform('https://www.instagram.com/reel/ABC123/'), 'instagram');
+
+  const both = buildSearchLinks('café quemado', 'both');
+  assert.equal(both.length, 4);
+  assert.ok(both.some((l) => l.platform === 'tiktok' && l.url.includes('tiktok.com/search/video?q=')));
+  assert.ok(both.some((l) => l.platform === 'instagram' && l.url.includes('site%3Ainstagram.com%2Freel')));
+
+  const onlyTt = buildSearchLinks('café quemado', 'tiktok');
+  assert.equal(onlyTt.length, 2);
+  assert.ok(onlyTt.every((l) => l.platform === 'tiktok'));
+
+  const norm = normalizeInspirationResults({
+    videos: [
+      { title: 'Error al moler café', platform: 'tiktok', creator: '@barista', url: 'https://www.tiktok.com/@barista/video/99', whyItWorks: 'Gancho visual', adaptationIdea: 'Mostrar molienda fina vs gruesa' },
+      { title: 'Cómo limpiar cafetera', platform: 'instagram', url: '', searchQuery: 'limpiar cafetera italiana', whyItWorks: 'Paso a paso rápido', adaptationIdea: 'Reel de 30s de limpieza' },
+    ],
+    searchQueries: [{ query: 'trucos cafetera italiana', platform: 'both', hashtag: '#cafe' }],
+  }, { query: 'café', platform: 'both', sources: [{ title: 'Reel café', uri: 'https://www.instagram.com/reel/XYZ/' }] });
+
+  assert.equal(norm.videos.length, 2);
+  assert.equal(norm.videos[0].isDirectUrl, true);
+  assert.equal(norm.videos[0].platform, 'tiktok');
+  assert.equal(norm.videos[1].isDirectUrl, false);
+  assert.equal(norm.videos[1].platform, 'instagram');
+  assert.ok(norm.videos[1].url.includes('instagram.com%2Freel'));
+  assert.equal(norm.searchQueries[0].hashtag, 'cafe');
+  assert.equal(norm.sources[0].platform, 'instagram');
+
+  const p = inspirationPrompt({ query: 'molienda', platform: 'both', brandName: 'Café Lumbre', sector: 'Café', pillars: ['Educación'] });
+  assert.match(p, /TikTok e Instagram Reels/);
+  assert.match(p, /Café Lumbre/);
+  assert.match(p, /molienda/);
+});
+
+
 
 

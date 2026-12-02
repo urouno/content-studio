@@ -5,13 +5,14 @@
 //  · Referencias = filas de la tabla «Referencias» con ideaId (tipo link | nota | imagen).
 //    Una imagen subida se guarda en «Recursos» (solo en este dispositivo) y la referencia apunta a «asset:ID».
 import { store } from '../core/store.js';
+import { statusIndex } from '../core/schema.js';
 import { setStatus } from './workflow.js';
 
 export const SOMEDAY_PRIORITY = 3;
 export const LANES = [
-  { id: 'someday', name: 'Algún día', hint: 'Ideas para más adelante', color: '#94a3b8' },
-  { id: 'review', name: 'En valoración', hint: 'Por decidir si se hacen', color: '#f59e0b' },
-  { id: 'approved', name: 'Aprobadas', hint: 'Listas para desarrollar', color: '#10b981' },
+  { id: 'someday', name: 'Algún día', desc: 'Ideas en el tintero', hint: 'Ideas en el tintero para más adelante', color: '#94a3b8' },
+  { id: 'review', name: 'En valoración', desc: 'Potenciales de aprobación', hint: 'Ideas potenciales de aprobación', color: '#f59e0b' },
+  { id: 'approved', name: 'Aprobadas', desc: 'Listas para desarrollar', hint: 'Ideas que se van a desarrollar', color: '#10b981' },
 ];
 
 export function laneOf(idea) {
@@ -20,8 +21,14 @@ export function laneOf(idea) {
   if (idea.status === 'idea') return Number(idea.priority) === SOMEDAY_PRIORITY ? 'someday' : 'review';
   return null;
 }
+/** Ideas aprobadas que ya pasaron a desarrollo (guion, grabación, edición, publicación o análisis). */
+export function isDeveloped(idea) {
+  if (!idea || idea.status === 'descartada') return false;
+  return statusIndex(idea.status) > statusIndex('aprobada');
+}
 export const laneInfo = (id) => LANES.find((l) => l.id === id) || LANES[1];
 export const laneIdeas = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i));
+export const developedIdeas = (brandId) => store.all('ideas', { brandId }).filter(isDeveloped).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 export const reviewCount = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i) === 'review').length;
 
 /** Datos para crear una idea en una columna. */

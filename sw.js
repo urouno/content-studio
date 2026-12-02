@@ -1,6 +1,6 @@
 // Service Worker: caché del "app shell" para funcionamiento sin conexión.
 // Cambia CACHE_VERSION en cada despliegue para que los clientes reciban la nueva versión.
-const CACHE_VERSION = 'cs-v202612022304';
+const CACHE_VERSION = 'cs-v202612022335';
 const SHELL = [
   './',
   './assets/icons/apple-touch-icon.png',
@@ -38,6 +38,7 @@ const SHELL = [
   './js/services/demo.js',
   './js/services/folder.js',
   './js/services/ideas.js',
+  './js/services/inspiration.js',
   './js/services/methodology.js',
   './js/services/production.js',
   './js/services/prompts.js',
@@ -59,6 +60,7 @@ const SHELL = [
   './js/views/content.js',
   './js/views/contents.js',
   './js/views/dashboard.js',
+  './js/views/idea-inspiration.js',
   './js/views/idea-note.js',
   './js/views/ideas.js',
   './js/views/method.js',

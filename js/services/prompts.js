@@ -323,6 +323,21 @@ Entrega en Markdown breve:
 5. Qué NO afirmar sin comprobar.`;
 }
 
+export function inspirationPrompt({ query = '', platform = 'both', brandName = '', sector = '', pillars = [] } = {}) {
+  const platText = platform === 'tiktok' ? 'TikTok'
+    : platform === 'instagram' ? 'Instagram Reels'
+    : 'TikTok e Instagram Reels';
+  return `Busca videos, formatos y temáticas reales en ${platText} que estén funcionando bien y sean relevantes para la marca "${brandName}"${sector ? ` (sector: ${sector})` : ''}.
+${query ? `Búsqueda / tema específico: "${query}".` : 'Enfócate en los temas, dolores del público y pilares de la marca.'}
+${pillars.length ? `Pilares de contenido de la marca: ${pillars.join(', ')}.` : ''}
+Reglas:
+- Busca videos concretos en ${platText} (site:tiktok.com y/o site:instagram.com/reel) con ganchos fuertes, buen formato visual o alta interacción.
+- NUNCA inventes URLs: incluye "url" SOLO si aparece verificada en los resultados de búsqueda; si no tienes URL exacta, déjala como "" y escribe una buena "searchQuery" para encontrar ese tipo de video en la plataforma.
+- Para cada referencia explica en 1 frase por qué funciona ("whyItWorks") y propone 1 idea concreta adaptada a la marca ("adaptationIdea", lista como post-it sin copiar).
+- Propón también 4-6 búsquedas específicas ("searchQueries") con su hashtag sugerido para que el equipo explore directamente en ${platText}.
+Devuelve JSON: {"videos": [{"title": "tema o gancho del video", "platform": "tiktok|instagram", "creator": "@cuenta o vacío", "url": "URL real o vacío", "searchQuery": "búsqueda concreta en la plataforma", "whyItWorks": "por qué engancha o funciona", "adaptationIdea": "idea concreta adaptada a la marca"}], "searchQueries": [{"query": "frase de búsqueda", "platform": "tiktok|instagram|both", "hashtag": "etiquetaSinNumeral"}]}`;
+}
+
 export function copiesPrompt({ script, idea, platforms, spoken = '', credits = '' }) {
   const pl = platforms.map((p) => { const m = byId(PLATFORMS, p); return `${p} (${m?.name}; caption máx ${m?.maxCaption} caracteres; ${m?.hashtags?.join('–')} hashtags${m?.titleMax ? `; título ≤ ${m.titleMax}` : ''})`; }).join(', ');
   return `Escribe los textos de publicación para este video ya producido. Deben relacionarse con lo que se ve y se dice, conservar la voz de la marca y NO repetir literalmente el guion.
