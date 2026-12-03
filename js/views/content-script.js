@@ -5,7 +5,7 @@ import { icon, toast, modal, withBusy, confirmDialog, emptyState, setSaving } fr
 import { esc, clone, deepSet, debounce, copyText, download } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
 import { scriptStats, normalizeScript, spokenText, localEvaluate, SHOTS, SHOT_LABELS } from '../services/scriptkit.js';
-import { addVersion, newBlankVersion, saveVersionData, approveVersion, unlockScript, scriptFor, versionsFor, brandConfig } from '../services/workflow.js';
+import { addVersion, saveVersionData, approveVersion, unlockScript, scriptFor, versionsFor, brandConfig } from '../services/workflow.js';
 import { aiRewrite } from '../services/assistant.js';
 import { buildScriptPrompt, parsePastedScripts, guionistaInstructions } from '../services/script-bridge.js';
 import { ideaRefs } from '../services/ideas.js';
@@ -31,7 +31,6 @@ export function render(host, b, ctx) {
         <p class="small muted" style="margin:0">1. Copia el prompt con el contexto de la marca. 2. Pega el guion de vuelta en Markdown para armar los bloques automáticamente.</p>
         <div class="row" style="flex-wrap:wrap;gap:8px">
           <button type="button" class="btn btn-primary" data-prompt>${icon('copy', 'ic-sm')}Copiar prompt (Claude / Gemini)</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-blank>${icon('edit', 'ic-sm')}Escribir a mano</button>
         </div>
         <div class="field">
           <label class="row-between"><span>Pega aquí tu guion en Markdown</span><span class="xs muted mono-meta">Auto-parse</span></label>
@@ -45,9 +44,6 @@ export function render(host, b, ctx) {
     </section></div>`;
     host.querySelector('[data-prompt]').onclick = () => openPromptModal(store.get('ideas', idea.id));
     host.querySelector('[data-paste]').onclick = () => openPasteScriptModal(store.get('ideas', idea.id), { onSaved: () => ctx.refresh() });
-    host.querySelector('[data-blank]').onclick = async () => {
-      try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.refresh(); } catch (err) { toast(err.message, 'error'); }
-    };
     host.querySelector('[data-inline-import]').onclick = async () => {
       const raw = host.querySelector('[data-inline-md]').value.trim();
       if (!raw) { toast('Pega primero el guion de Claude o Gemini', 'error'); host.querySelector('[data-inline-md]').focus(); return; }

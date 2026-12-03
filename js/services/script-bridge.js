@@ -173,6 +173,8 @@ export function buildScriptPrompt(idea, {
   const kl = byId(KNOWLEDGE_LEVELS, Number(idea.knowledgeLevel ?? cfg.voice?.knowledgeLevel ?? 1));
   const recentHooks = recentHooksFor(idea.brandId, idea.id);
 
+  const otherPlats = (idea.platforms || []).filter((p) => p && p !== plat);
+
   const briefLines = [
     `## Encargo de guion${brand ? ` — ${brand.name}` : ''}`,
     `- **Idea / título:** ${idea.title || '(sin título)'}`,
@@ -180,6 +182,7 @@ export function buildScriptPrompt(idea, {
     pillar && `- **Pilar:** ${pillar.name}`,
     `- **Formato:** ${lengthMode === 'largo' ? 'Video largo (YouTube 5–20 min)' : 'Video vertical corto (15–90 s)'}`,
     `- **Plataforma principal:** ${platformName(plat)}`,
+    otherPlats.length && `- **También se publicará en:** ${otherPlats.map(platformName).join(', ')}`,
     `- **Duración objetivo:** ${dur} s (≈ ${words.range} palabras a ${wpm} ppm)`,
     obj && `- **Objetivo del video:** ${obj.name}`,
     idea.contentType && `- **Tipo de contenido:** ${idea.contentType}`,
@@ -192,7 +195,7 @@ export function buildScriptPrompt(idea, {
     idea.pitch?.props && `- **Qué podemos mostrar o grabar de verdad:** ${idea.pitch.props}`,
     idea.pitch?.cta && `- **CTA deseado:** ${idea.pitch.cta}`,
     idea.references && `- **Datos verificados disponibles:** ${idea.references}`,
-    idea.notes && `- **Notas de la idea:** ${idea.notes}`,
+    idea.notes && `- **Indicaciones y contexto del creador:** ${idea.notes}`,
     refs.length && `- **Referencias de esta idea:** ${refs.map((r) => r.url || r.notes).filter(Boolean).join(' | ')}`,
     recentHooks.length && `- **Hooks recientes de la marca (NO repetir):** ${recentHooks.map((h) => `"${h}"`).join(' | ')}`,
   ].filter(Boolean);

@@ -1053,8 +1053,23 @@ test('ideas: red social obligatoria para aprobar y agrupación por red en En val
   assert.equal(groups[2].name, 'Sin red asignada');
 });
 
+test('puente de guiones: prompt incluye redes heredadas, duración, objetivo, cómo se graba e indicaciones del creador', async () => {
+  const { buildScriptPrompt } = await import('../js/services/script-bridge.js');
+  const prompt = buildScriptPrompt({
+    id: 'idea-prompt-1',
+    brandId: 'brand-test',
+    title: 'Por qué el aceite de transmisión sí se cambia',
+    platforms: ['tiktok', 'instagram'],
+    objective: 'confianza',
+    productionType: 'producto',
+    notes: 'Comparar aceite viejo negro vs nuevo en el taller. CTA: comentar KIT.',
+    pitch: { lengthMode: 'corto', durationSec: 45 },
+  }, { mode: 'short', count: 2 });
 
-
-
-
-
+  assert.match(prompt, /Plataforma principal:\*\* TikTok/);
+  assert.match(prompt, /También se publicará en:\*\* Instagram Reels/);
+  assert.match(prompt, /Duración objetivo:\*\* 45 s/);
+  assert.match(prompt, /Objetivo del video:\*\* Confianza/);
+  assert.match(prompt, /Cómo se graba:\*\* Producto con voz en off/);
+  assert.match(prompt, /Indicaciones y contexto del creador:\*\* Comparar aceite viejo negro vs nuevo/);
+});
