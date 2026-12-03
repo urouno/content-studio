@@ -269,28 +269,50 @@ export function renderPublishing(host, b, ctx) {
     const platCheckList = targetPlats.length ? targetPlats : ['instagram', 'tiktok'];
     const platDoneCount = platCheckList.filter((pid) => checkState[`plat:${pid}`]).length;
 
-    host.innerHTML = `<section class="card step-card ${published && !pending.length ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
-        <div><h3>${published ? (pending.length ? `${icon('check')}Publicado (${pending.length} pendiente${pending.length > 1 ? 's' : ''})` : `${icon('check')}Publicado`) : pending.length ? 'Programado: confirma cuando se publique' : 'Publícalo ahora o prográmalo'}</h3>
-          <p class="small muted">${published ? (pending.length ? 'Ya salió en al menos una red; todavía tienes fechas pendientes abajo.' : 'Listo. Registra sus resultados a los 2, 7 y 30 días para medir qué funciona mejor.') : !ready ? 'El video aún no está marcado como editado (puedes reservar fecha igualmente). ' : ''}${published ? '' : 'Copia tu paquete por plataforma, súbelo en la red y márcalo aquí.'}</p></div>
-        <div class="step-acts">${published
-          ? `<button class="btn" data-now>${icon('send', 'ic-sm')}Otra red</button><button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button>`
-          : `<button class="btn" data-add>${icon('calendar', 'ic-sm')}Programar</button><button class="btn btn-primary" data-now>${icon('send', 'ic-sm')}Publicar ahora</button>`}</div>
-      </div></div></section>
+    const topBanner = published
+      ? `<section class="card step-card is-done" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
+          <div><h3>${icon('check')}${pending.length ? `Publicado (${pending.length} pendiente${pending.length > 1 ? 's' : ''})` : 'Publicado (100%)'}</h3>
+            <p class="small muted">${pending.length ? 'Ya salió en al menos una red; todavía tienes fechas pendientes abajo.' : 'Listo. Registra sus resultados a los 2, 7 y 30 días para medir qué funciona mejor.'}</p></div>
+          <div class="step-acts"><button class="btn" data-now>${icon('send', 'ic-sm')}Otra red</button><button class="btn btn-primary" data-tores>Registrar resultados${icon('right', 'ic-sm')}</button></div>
+        </div></div></section>`
+      : (!ready ? `<div class="notice info" style="margin-bottom:16px">${icon('info')}<div><b>Aún sin marcar como editado</b><p class="small" style="margin:2px 0 0">Puedes preparar copies y reservar fecha en el calendario desde ahora.</p></div></div>` : '');
+
+    host.innerHTML = `${topBanner}
       ${dueMetrics.length ? `<div class="notice warn" style="margin-bottom:16px">${icon('chart')}<div style="flex:1"><b>Toca registrar resultados</b><p class="small" style="margin:4px 0 0">${dueMetrics.map((d) => `${esc(platformLabel(d.pub.platform))} lleva ${d.days} días (hito ${d.target} d)`).join(' · ')}</p></div><button class="btn btn-sm btn-primary" data-tores>Registrar ahora</button></div>` : ''}
       <div class="split"><div class="stack-lg">
         <section class="card">
-          <div class="card-h"><h3>${icon('checklist')}Checklist manual por red social</h3><span class="xs muted mono-meta">${platDoneCount}/${platCheckList.length}</span></div>
+          <div class="card-h">
+            <div><h3>${icon('sparkle', 'ic-sm')}Puente de Copies</h3><span class="xs muted">Claude / Gemini · Captions y hashtags</span></div>
+            <span class="tag mono-meta">.md · ${approvedCopies.length}/${allCopies.length}</span>
+          </div>
+          <div class="card-b stack" style="gap:10px">
+            ${credits ? `<p class="xs muted" style="margin:0">Créditos obligatorios incluidos al copiar: <b>${esc(credits)}</b></p>` : ''}
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary" data-qcprompt style="flex:1;justify-content:center">${icon('copy', 'ic-sm')}Copiar prompt de copies</button>
+              <button type="button" class="btn" data-gocopies style="flex:1;justify-content:center">${icon('text', 'ic-sm')}${allCopies.length ? `Ver / editar copies (${allCopies.length})` : 'Pegar o escribir copies'}</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>${icon('checklist')}Kit y Checklist de Publicación</h3><span class="tp-shot-pill mono-meta ${platDoneCount === platCheckList.length && platCheckList.length ? 'is-ok' : ''}">${platDoneCount}/${platCheckList.length} listos</span></div>
           <div class="card-b stack" style="gap:8px">
-            <button type="button" class="btn btn-soft pub-bridge-btn" data-gocopies>${icon('sparkle', 'ic-sm')}Puente de Copies (Claude / Gemini)</button>
             <div class="pub-check-list">
               ${platCheckList.map((pid) => {
                 const key = `plat:${pid}`;
                 const checked = !!checkState[key];
-                return `<label class="pub-check-row ${checked ? 'is-checked' : ''}">
-                  <input type="checkbox" data-pcheck="${esc(key)}" ${checked ? 'checked' : ''}>
-                  <span class="pub-check-body"><b>${esc(platformLabel(pid))}</b><small>${esc(PLATFORM_PUB_GUIDE[pid] || 'Revisa portada, copy y hashtags')}</small></span>
-                  <span class="mono-meta pub-plat-code">${esc(platformShort(pid))}</span>
-                </label>`;
+                const matchCopy = kitCopies.find((c) => c.platform === pid);
+                return `<div class="pub-check-row ${checked ? 'is-checked' : ''}">
+                  <label class="pub-check-main">
+                    <input type="checkbox" data-pcheck="${esc(key)}" ${checked ? 'checked' : ''}>
+                    <span class="plat-pill plat-${esc(pid)}">${esc(platformShort(pid))}</span>
+                    <span class="pub-check-body"><b>${esc(platformLabel(pid))}</b><small>${esc(PLATFORM_PUB_GUIDE[pid] || 'Revisa portada, copy y hashtags')}</small></span>
+                  </label>
+                  <div class="pub-check-acts">
+                    ${matchCopy ? `<button type="button" class="btn btn-sm" data-copyc="${matchCopy.id}" title="Copiar copy listo">${icon('copy', 'ic-sm')}Copy</button>` : ''}
+                    ${PLATFORM_STUDIO_URL[pid] ? `<a class="icon-btn sm" href="${esc(PLATFORM_STUDIO_URL[pid])}" target="_blank" rel="noopener" title="Abrir ${esc(platformLabel(pid))}" aria-label="Abrir ${esc(platformLabel(pid))}">${icon('external', 'ic-sm')}</a>` : ''}
+                  </div>
+                </div>`;
               }).join('')}
             </div>
             <details class="more-fields" style="margin-top:4px">
@@ -302,35 +324,41 @@ export function renderPublishing(host, b, ctx) {
                 </label>`).join('')}
               </div>
             </details>
+          </div>
+        </section>
+      </div>
+      <aside class="stack-lg sticky">
+        <section class="card"><div class="card-h"><h3>${icon('calendar')}Calendario y Medición</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
+          <div class="card-b stack" style="gap:10px">
+            ${cal.length ? `<div class="stack" style="gap:8px">${cal.map((c) => {
+              const pub = pubs.find((p) => p.calendarId === c.id);
+              return `<div class="pub-cal-item" data-cal="${c.id}">
+                <div class="row-between">
+                  <span class="row" style="gap:6px"><span class="plat-pill plat-${esc(c.platform)}">${esc(platformShort(c.platform))}</span><b>${esc(platformLabel(c.platform))}</b></span>
+                  ${c.status === 'publicado' ? `<span class="badge" style="--bc:var(--ok)">Publicado ${fmtDate(pub?.publishedAt)}</span>` : c.date < todayISO() ? '<span class="badge" style="--bc:var(--danger)">Retrasado</span>' : '<span class="badge" style="--bc:var(--info)">Programado</span>'}
+                </div>
+                <div class="row" style="gap:6px">
+                  <input type="date" class="input input-sm" data-cf="date" value="${esc(c.date)}" style="flex:1">
+                  <input type="time" class="input input-sm" data-cf="time" value="${esc(c.time || '')}" style="width:96px">
+                </div>
+                <div class="row-between">
+                  <input class="input input-sm" data-cf="owner" value="${esc(c.owner || '')}" placeholder="Responsable" style="flex:1;margin-right:6px">
+                  ${c.status === 'publicado' ? (pub?.url ? `<a class="btn btn-sm" href="${esc(pub.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Ver</a>` : '') : `<button class="btn btn-sm btn-primary" data-pub="${c.id}">${icon('check', 'ic-sm')}Publicar</button>`}
+                  <button class="icon-btn sm" data-delcal="${c.id}" title="Quitar">${icon('x', 'ic-sm')}</button>
+                </div>
+              </div>`;
+            }).join('')}</div>` : `<p class="small muted" style="margin:0">Sin fecha programada. Puedes reservar fecha o publicar ahora.</p>`}
             <label class="toggle-row">
               <span class="toggle-ic">${icon('clock', 'ic-sm')}</span>
-              <span class="toggle-body"><b>Recordatorio de medición (+48h / 7d / 30d)</b><small>Avisa en el panel para revisar retención y guardados</small></span>
+              <span class="toggle-body"><b>Recordatorio de medición (+48h / 7d / 30d)</b><small>Avisa para registrar alcance y guardados</small></span>
               <span class="switch"><input type="checkbox" data-remind ${remindOn ? 'checked' : ''}><i></i></span>
             </label>
           </div>
         </section>
-
-        <section class="card"><div class="card-h"><h3>${icon('calendar')}Fechas programadas</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
-          ${cal.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Plataforma</th><th>Fecha</th><th>Hora</th><th>Responsable</th><th>Estado</th><th></th></tr></thead><tbody>
-          ${cal.map((c) => { const pub = pubs.find((p) => p.calendarId === c.id); return `<tr data-cal="${c.id}"><td>${esc(platformLabel(c.platform))}</td><td><input type="date" class="input input-sm" data-cf="date" value="${esc(c.date)}"></td><td><input type="time" class="input input-sm" data-cf="time" value="${esc(c.time || '')}"></td><td><input class="input input-sm" data-cf="owner" value="${esc(c.owner || '')}"></td>
-            <td>${c.status === 'publicado' ? `<span class="badge" style="--bc:var(--ok)">Publicado ${fmtDate(pub?.publishedAt)}</span>` : c.date < todayISO() ? '<span class="badge" style="--bc:var(--danger)">Retrasado</span>' : '<span class="badge" style="--bc:var(--info)">Programado</span>'}</td>
-            <td class="nowrap">${c.status === 'publicado' ? (pub?.url ? `<a class="btn btn-sm" href="${esc(pub.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Ver</a>` : '') : `<button class="btn btn-sm" data-pub="${c.id}">${icon('check', 'ic-sm')}Marcar publicado</button>`} <button class="icon-btn sm" data-delcal="${c.id}" title="Quitar">${icon('x', 'ic-sm')}</button></td></tr>`; }).join('')}
-          </tbody></table></div>` : `<div class="card-b muted small">Sin fechas. Programa una publicación por plataforma o usa «Publicar ahora».</div>`}</section>
-      </div>
-      <aside class="stack-lg"><section class="card"><div class="card-h"><h3>Kit de publicación</h3>${!allCopies.length ? `<button class="btn btn-sm" data-gocopies>Ir a Copies</button>` : ''}</div><div class="card-b stack small">
-        <div class="row-between"><span>Guion aprobado</span>${approvedVersion(idea.id) ? icon('check') : '—'}</div>
-        <div class="row-between"><span>Video listo</span>${ready ? icon('check') : '—'}</div>
-        <div class="row-between"><span>Copies aprobados</span><b class="mono-meta">${approvedCopies.length} / ${allCopies.length}</b></div>
-        ${credits ? `<p class="xs muted" style="margin:0">Créditos incluidos al copiar: <b>${esc(credits)}</b></p>` : ''}
-        ${kitCopies.length ? kitCopies.map((c) => `<div class="stack" style="border-top:1px solid var(--border);padding-top:8px;gap:6px">
-          <div class="row-between"><b>${esc(platformLabel(c.platform))}</b><span class="xs muted">${c.status === 'aprobado' ? 'Aprobado' : 'Borrador'}</span></div>
-          <div class="row" style="flex-wrap:wrap;gap:6px">
-            <button class="btn btn-sm btn-primary" data-copyc="${c.id}">${icon('copy', 'ic-sm')}Copiar copy</button>
-            ${c.coverText ? `<button class="btn btn-sm" data-copycov="${c.id}" title="${esc(c.coverText)}">${icon('text', 'ic-sm')}Portada</button>` : ''}
-            ${PLATFORM_STUDIO_URL[c.platform] ? `<a class="btn btn-sm btn-ghost" href="${esc(PLATFORM_STUDIO_URL[c.platform])}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Abrir red</a>` : ''}
-          </div>
-        </div>`).join('') : '<p class="xs muted" style="margin:4px 0 0">Crea o pega tus copies en la sub-pestaña Copies para copiarlos aquí en 1 clic.</p>'}
-      </div></section></aside></div>`;
+      </aside></div>
+      ${!published ? `<div class="stage-confirm-bar">
+        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-now>${icon('send', 'ic-sm')}Marcar como Publicado (100%)</button>
+      </div>` : ''}`;
   };
   draw();
   host.addEventListener('change', async (e) => {
@@ -357,6 +385,11 @@ export function renderPublishing(host, b, ctx) {
     if (t.dataset.add != null) openSchedule(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.tores != null) ctx.setTab('resultados');
     if (t.dataset.gocopies != null) ctx.setTab('copies');
+    if (t.dataset.qcprompt != null) {
+      const fresh = store.get('ideas', idea.id);
+      const pls = fresh?.platforms?.length ? fresh.platforms : ['tiktok', 'instagram'];
+      openCopiesPromptModal(fresh, pls);
+    }
     if (t.dataset.now != null) publishNow(idea, () => { draw(); ctx.refresh(); });
     if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await removeSchedule(t.dataset.delcal); draw(); ctx.refresh(); } }
     if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText(formatCopyForClipboard(c, scriptFor(idea.id)?.credits || '')); toast('Copy listo para publicar copiado', 'success'); }

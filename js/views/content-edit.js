@@ -51,45 +51,56 @@ export function render(host, b, ctx) {
     const ps = productionState(store.get('ideas', idea.id));
     const canSend = fs.connected && fs.granted;
     const msgPreview = editMessage({ folderName, opts, take: st?.takes?.[0]?.name || '' });
-    const stepCard = `<section class="card step-card ${ps.edited ? 'is-done' : ''}" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
-      <div><h3>${ps.edited ? `${icon('check')}Ya está editado` : 'Edita con Claude Code'}</h3>
-        <p class="small muted">${ps.edited ? 'Ahora prográmalo o publícalo.' : !ps.recorded ? 'Primero confirma la grabación en la pestaña Grabación.' : '1. Copia el paquete de instrucciones y pégalo en Claude Code. 2. Cuando la skill termine, confirma aquí.'}</p></div>
-      <div class="step-acts">${ps.edited
-        ? `<button class="btn btn-primary" data-topub>Ir a publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}`
-        : `<button class="btn btn-primary" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check')}Ya está editado</button>`}</div>
-    </div></div></section>`;
+    const topDoneBanner = ps.edited
+      ? `<section class="card step-card is-done" style="margin-bottom:16px"><div class="card-b"><div class="step-main">
+          <div><h3>${icon('check')}Edición confirmada</h3><p class="small muted">El corte final está listo. Sigue la publicación y copies.</p></div>
+          <div class="step-acts"><button class="btn btn-primary" data-topub>Ir a Publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}</div>
+        </div></div></section>`
+      : (!ps.recorded ? `<div class="notice warn" style="margin-bottom:16px">${icon('camera')}<div><b>Falta confirmar la grabación</b><p class="small" style="margin:2px 0 0">Puedes preparar o copiar el paquete .md desde ahora; para confirmar la edición, marca primero la grabación en la pestaña Grabación.</p></div></div>` : '');
+
     const consoleCard = `<section class="card md-console-card">
       <div class="card-h">
-        <h3>${icon('text', 'ic-sm')}Paquete de instrucciones para Claude Code</h3>
-        <span class="mono-meta xs muted">.md · ${esc(skill)}</span>
+        <div><span class="eyebrow" style="color:var(--accent)">Prompt de montaje</span><h3 style="margin-top:2px">Paquete de Instrucciones para Claude Code</h3></div>
+        <span class="tag mono-meta">.md · ${esc(skill)}</span>
       </div>
       <div class="card-b stack">
         <pre class="md-console-pre mono-meta">${esc(msgPreview)}</pre>
-        <button type="button" class="btn btn-ai md-console-btn" data-msg>${icon('copy', 'ic-sm')}${canSend && !sent ? 'Preparar encargo y copiar paquete .md' : 'Copiar paquete .md'}</button>
+        <button type="button" class="btn btn-primary md-console-btn" data-msg>${icon('copy', 'ic-sm')}${canSend && !sent ? 'Preparar encargo y copiar paquete .md' : 'Copiar paquete .md para Claude Code'}</button>
       </div>
     </section>`;
-    host.innerHTML = `${stepCard}<div class="split">
+
+    const resRow = (ok, title, detail, okLabel = 'Lista') => `<div class="edit-res-row">
+      <div class="edit-res-body"><b>${title}</b><span class="xs muted">${detail}</span></div>
+      <span class="edit-res-st ${ok ? 'is-ok' : ''}">${ok ? okLabel : 'Pendiente'}</span>
+    </div>`;
+
+    host.innerHTML = `${topDoneBanner}<div class="split">
       <div class="stack-lg">
         ${consoleCard}
         ${folderNotice()}
         ${st?.final ? `<section class="card"><div class="card-h"><h3>${icon('eye')}Video editado</h3><span class="xs muted mono-meta">${esc(st.final.name)} · ${fmtSize(st.final.size)} · ${esc(fmtRelative(new Date(st.final.modified).toISOString()))}</span></div>
           <div class="card-b row" style="align-items:flex-start;gap:16px"><video data-final controls playsinline style="max-height:520px;max-width:100%;border-radius:12px;background:#000"></video>${st.portada ? '<img data-portada alt="Portada" style="max-height:520px;max-width:40%;border-radius:12px">' : ''}</div></section>` : ''}
-        <details class="card"><summary class="card-h"><h3>${icon('film')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
+        <details class="card"><summary class="card-h"><h3>${icon('sliders', 'ic-sm')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
           <div class="card-b"><form class="form-grid cols-3" data-opts>${renderFields(fields(opts), opts)}</form>
           <div class="field" style="margin-top:8px"><label>Carpeta del reel</label><div class="row"><span class="small muted">Reels/</span><input class="input input-sm" data-folder value="${esc(folderName)}" ${sent ? 'disabled' : ''} style="flex:1"></div>
           <small class="hint">${sent ? 'Ya existe en la carpeta. Si la renombras en el Finder, la app la encuentra igual por su proyecto.json.' : 'Como las que crea la skill: fecha y tema.'}</small></div></div></details>
       </div>
       <aside class="stack-lg sticky">
-        <section class="card"><div class="card-h"><h3>${icon('check')}En la carpeta</h3>${canSend ? `<button class="btn btn-sm" data-check>${icon('refresh', 'ic-sm')}Comprobar</button>` : ''}</div><div class="card-b stack small">
-          ${step(sent, 'Encargo', sent ? `Reels/${esc(st.folder)}/` : 'Se crea al pulsar «Preparar y copiar mensaje»')}
-          ${step(!!st?.takes?.length, 'Toma', st?.takes?.length ? st.takes.map((t) => `${esc(t.name)} <span class="muted">(${fmtSize(t.size)})</span>`).join('<br>') : 'Añádela aquí si quieres que se copie a Tomas/ con el id del contenido')}
-          ${step(!!st?.final, 'Video editado', st?.final ? esc(st.final.name) : 'Lo deja la skill al exportar')}
+        <section class="card"><div class="card-h"><h3>${icon('layers', 'ic-sm')}Recursos vinculados</h3>${canSend ? `<button class="btn btn-sm btn-ghost" data-check>${icon('refresh', 'ic-sm')}Comprobar</button>` : ''}</div><div class="card-b stack small" style="gap:10px">
+          ${resRow(sent, 'Encargo', sent ? `Reels/${esc(st.folder)}/` : 'Se crea al preparar el paquete .md', 'Listo')}
+          ${resRow(!!st?.takes?.length, 'Tomas', st?.takes?.length ? st.takes.map((t) => `${esc(t.name)} (${fmtSize(t.size)})`).join(', ') : 'Sin tomas en Tomas/ aún', 'Lista')}
+          ${resRow(!!st?.final, 'Video editado', st?.final ? esc(st.final.name) : 'Lo deja Claude Code al exportar', 'Listo')}
           ${canSend ? `
-            <button class="btn" data-send>${icon('send', 'ic-sm')}${sent ? 'Actualizar encargo' : 'Crear encargo'}</button>
-            <label class="btn">${icon('upload', 'ic-sm')}Añadir toma<input type="file" accept="video/*,.mov,.mp4,.m4v" hidden data-take></label>
-            <div data-progress class="xs muted"></div>` : `<button class="btn" data-dl>${icon('download', 'ic-sm')}Descargar el encargo</button><p class="xs muted" style="margin:0">Sin carpeta conectada: guarda los archivos en <code>Reels con Claude/Reels/${esc(folderName)}/</code> (proyecto.json) y en su subcarpeta <code>trabajo/</code> (los otros tres).</p>`}
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm" data-send style="flex:1">${icon('send', 'ic-sm')}${sent ? 'Actualizar encargo' : 'Crear encargo'}</button>
+              <label class="btn btn-sm" style="flex:1;justify-content:center;cursor:pointer">${icon('upload', 'ic-sm')}Añadir toma<input type="file" accept="video/*,.mov,.mp4,.m4v" hidden data-take></label>
+            </div>
+            <div data-progress class="xs muted"></div>` : `<button class="btn btn-sm" data-dl>${icon('download', 'ic-sm')}Descargar archivos del encargo</button><p class="xs muted" style="margin:0">Sin carpeta conectada: guarda en <code>Reels con Claude/Reels/${esc(folderName)}/</code>.</p>`}
         </div></section>
-      </aside></div>`;
+      </aside></div>
+      ${!ps.edited ? `<div class="stage-confirm-bar">
+        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Confirmar Edición (+25%)</button>
+      </div>` : ''}`;
     bind();
     if (st?.final && fs.granted) {
       const u = await F.fileURL(`Reels/${st.folder}/${st.final.name}`);
@@ -106,8 +117,6 @@ export function render(host, b, ctx) {
       }
     }
   };
-
-  const step = (ok, title, detail) => `<div class="row" style="align-items:flex-start;gap:8px"><span class="sev sev-${ok ? 'ok' : 'mejorable'}" style="margin-top:5px"></span><div><b>${title}</b><div class="xs muted">${detail}</div></div></div>`;
 
   const folderNotice = () => {
     if (!fs.supported) {

@@ -22,11 +22,43 @@ export function render(host, b, ctx) {
   let script = scriptFor(idea.id);
   let versions = script ? versionsFor(script.id) : [];
   if (!versions.length) {
-    host.innerHTML = `<div class="card">${emptyState('Aún no hay guion', 'Copia el prompt estandarizado para Claude.ai o Gemini y pega el guion de vuelta, o escríbelo a mano.', `<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn btn-primary" data-prompt>${icon('copy')}Copiar prompt (Claude / Gemini)</button><button class="btn" data-paste>${icon('upload')}Pegar guion</button><button class="btn btn-ghost" data-blank>${icon('edit')}Escribir a mano</button></div>`, 'edit')}</div>`;
+    host.innerHTML = `<div class="script-v2"><section class="card md-bridge-card">
+      <div class="card-h">
+        <h3>${icon('sparkle', 'ic-sm')}Puente de Guion (Claude / Gemini)</h3>
+        <span class="tag mono-meta">.md · Auto-parse</span>
+      </div>
+      <div class="card-b stack" style="gap:12px">
+        <p class="small muted" style="margin:0">1. Copia el prompt con el contexto de la marca. 2. Pega el guion de vuelta en Markdown para armar los bloques automáticamente.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn btn-primary" data-prompt>${icon('copy', 'ic-sm')}Copiar prompt (Claude / Gemini)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-blank>${icon('edit', 'ic-sm')}Escribir a mano</button>
+        </div>
+        <div class="field">
+          <label class="row-between"><span>Pega aquí tu guion en Markdown</span><span class="xs muted mono-meta">Auto-parse</span></label>
+          <textarea class="input mono" rows="6" data-inline-md placeholder="## Gancho&#10;Lo primero que dices…&#10;&#10;## Desarrollo&#10;Bloques de tu guion…&#10;&#10;## Cierre / CTA&#10;Llamado a la acción…" style="font-size:12.5px;line-height:1.5"></textarea>
+        </div>
+        <div class="row-between" style="flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn btn-ghost btn-sm" data-paste>${icon('upload', 'ic-sm')}Abrir pegado avanzado</button>
+          <button type="button" class="btn btn-primary" data-inline-import>${icon('check', 'ic-sm')}Importar guion</button>
+        </div>
+      </div>
+    </section></div>`;
     host.querySelector('[data-prompt]').onclick = () => openPromptModal(store.get('ideas', idea.id));
     host.querySelector('[data-paste]').onclick = () => openPasteScriptModal(store.get('ideas', idea.id), { onSaved: () => ctx.refresh() });
     host.querySelector('[data-blank]').onclick = async () => {
       try { await newBlankVersion(store.get('ideas', idea.id)); toast('Guion en blanco creado', 'success'); ctx.refresh(); } catch (err) { toast(err.message, 'error'); }
+    };
+    host.querySelector('[data-inline-import]').onclick = async () => {
+      const raw = host.querySelector('[data-inline-md]').value.trim();
+      if (!raw) { toast('Pega primero el guion de Claude o Gemini', 'error'); host.querySelector('[data-inline-md]').focus(); return; }
+      const fresh = store.get('ideas', idea.id);
+      const parsed = parsePastedScripts(raw, fresh);
+      if (!parsed.scripts.length) { toast(parsed.warnings[0] || 'No se pudo reconocer el formato. Prueba con «Abrir pegado avanzado».', 'error'); return; }
+      try {
+        for (const s of parsed.scripts) await addVersion(fresh, s.data, { origin: 'manual', label: s.label });
+        toast(parsed.scripts.length > 1 ? `${parsed.scripts.length} opciones de guion importadas` : 'Guion importado', 'success');
+        ctx.refresh();
+      } catch (err) { toast(err.message, 'error'); }
     };
     return null;
   }
@@ -110,6 +142,11 @@ export function render(host, b, ctx) {
         </section>
       </div>
       ${draft.verify.length ? `<div class="notice warn">${icon('alert')}<div><b>Confirma estos datos antes de publicar</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${draft.verify.map((v) => `<li>${esc(v.claim)}${v.reason ? ` <span class="muted">— ${esc(v.reason)}</span>` : ''}</li>`).join('')}</ul></div></div>` : ''}
+      <div class="stage-confirm-bar">
+        ${lk
+          ? `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-torec>${icon('camera', 'ic-sm')}Ir a Grabación${icon('right', 'ic-sm')}</button>`
+          : `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-approve>${icon('check', 'ic-sm')}Confirmar Guion (+25%)</button>`}
+      </div>
     </div>`;
     host.querySelectorAll('textarea.sc-in').forEach(autoGrow);
     bindButtons();
@@ -125,14 +162,14 @@ export function render(host, b, ctx) {
       await store.update('scripts', script.id, { currentVersionId: current.id }, { silent: true });
       draw();
     }));
-    host.querySelector('[data-approve]')?.addEventListener('click', async () => {
+    host.querySelectorAll('[data-approve]').forEach((btn) => btn.addEventListener('click', async () => {
       await save.flush();
       if (!draft.hook.narrado.trim() || !draft.sections.some((x) => x.voice.trim())) { toast('El guion está vacío: escribe el gancho y al menos un bloque.', 'error'); return; }
       if (!(await confirmDialog({ title: 'Aprobar guion', message: 'Quedará como el guion final para grabar. Si luego quieres cambiarlo, pulsa «Editar».', confirm: 'Aprobar' }))) return;
       await approveVersion(idea.id, current.id);
       toast('Guion aprobado. Sigue la grabación.', 'success');
       ctx.setTab('grabacion');
-    });
+    }));
     host.querySelector('[data-unlock]')?.addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Editar el guion', message: 'El guion vuelve a «por aprobar» para que lo cambies. Tendrás que aprobarlo de nuevo.', confirm: 'Editar' }))) return;
       await unlockScript(idea.id); ctx.refresh();
@@ -148,7 +185,7 @@ export function render(host, b, ctx) {
       });
     });
     host.querySelector('[data-adjust]')?.addEventListener('click', (e) => adjust(e.currentTarget));
-    host.querySelector('[data-torec]')?.addEventListener('click', () => ctx.setTab('grabacion'));
+    host.querySelectorAll('[data-torec]').forEach((b) => b.addEventListener('click', () => ctx.setTab('grabacion')));
   };
 
   async function adjust(btn) {

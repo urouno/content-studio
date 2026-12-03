@@ -88,13 +88,16 @@ export function render(host, b, ctx) {
           <div class="card-b stack"><div class="row"><input class="input input-sm" data-topic value="${esc(idea.topic || idea.title)}" style="flex:1"><button class="btn btn-sm btn-ai" data-research>${icon('sparkle', 'ic-sm')}Investigar</button></div><div data-research-out class="research small"></div></div></details>
       </div>
       <aside class="stack-lg sticky">
-        <section class="card gen-card"><div class="card-b">
-          <h3>${hasScript ? 'Guion' : 'Siguiente paso: el guion'}</h3>
-          <p class="small muted">${hasScript ? 'Ya tiene guion. Puedes copiar un prompt para sacar otra opción en Claude o Gemini y pegarla aquí.' : 'Copia el prompt estandarizado para trabajar el guion en Claude.ai o Gemini y pégalo aquí de vuelta (se guarda y sincroniza con Google Sheets).'}</p>
-          <button class="btn btn-primary btn-lg gen-btn" data-prompt ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('copy')}Copiar prompt (Claude / Gemini)</button>
+        <section class="card gen-card"><div class="card-b stack" style="gap:10px">
+          <div class="row-between"><h3>${hasScript ? 'Guion' : 'Puente de Guion'}</h3><span class="tag mono-meta">.md</span></div>
+          <p class="small muted" style="margin:0">${hasScript ? 'Ya tiene guion. Puedes abrirlo o sacar otra opción con Claude / Gemini.' : 'Copia el prompt para Claude o Gemini y pega el guion de vuelta para iniciar el avance.'}</p>
+          ${hasScript ? `<button class="btn btn-primary btn-lg gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : ''}
+          <button class="btn ${hasScript ? '' : 'btn-primary btn-lg'} gen-btn" data-prompt ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('copy')}Copiar prompt (Claude / Gemini)</button>
           <button class="btn gen-btn" data-paste ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('upload')}Pegar guion</button>
-          ${hasScript ? `<button class="btn gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : `<button class="btn btn-ghost gen-btn" data-blank ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('edit')}Escribir guion a mano</button>`}
-          <button class="btn btn-ghost btn-sm gen-btn" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''} style="margin-top:4px">${icon('sparkle', 'ic-sm')}${hasScript ? 'Generar otra opción por API' : 'O generar rápido por API'}</button>
+          <div class="gen-alt-row">
+            ${hasScript ? '' : `<button class="btn btn-ghost btn-sm" data-blank ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('edit', 'ic-sm')}A mano</button>`}
+            <button class="btn btn-ghost btn-sm" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('sparkle', 'ic-sm')}${hasScript ? 'Otra opción por API' : 'Generar por API'}</button>
+          </div>
         </div></section>
       </aside>
     </div>`;

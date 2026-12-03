@@ -186,7 +186,7 @@ export const emptyState = (title, text, actionHtml = '', ic = 'sparkle') => `<di
 export function badge(text, color, cls = '') { return `<span class="badge ${cls}" style="${color ? `--bc:${esc(color)}` : ''}">${esc(text)}</span>`; }
 
 export function tabs(items, active, attr = 'data-tab') {
-  return `<nav class="tabs" role="tablist">${items.map((t) => `<button role="tab" class="tab ${t.id === active ? 'active' : ''}" ${attr}="${t.id}" aria-selected="${t.id === active}">${t.icon ? icon(t.icon) : ''}<span>${esc(t.label)}</span>${t.count != null ? `<em>${t.count}</em>` : ''}</button>`).join('')}</nav>`;
+  return `<nav class="tabs" role="tablist">${items.map((t) => `<button role="tab" class="tab ${t.id === active ? 'active' : ''}" ${attr}="${t.id}" aria-selected="${t.id === active}">${t.icon ? icon(t.icon) : ''}<span>${esc(t.label)}</span>${t.done ? `<span class="done" aria-label="Completado">${icon('check', 'ic-sm')}</span>` : (t.count != null ? `<em>${t.count}</em>` : '')}</button>`).join('')}</nav>`;
 }
 
 // Botón con estado de carga para llamadas asíncronas (IA, sync).

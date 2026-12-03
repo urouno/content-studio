@@ -61,25 +61,29 @@ export function render(main, { params }) {
     const b = contentBundle(id); if (!b) return;
     const { idea } = b;
     const pr = progressOf(idea);
-    const ps = productionState(idea);
-    const hint = { guion: (st) => (st.done ? 'Aprobado' : b.versions.length ? 'Elige y aprueba' : 'Por generar'),
-      grabacion: (st) => (st.done ? 'Grabado' : pr.steps[0].done ? 'Por grabar' : 'Pendiente'),
-      edicion: (st) => (st.done ? 'Editado' : ps.recorded ? 'Por editar' : 'Pendiente'),
-      publicacion: (st) => (st.done ? 'Publicado' : idea.status === 'calendarizado' ? 'Programado' : ps.edited ? 'Por publicar' : 'Pendiente') };
-    head.innerHTML = `<div class="crumbs"><a href="#/contenidos">Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
+    const doneSteps = pr.steps.filter((s) => s.done).length;
+    const stepNum = Math.min(4, doneSteps + (pr.pct === 100 ? 0 : 1));
+    const isDone = pr.pct === 100;
+    const stepText = !pr.started
+      ? 'Idea · sin guion'
+      : isDone
+        ? `Paso 4 de 4 · 100%`
+        : `Paso ${stepNum} de 4 · ${pr.pct}%`;
+    const pillText = !pr.started ? 'Pendiente de guion' : isDone ? 'Publicado' : (pr.next ? `En ${pr.next.label.toLowerCase()}` : 'En curso');
+
+    head.innerHTML = `<div class="crumbs"><a href="#/contenidos">${icon('back', 'ic-sm')}Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
       <div class="content-top"><h1 class="content-title">${esc(idea.title)}</h1>
-        <div class="head-actions"><span class="pct-pill" title="Avance">${pr.pct} %</span>
+        <div class="head-actions">
           <button class="icon-btn" data-hist title="Historial de cambios" aria-label="Historial de cambios">${icon('history')}</button>
           <button class="icon-btn" data-del title="Enviar a la papelera" aria-label="Enviar a la papelera">${icon('trash')}</button></div></div>
-      <div class="row small muted" style="margin:4px 0 14px">${statusBadge(idea.status)}<span>Actualizado ${fmtRelative(idea.updatedAt)}</span></div>
-      <ol class="process" aria-label="Avance del contenido">${pr.steps.map((st, n) => `<li class="${st.done ? 'done' : st.current ? 'cur' : ''}"><button type="button" data-step="${st.id}"><span class="pn">${st.done ? icon('check', 'ic-sm') : n + 1}</span><span class="pl"><b>${st.label}</b><small>${hint[st.id](st)}</small></span></button></li>`).join('')}</ol>`;
+      <div class="ct-stage-bar ${isDone ? 'is-done' : ''}">
+        <div class="ct-stage-bar-top">
+          <span class="ct-stage-step">${isDone ? icon('check', 'ic-sm') : ''}${esc(stepText)}</span>
+          <span class="ct-stage-pill-r mono-meta ${isDone ? 'is-done' : !pr.started ? 'is-pending' : ''}">${esc(pillText)}</span>
+        </div>
+        <div class="ct-stage-track" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pr.pct}%"></i></div>
+      </div>`;
     head.querySelector('[data-hist]').addEventListener('click', () => openHistoryModal(id, () => { drawHead(); drawTabs(); drawBody(); }));
-    head.querySelector('.process').addEventListener('click', (e) => {
-      const bt = e.target.closest('[data-step]'); if (!bt) return;
-      const step = bt.dataset.step;
-      if (step === 'guion') { switchTab(b.versions.length ? 'guion' : 'estrategia'); return; }
-      switchTab({ grabacion: 'grabacion', edicion: 'edicion', publicacion: 'publicar' }[step]);
-    });
     head.querySelector('[data-del]').addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Enviar a la papelera', message: 'El contenido y sus fichas quedarán en la papelera (Ajustes → Papelera) y podrás restaurarlo.', confirm: 'Enviar a la papelera', danger: true }))) return;
       const bb = contentBundle(id);
@@ -92,10 +96,17 @@ export function render(main, { params }) {
 
   const drawTabs = () => {
     const b = contentBundle(id);
+    const pr = progressOf(b.idea);
     const visibleTabs = BASE_TABS;
     const pubCount = (b.calendar.length + b.copies.length) || null;
     const counts = { guion: b.versions.length || null, publicar: pubCount, resultados: b.results.length || null };
-    tabsEl.innerHTML = tabs(visibleTabs.map((t) => ({ ...t, count: counts[t.id] })), tab);
+    const doneMap = {
+      guion: pr.steps[0].done,
+      grabacion: pr.steps[1].done,
+      edicion: pr.steps[2].done,
+      publicar: pr.steps[3].done,
+    };
+    tabsEl.innerHTML = tabs(visibleTabs.map((t) => ({ ...t, count: counts[t.id], done: !!doneMap[t.id] })), tab);
     tabsEl.querySelectorAll('[data-tab]').forEach((el) => el.addEventListener('click', () => switchTab(el.dataset.tab)));
   };
 
