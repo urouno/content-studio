@@ -115,7 +115,15 @@ export function render(host, b, ctx) {
     await store.update('ideas', idea.id, { platforms: [p, ...(cur.platforms || []).filter((x) => x !== p)] });
   });
   host.querySelector('[data-dur]').addEventListener('change', (e) => savePitch({ durationSec: Number(e.target.value) || dur }));
-  host.querySelector('[data-approve]')?.addEventListener('click', async () => { await approveIdea(idea.id); toast('Idea aprobada', 'success'); ctx.refresh(); });
+  host.querySelector('[data-approve]')?.addEventListener('click', async () => {
+    const cur = store.get('ideas', idea.id);
+    if (!cur?.platforms?.length) {
+      const selPlat = host.querySelector('[data-plat]')?.value || plat;
+      if (selPlat) await store.update('ideas', idea.id, { platforms: [selPlat] }, { silent: true });
+    }
+    try { await approveIdea(idea.id); toast('Idea aprobada · disponible en Contenidos', 'success'); ctx.refresh(); }
+    catch (err) { toast(err.message, 'error'); }
+  });
   host.querySelector('[data-goscript]')?.addEventListener('click', () => ctx.setTab('guion'));
   host.querySelector('[data-prompt]')?.addEventListener('click', async () => {
     await auto.flush();

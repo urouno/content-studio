@@ -6,7 +6,7 @@ import { esc } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
 import { aiIdeas, aiAnalyzeIdea, MAX_AI_IDEAS } from '../services/assistant.js';
 import { findSimilarIdeas, setStatus } from '../services/workflow.js';
-import { OBJECTIVES, LENGTH_MODES } from '../services/methodology.js';
+import { OBJECTIVES, LENGTH_MODES, PLATFORMS } from '../services/methodology.js';
 import { LANES, laneOf, laneInfo, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -41,6 +41,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const askLane = !!idea || !lockLane;
   const showAnalyze = !idea || idea.source !== 'ai';
   const refs = idea ? ideaRefs(idea.id).map((r) => ({ ...r })) : [];
+  const initPlats = Array.isArray(idea?.platforms) ? idea.platforms.filter(Boolean) : [];
   const removed = [];
   const body = document.createElement('div');
   body.className = 'note-form';
@@ -51,6 +52,10 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
       <span class="xs muted">Opcional · revisa afinidad con la marca y propone mejoras</span>
     </div>
     <div class="analyze-box"></div>` : ''}
+    <div class="note-plats">
+      <span class="eyebrow">Red social <span class="muted" data-plat-req>${curLane === 'approved' ? '(obligatoria para aprobar)' : '(necesaria para aprobar)'}</span></span>
+      <div class="chips" data-plats>${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" value="${esc(p.id)}" ${initPlats.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div>
+    </div>
     ${askLane ? `<div class="note-row"><span class="eyebrow">Columna</span>${laneSeg(curLane)}</div>` : ''}
     <div class="note-refs"><div class="note-row"><span class="eyebrow">Referencias <span class="muted">(opcional)</span></span>
       <div class="row ref-add"><button type="button" class="btn btn-sm" data-add="link">${icon('link', 'ic-sm')}Enlace</button><button type="button" class="btn btn-sm" data-add="nota">${icon('text', 'ic-sm')}Nota</button><label class="btn btn-sm">${icon('image', 'ic-sm')}Imagen<input type="file" accept="image/*" data-file hidden></label></div></div>
@@ -62,6 +67,8 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const input = body.querySelector('.ref-input');
   const analyzeBtn = body.querySelector('[data-analyze]');
   const analyzeBox = body.querySelector('.analyze-box');
+  const platReq = body.querySelector('[data-plat-req]');
+  const pickedPlatforms = () => [...body.querySelectorAll('[data-plats] input:checked')].map((c) => c.value);
   const drawRefs = () => { list.innerHTML = refs.map(refItem).join(''); list.hidden = !refs.length; };
   drawRefs();
 
@@ -101,6 +108,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     const b = e.target.closest('[data-lane]'); if (!b) return;
     curLane = b.dataset.lane;
     body.querySelectorAll('.seg-b').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    if (platReq) platReq.textContent = curLane === 'approved' ? '(obligatoria para aprobar)' : '(necesaria para aprobar)';
   });
   body.querySelector('.ref-add').addEventListener('click', (e) => {
     const b = e.target.closest('[data-add]'); if (!b) return;
@@ -146,13 +154,21 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const save = async () => {
     const title = text.value.trim();
     if (!title) { toast('Escribe la idea', 'error'); text.focus(); return null; }
+    const plats = pickedPlatforms();
+    if (curLane === 'approved' && !plats.length) {
+      toast('Elige al menos una red social antes de aprobar la idea', 'error');
+      return null;
+    }
     let saved;
     if (idea) {
-      if (title !== idea.title) await store.update('ideas', idea.id, { title });
+      const patch = {};
+      if (title !== idea.title) patch.title = title;
+      if (JSON.stringify(plats) !== JSON.stringify(initPlats)) patch.platforms = plats;
+      if (Object.keys(patch).length) await store.update('ideas', idea.id, patch);
       saved = laneOf(store.get('ideas', idea.id)) !== curLane ? await moveToLane(idea.id, curLane) : store.get('ideas', idea.id);
     } else {
       const lf = laneFields(curLane);
-      saved = await store.create('ideas', { brandId, title, status: 'idea', priority: lf.priority, platforms: [], knowledgeLevel: 1, source: 'manual', statusHistory: [] });
+      saved = await store.create('ideas', { brandId, title, status: 'idea', priority: lf.priority, platforms: plats, knowledgeLevel: 1, source: 'manual', statusHistory: [] });
       if (lf.status === 'aprobada') saved = await setStatus(saved.id, 'aprobada', 'Creada como aprobada');
     }
     for (const r of removed) await removeRef(r);
@@ -244,14 +260,19 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
           <div class="ai-res-f">${fmtName(r.lengthMode) ? `<span class="tag">${fmtName(r.lengthMode)}</span>` : ''}${sim.length ? `<span class="xs warn-text">${icon('alert', 'ic-sm')}Parecida a «${esc(sim[0].idea.title.slice(0, 60))}»</span>` : ''}
           ${seed && !r.used ? `<button type="button" class="btn btn-sm btn-ghost" data-use="${i}">Pulir mi idea con esta</button>` : ''}${r.used ? '<span class="xs ok-text">Usada en tu idea</span>' : ''}</div></div>`;
       }).join('')}</div>
-      <div class="ai-save"><label class="small">Guardar en <select class="input input-sm" data-dest>${LANES.map((l) => `<option value="${l.id}" ${l.id === (seed ? laneOf(seed) : 'review') ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+      <div class="ai-save">
+        <label class="small">Red social <select class="input input-sm" data-ai-plat><option value="">Sin asignar</option>${PLATFORMS.map((p) => `<option value="${p.id}" ${(seed?.platforms || [])[0] === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label class="small">Guardar en <select class="input input-sm" data-dest>${LANES.map((l) => `<option value="${l.id}" ${l.id === (seed ? laneOf(seed) : 'review') ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <button type="button" class="btn btn-primary" data-add>${icon('plus')}Guardar seleccionadas</button></div>`;
     out.querySelector('[data-add]').onclick = async () => {
       const picked = [...out.querySelectorAll('[data-i]:checked')].map((c) => results[Number(c.dataset.i)]);
       if (!picked.length) { toast('Elige al menos una idea', 'error'); return; }
-      const lf = laneFields(out.querySelector('[data-dest]').value);
+      const dest = out.querySelector('[data-dest]').value;
+      const plat = out.querySelector('[data-ai-plat]').value;
+      if (dest === 'approved' && !plat) { toast('Elige una red social antes de guardar en «Aprobadas»', 'error'); return; }
+      const lf = laneFields(dest);
       for (const r of picked) {
-        let n = await store.create('ideas', { brandId, title: r.text, status: 'idea', priority: lf.priority, platforms: [], knowledgeLevel: 1, source: 'ai', statusHistory: [], notes: seed ? `Sale de la idea: ${seed.title}` : '', ...(r.lengthMode ? { pitch: { lengthMode: r.lengthMode } } : {}) });
+        let n = await store.create('ideas', { brandId, title: r.text, status: 'idea', priority: lf.priority, platforms: plat ? [plat] : [], knowledgeLevel: 1, source: 'ai', statusHistory: [], notes: seed ? `Sale de la idea: ${seed.title}` : '', ...(r.lengthMode ? { pitch: { lengthMode: r.lengthMode } } : {}) });
         if (lf.status === 'aprobada') n = await setStatus(n.id, 'aprobada', 'Creada como aprobada');
       }
       toast(`${picked.length} ${picked.length === 1 ? 'idea guardada' : 'ideas guardadas'}`, 'success'); m.close(); onDone?.();

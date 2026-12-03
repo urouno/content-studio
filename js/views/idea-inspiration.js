@@ -205,11 +205,15 @@ export function openInspirationModal({ onSaved } = {}) {
     const url = quickUrl.value.trim();
     if (!title) { toast('Escribe la idea para guardarla', 'error'); quickTitle.focus(); return; }
     const plat = detectVideoPlatform(url) || (platform === 'both' ? '' : platform);
-    await saveInspirationAsIdea(brandId, { title, url, platform: plat, lane: destLane });
-    quickUrl.value = '';
-    quickTitle.value = '';
-    toast('Idea guardada con su referencia', 'success');
-    onSaved?.();
+    try {
+      await saveInspirationAsIdea(brandId, { title, url, platform: plat, lane: destLane });
+      quickUrl.value = '';
+      quickTitle.value = '';
+      toast('Idea guardada con su referencia', 'success');
+      onSaved?.();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
   });
 
   drawDirect();

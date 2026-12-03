@@ -1,20 +1,20 @@
 // Ideas: 3 acciones principales (Nueva idea, Generar idea, Inspiración) y tablero kanban
 // de post-its pastel (Algún día → En valoración → Aprobadas con desplegable de Desarrolladas).
 // Se arrastran entre columnas (escritorio) o se mueven con el botón «Mover» (celular).
-// Cualquier idea se puede aprobar desde cualquier columna.
+// Ninguna idea puede aprobarse sin tener asignada al menos una red social.
 import { store } from '../core/store.js';
 import { app, go } from '../core/app.js';
 import { on } from '../core/events.js';
 import { statusInfo } from '../core/schema.js';
 import { icon, toast, modal, emptyState } from '../core/ui.js';
 import { esc, fmtRelative } from '../core/utils.js';
-import { lengthModeFor } from '../services/methodology.js';
+import { PLATFORMS, lengthModeFor } from '../services/methodology.js';
 import { pageHeader, platformShort } from './shared.js';
-import { LANES, laneOf, isDeveloped, moveToLane, approveIdea, ideaRefs, refImage } from '../services/ideas.js';
+import { LANES, laneOf, isDeveloped, hasPlatform, groupIdeasByPlatform, moveToLane, approveIdea, ideaRefs, refImage } from '../services/ideas.js';
 import { openIdeaNote, openAiIdeas } from './idea-note.js';
 import { openInspirationModal } from './idea-inspiration.js';
 
-const state = { q: '', lane: 'review', showDiscarded: false, showDeveloped: false };
+const state = { q: '', lane: 'review', showDiscarded: false, showDeveloped: false, groupReview: false };
 
 export function render(mainEl) {
   // Contenedor propio: sus escuchas desaparecen al cambiar de vista.
@@ -25,8 +25,10 @@ export function render(mainEl) {
     const all = store.all('ideas', { brandId: bId });
     const q = state.q.trim().toLowerCase();
     const match = (i) => !q || `${i.title} ${i.notes || ''}`.toLowerCase().includes(q);
-    const ideas = all.filter((i) => laneOf(i) && match(i)).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-    const developed = all.filter((i) => isDeveloped(i) && match(i)).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    // Orden cronológico: más recientes arriba, más antiguas abajo.
+    const byDateDesc = (a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+    const ideas = all.filter((i) => laneOf(i) && match(i)).sort(byDateDesc);
+    const developed = all.filter((i) => isDeveloped(i) && match(i)).sort(byDateDesc);
     const discarded = all.filter((i) => i.status === 'descartada');
     const by = Object.fromEntries(LANES.map((l) => [l.id, ideas.filter((i) => laneOf(i) === l.id)]));
 
@@ -59,10 +61,11 @@ export function render(mainEl) {
             <h3>${esc(l.name)}</h3>
             ${l.desc ? `<span class="lane-desc">${esc(l.desc)}</span>` : ''}
           </div>
+          ${l.id === 'review' ? `<button type="button" class="btn btn-sm btn-ghost lane-grp-btn ${state.groupReview ? 'active' : ''}" data-group-review title="Agrupar por red social" aria-pressed="${state.groupReview}">${icon('layers', 'ic-sm')}<span>Por red</span></button>` : ''}
           <em class="mono-meta">${by[l.id].length}</em>
           <button type="button" class="icon-btn sm" data-quick="${l.id}" title="Añadir idea en ${esc(l.name)}" aria-label="Añadir idea en ${esc(l.name)}">${icon('plus', 'ic-sm')}</button>
         </header>
-        <div class="lane-b">${by[l.id].map(note).join('') || `<div class="lane-empty">${q ? 'Sin coincidencias' : esc(l.hint)}</div>`}</div>
+        <div class="lane-b">${laneBody(l, by[l.id], q)}</div>
         ${l.id === 'approved' ? developedSection(developed, q) : ''}
         <button type="button" class="lane-add" data-quick="${l.id}">${icon('plus', 'ic-sm')}Añadir idea</button>
       </section>`).join('')}</div>`;
@@ -72,7 +75,7 @@ export function render(mainEl) {
   main.addEventListener('click', async (e) => {
     const rv = e.target.closest('[data-review]'); const ap = e.target.closest('[data-approve]'); const mv = e.target.closest('[data-move]'); const qk = e.target.closest('[data-quick]'); const ro = e.target.closest('[data-reopen]');
     if (rv) { e.stopPropagation(); await moveToLane(rv.dataset.review, 'review'); toast('Idea movida a «En valoración»', 'success'); draw(); return; }
-    if (ap) { e.stopPropagation(); await approveIdea(ap.dataset.approve); toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } }); draw(); return; }
+    if (ap) { e.stopPropagation(); await tryApprove(ap.dataset.approve, draw); return; }
     if (mv) { e.stopPropagation(); moveMenu(mv.dataset.move, draw); return; }
     if (qk) { openIdeaNote({ lane: qk.dataset.quick, lockLane: true, onSaved: draw }); return; }
     if (ro) { await moveToLane(ro.dataset.reopen, 'review'); state.lane = 'review'; toast('Idea recuperada en «En valoración»', 'success'); draw(); return; }
@@ -84,6 +87,53 @@ export function render(mainEl) {
   const off1 = on('change', (p) => { if (!p?.remote && (!p?.table || ['ideas', 'references', 'assets'].includes(p.table))) { if (!document.querySelector('.modal-backdrop')) draw(); } });
   const off2 = on('brand', draw);
   return () => { off1(); off2(); };
+}
+
+function laneBody(lane, items, q) {
+  if (!items.length) return `<div class="lane-empty">${q ? 'Sin coincidencias' : esc(lane.hint)}</div>`;
+  if (lane.id === 'review' && state.groupReview) {
+    return groupIdeasByPlatform(items).map((g) => `<div class="lane-group">
+      <div class="lane-group-h"><span class="plat-pill plat-${esc(g.id)}">${esc(g.name)}</span><em class="mono-meta">${g.items.length}</em></div>
+      ${g.items.map(note).join('')}
+    </div>`).join('');
+  }
+  return items.map(note).join('');
+}
+
+async function tryApprove(id, draw) {
+  const idea = store.get('ideas', id);
+  if (!idea) return;
+  if (!hasPlatform(idea)) {
+    pickPlatformAndApprove(idea, draw);
+    return;
+  }
+  await approveIdea(id);
+  toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } });
+  draw();
+}
+
+function pickPlatformAndApprove(idea, draw) {
+  const body = document.createElement('div');
+  body.className = 'stack';
+  body.innerHTML = `<p class="small muted" style="margin:0">Antes de aprobar <b>«${esc(idea.title.slice(0, 90))}»</b>, elige para qué red social va enfocada (se usará al generar el guion).</p>
+    <div class="chips" data-pick-plats>${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" value="${esc(p.id)}"><span>${esc(p.name)}</span></label>`).join('')}</div>`;
+  modal({
+    title: 'Red social requerida para aprobar',
+    body,
+    size: 'sm',
+    actions: [
+      { label: 'Cancelar' },
+      { label: `${icon('check', 'ic-sm')}Guardar y aprobar`, kind: 'primary', onClick: async (w) => {
+        const plats = [...w.querySelectorAll('[data-pick-plats] input:checked')].map((c) => c.value);
+        if (!plats.length) { toast('Selecciona al menos una red social', 'error'); return false; }
+        await store.update('ideas', idea.id, { platforms: plats });
+        await approveIdea(idea.id);
+        toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } });
+        draw();
+        return true;
+      } },
+    ],
+  });
 }
 
 function developedSection(list, q) {
@@ -123,23 +173,25 @@ function note(i) {
           : 'tone-amber';
   const sourceIcon = i.source === 'ai' ? 'sparkle' : i.source === 'inspiracion' ? 'compass' : 'bulb';
   const sourceTitle = i.source === 'ai' ? 'Propuesta con IA' : i.source === 'inspiracion' ? 'Desde inspiración' : 'Idea';
-  const plats = (i.platforms || []).map((p) => platformShort(p)).join(' · ');
+  const plats = (i.platforms || []).filter(Boolean);
   const snippet = String(i.notes || '').trim();
   const refChips = [
     n.link ? `<span class="nchip">${icon('link', 'ic-sm')}${n.link} enlace${n.link === 1 ? '' : 's'}</span>` : '',
     n.imagen ? `<span class="nchip">${icon('image', 'ic-sm')}${n.imagen} img</span>` : '',
     n.nota ? `<span class="nchip">${icon('text', 'ic-sm')}${n.nota} nota${n.nota === 1 ? '' : 's'}</span>` : '',
   ].filter(Boolean).join('');
+  const platChips = plats.map((p) => `<span class="plat-pill plat-${esc(p)}">${esc(platformShort(p))}</span>`).join('');
   const actionBtn = lane === 'someday'
     ? `<button type="button" class="btn btn-sm note-btn-review" data-review="${i.id}" title="Pasar a «En valoración»">${icon('arrow', 'ic-sm')}Valorar</button>`
     : lane === 'review'
-      ? `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="Aprobar idea">${icon('check', 'ic-sm')}Aprobar</button>`
+      ? `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="${plats.length ? 'Aprobar idea' : 'Asigna una red social para aprobar'}">${icon('check', 'ic-sm')}Aprobar</button>`
       : '';
 
   return `<article class="note ${tone}" draggable="true" tabindex="0" data-id="${i.id}">
     <div class="note-top">
       <div class="note-chips">
         <span class="nchip nchip-fmt mono-meta">${mode}</span>
+        ${platChips}
         ${refChips}
       </div>
       <span class="note-ic" title="${sourceTitle}">${icon(sourceIcon, 'ic-sm')}</span>
@@ -148,7 +200,7 @@ function note(i) {
     <p class="note-t">${esc(i.title)}</p>
     ${snippet ? `<p class="note-sub">${esc(snippet)}</p>` : ''}
     <div class="note-f">
-      <span class="note-meta mono-meta">${plats ? `<span>${esc(plats)}</span>` : `<span class="note-age">${esc(fmtRelative(i.updatedAt))}</span>`}</span>
+      <span class="note-meta mono-meta"><span class="note-age">${esc(fmtRelative(i.updatedAt))}</span></span>
       ${lane === 'approved' ? '' : `<span class="note-act">
         ${actionBtn}
         <button type="button" class="icon-btn sm note-move" data-move="${i.id}" title="Mover a otra columna" aria-label="Mover a otra columna">${icon('arrow', 'ic-sm')}</button>
@@ -167,6 +219,7 @@ function wire(main, draw) {
   main.querySelector('[data-ai]').onclick = () => openAiIdeas({ onDone: draw });
   main.querySelector('[data-insp]').onclick = () => openInspirationModal({ onSaved: draw });
   main.querySelector('[data-disc]').onclick = () => { state.showDiscarded = !state.showDiscarded; draw(); };
+  main.querySelector('[data-group-review]')?.addEventListener('click', () => { state.groupReview = !state.groupReview; draw(); });
   main.querySelector('[data-dev-det]')?.addEventListener('toggle', (e) => { state.showDeveloped = e.currentTarget.open; });
 
   const qi = main.querySelector('[data-q]');
@@ -191,8 +244,8 @@ function wire(main, draw) {
     const id = e.dataTransfer.getData('text/plain') || dragId; if (!id) return;
     const before = laneOf(store.get('ideas', id));
     if (before === l.dataset.lane) return;
+    if (l.dataset.lane === 'approved') { await tryApprove(id, draw); return; }
     await moveToLane(id, l.dataset.lane);
-    if (l.dataset.lane === 'approved') toast('Idea aprobada · disponible en Contenidos', 'success', { action: { label: 'Ir a Contenidos', fn: () => go('/contenidos') } });
     draw();
   });
 }
@@ -203,8 +256,9 @@ function moveMenu(id, draw) {
   const m = modal({ title: 'Mover a…', size: 'sm', body: `<p class="small muted" style="margin-top:0">${esc(idea.title.slice(0, 140))}</p><div class="move-list">${LANES.map((l) => `<button type="button" class="btn ${l.id === cur ? 'active' : ''}" data-to="${l.id}" ${l.id === cur ? 'disabled' : ''}><span class="dotc" style="background:${l.color}"></span>${esc(l.name)}${l.id === cur ? ' <span class="muted">(actual)</span>' : ''}</button>`).join('')}</div>`, actions: [{ label: 'Cancelar' }] });
   m.body.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-to]'); if (!b) return;
-    m.close(); await moveToLane(id, b.dataset.to); state.lane = b.dataset.to;
-    if (b.dataset.to === 'approved') toast('Idea aprobada', 'success');
+    m.close();
+    if (b.dataset.to === 'approved') { await tryApprove(id, draw); return; }
+    await moveToLane(id, b.dataset.to); state.lane = b.dataset.to;
     draw();
   });
 }

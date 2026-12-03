@@ -7,6 +7,7 @@
 import { store } from '../core/store.js';
 import { statusIndex } from '../core/schema.js';
 import { setStatus } from './workflow.js';
+import { PLATFORMS } from './methodology.js';
 
 export const SOMEDAY_PRIORITY = 3;
 export const LANES = [
@@ -26,10 +27,39 @@ export function isDeveloped(idea) {
   if (!idea || idea.status === 'descartada') return false;
   return statusIndex(idea.status) > statusIndex('aprobada');
 }
+export function hasPlatform(idea) {
+  return Array.isArray(idea?.platforms) && idea.platforms.filter(Boolean).length > 0;
+}
 export const laneInfo = (id) => LANES.find((l) => l.id === id) || LANES[1];
 export const laneIdeas = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i));
 export const developedIdeas = (brandId) => store.all('ideas', { brandId }).filter(isDeveloped).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 export const reviewCount = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i) === 'review').length;
+
+/** Agrupa ideas por su red social principal conservando el orden por fecha (más recientes primero). */
+export function groupIdeasByPlatform(ideas) {
+  const sorted = [...(ideas || [])].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  const map = new Map();
+  for (const idea of sorted) {
+    const pid = (Array.isArray(idea.platforms) && idea.platforms.find(Boolean)) || '_none';
+    if (!map.has(pid)) map.set(pid, []);
+    map.get(pid).push(idea);
+  }
+  const order = PLATFORMS.map((p) => p.id);
+  const groups = [];
+  for (const pid of order) {
+    if (map.has(pid)) {
+      const info = PLATFORMS.find((p) => p.id === pid);
+      groups.push({ id: pid, name: info?.name || pid, items: map.get(pid) });
+      map.delete(pid);
+    }
+  }
+  for (const [pid, items] of map.entries()) {
+    if (pid === '_none') continue;
+    groups.push({ id: pid, name: pid, items });
+  }
+  if (map.has('_none')) groups.push({ id: '_none', name: 'Sin red asignada', items: map.get('_none') });
+  return groups;
+}
 
 /** Datos para crear una idea en una columna. */
 export function laneFields(lane) {
@@ -49,6 +79,7 @@ export async function moveToLane(ideaId, lane) {
 export async function approveIdea(ideaId) {
   const idea = store.get('ideas', ideaId);
   if (!idea) return null;
+  if (!hasPlatform(idea)) throw new Error('Asigna al menos una red social antes de aprobar la idea.');
   if (Number(idea.priority) === SOMEDAY_PRIORITY) await store.update('ideas', ideaId, { priority: 2 }, { silent: true });
   return setStatus(ideaId, 'aprobada', 'Idea aprobada');
 }

@@ -162,6 +162,7 @@ export async function saveInspirationAsIdea(brandId, { title, notes = '', url = 
   if (!cleanTitle) throw new Error('Escribe el título o concepto de la idea.');
   const lf = laneFields(lane);
   const plats = platform === 'tiktok' || platform === 'instagram' ? [platform] : [];
+  if (lf.status === 'aprobada' && !plats.length) throw new Error('Elige una red social (TikTok o Instagram Reels) antes de guardar en «Aprobadas».');
   let saved = await store.create('ideas', {
     brandId,
     title: cleanTitle,

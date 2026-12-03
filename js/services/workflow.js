@@ -143,18 +143,19 @@ export const PROCESS_STEPS = [
 export function progressOf(idea) {
   const i = statusIndex(idea?.status);
   const ps = productionState(idea);
+  const started = i >= statusIndex('guion');
   const done = {
     guion: i >= statusIndex('guion_aprobado'),
     grabacion: ps.recorded,
     edicion: ps.edited,
     publicacion: i >= statusIndex('publicado'),
   };
-  // Medio paso: guion generado sin aprobar, o video ya programado.
+  // Medio paso: guion pegado/generado sin aprobar, o video ya programado.
   const partial = { guion: idea?.status === 'guion' ? 10 : 0, publicacion: idea?.status === 'calendarizado' ? 15 : 0 };
   const curIdx = PROCESS_STEPS.findIndex((s) => !done[s.id]);
-  const steps = PROCESS_STEPS.map((s, n) => ({ ...s, done: done[s.id], current: n === curIdx }));
-  const pct = Math.min(100, steps.reduce((t, s) => t + (s.done ? 25 : (partial[s.id] || 0)), 0));
-  return { steps, pct, next: curIdx === -1 ? null : PROCESS_STEPS[curIdx] };
+  const steps = PROCESS_STEPS.map((s, n) => ({ ...s, done: done[s.id], current: n === curIdx && (n > 0 || started) }));
+  const pct = started ? Math.min(100, steps.reduce((t, s) => t + (s.done ? 25 : (partial[s.id] || 0)), 0)) : 0;
+  return { steps, pct, started, next: curIdx === -1 ? null : PROCESS_STEPS[curIdx] };
 }
 const hasCalendar = (ideaId) => store.filter('calendar', (c) => c.ideaId === ideaId).length > 0;
 

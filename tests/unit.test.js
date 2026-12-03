@@ -1023,6 +1023,37 @@ test('ideas: límite máximo de 10 en IA y análisis de afinidad con mejora obli
   assert.equal(no.mejora, 'Reenfocar hacia el cuidado del grano');
 });
 
+test('contenidos: sin guion pegado no ilumina paso Guion ni cuenta como avance iniciado', async () => {
+  const { progressOf } = await import('../js/services/workflow.js');
+  const pending = progressOf({ status: 'aprobada' });
+  assert.equal(pending.started, false);
+  assert.equal(pending.pct, 0);
+  assert.equal(pending.steps.some((s) => s.current || s.done), false);
+
+  const scripted = progressOf({ status: 'guion' });
+  assert.equal(scripted.started, true);
+  assert.equal(scripted.pct, 10);
+  assert.equal(scripted.steps[0].current, true);
+});
+
+test('ideas: red social obligatoria para aprobar y agrupación por red en En valoración', async () => {
+  const { hasPlatform, groupIdeasByPlatform } = await import('../js/services/ideas.js');
+  assert.equal(hasPlatform({ platforms: [] }), false);
+  assert.equal(hasPlatform({}), false);
+  assert.equal(hasPlatform({ platforms: ['tiktok'] }), true);
+
+  const groups = groupIdeasByPlatform([
+    { id: '1', title: 'Old TT', platforms: ['tiktok'], updatedAt: '2026-01-01T10:00:00Z' },
+    { id: '2', title: 'No plat', platforms: [], updatedAt: '2026-01-03T10:00:00Z' },
+    { id: '3', title: 'New TT', platforms: ['tiktok'], updatedAt: '2026-01-04T10:00:00Z' },
+    { id: '4', title: 'IG', platforms: ['instagram'], updatedAt: '2026-01-02T10:00:00Z' },
+  ]);
+  assert.deepEqual(groups.map((g) => g.id), ['tiktok', 'instagram', '_none']);
+  assert.deepEqual(groups[0].items.map((i) => i.id), ['3', '1']);
+  assert.equal(groups[2].name, 'Sin red asignada');
+});
+
+
 
 
 
