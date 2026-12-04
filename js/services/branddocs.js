@@ -288,8 +288,3 @@ export function docsContext(brandId, task, { docs = null, limits = TASK_LIMITS[t
   }
   return { text: blocks.join('\n\n'), used, skipped, chars: total };
 }
-
-/** Tipos de documento base con contenido (para no repetir en el prompt los campos de resumen de la ficha). */
-export function filledTypes(brandId) {
-  return new Set(docsFor(brandId).filter((d) => d.active !== false && cleanDoc(d.content)).map((d) => d.docType));
-}

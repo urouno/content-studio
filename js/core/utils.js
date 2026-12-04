@@ -101,6 +101,3 @@ export async function copyText(text) {
 export function fileToDataUrl(file) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
 }
-
-export const splitList = (s) => String(s || '').split(/\n|,/).map((x) => x.trim()).filter(Boolean);
-export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

@@ -168,7 +168,7 @@ async function datos(host, redraw) {
       <p class="small muted">Exporta todos los datos locales (todas las marcas) en un archivo JSON. Recomendado antes de importar o borrar.</p>
       <div class="row"><button class="btn btn-primary" data-export>${icon('download')}Exportar JSON</button><label class="btn">${icon('upload')}Importar JSON<input type="file" accept="application/json,.json" hidden data-import></label></div>
       <label class="check"><input type="checkbox" data-replace>Al importar, reemplazar los datos locales (si no, se combinan)</label></div></section>
-    <section class="card"><div class="card-h"><h3>Datos de demostración</h3></div><div class="card-b stack"><p class="small muted">Carga dos marcas ficticias con ideas, guiones, calendario y resultados para explorar la app.</p><button class="btn" data-demo>${icon('sparkle')}Cargar demostración</button></div></section>
+    <section class="card"><div class="card-h"><h3>Datos de demostración</h3></div><div class="card-b stack"><p class="small muted">Carga dos marcas ficticias con ideas, guiones, calendario y resultados para explorar la app. Se quedan solo en este navegador: no se suben a Google Sheets.</p><button class="btn" data-demo>${icon('sparkle')}Cargar demostración</button></div></section>
     <section class="card"><div class="card-h"><h3>Almacenamiento local</h3></div><div class="card-b stack small">
       ${est ? `<div class="row-between"><span>Usado</span><b>${fmtNum(est.usage / 1048576, 1)} MB de ${fmtNum(est.quota / 1048576, 0)} MB</b></div>` : ''}
       ${counts.filter(([, n]) => n).map(([t, n]) => `<div class="row-between"><span>${esc(TABLES[t].sheet)}</span><b>${n}</b></div>`).join('')}</div></section>

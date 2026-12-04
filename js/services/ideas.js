@@ -31,8 +31,6 @@ export function hasPlatform(idea) {
   return Array.isArray(idea?.platforms) && idea.platforms.filter(Boolean).length > 0;
 }
 export const laneInfo = (id) => LANES.find((l) => l.id === id) || LANES[1];
-export const laneIdeas = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i));
-export const developedIdeas = (brandId) => store.all('ideas', { brandId }).filter(isDeveloped).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 export const reviewCount = (brandId) => store.all('ideas', { brandId }).filter((i) => laneOf(i) === 'review').length;
 
 /** Agrupa ideas por su red social principal conservando el orden por fecha (más recientes primero). */

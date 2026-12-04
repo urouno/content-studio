@@ -16,6 +16,20 @@ export function deviceId() {
   return d;
 }
 
+// Marcas de demostración: viven solo en este navegador y nunca se suben a Google Sheets.
+const DEMO_KEY = 'cs.demoBrands';
+function demoIds() { try { return new Set(JSON.parse(localStorage.getItem(DEMO_KEY) || '[]')); } catch { return new Set(); } }
+export function markDemoBrand(id) {
+  const ids = demoIds(); ids.add(id);
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify([...ids])); } catch { /* sin almacenamiento */ }
+}
+export function isDemoBrand(brandId) {
+  if (!brandId) return false;
+  if (demoIds().has(brandId)) return true;
+  // Demos cargadas antes de esta versión: se reconocen por el nombre.
+  return /\(demo\)\s*$/.test(cache.brands.get(brandId)?.name || '');
+}
+
 let readyPromise;
 export function initStore() {
   if (readyPromise) return readyPromise;
@@ -40,6 +54,7 @@ export const store = {
     if (brandId && brandId !== 'all' && table !== 'brands') rows = rows.filter((r) => r.brandId === brandId);
     return rows;
   },
+  newId(table) { assertTable(table); return uid(TABLES[table].prefix); },
   get(table, id) { assertTable(table); const r = cache[table].get(id); return r && !r.deletedAt ? r : null; },
   getAny(table, id) { return cache[table].get(id) || null; },
   find(table, pred, opts) { return store.all(table, opts).find(pred) || null; },
@@ -113,7 +128,8 @@ export const store = {
 
   // --- Sincronización ---
   pendingOps() { return [...outbox.values()].sort((a, b) => a.ts.localeCompare(b.ts)); },
-  pendingCount() { return outbox.size; },
+  // No cuenta lo de las marcas de demostración (nunca se sube).
+  pendingCount() { let n = 0; for (const op of outbox.values()) if (!isDemoBrand(store.recordFor(op)?.brandId)) n++; return n; },
   async ackOps(keys, serverMeta = {}) {
     if (!keys?.length) return;
     keys.forEach((k) => outbox.delete(k));

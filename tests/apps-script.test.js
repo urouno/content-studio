@@ -112,6 +112,13 @@ test('proxy de Gemini: clave en cabecera, modelo validado, límite diario', () =
   assert.ok(ctx);
 });
 
+test('IA: si ningún proveedor responde, no gasta el límite diario', () => {
+  const { post, token, props } = ready({ geminiResponder: () => ({ code: 503, body: { error: { message: 'overloaded' } } }) });
+  props.set('GEMINI_API_KEY', 'SECRET'); props.set('AI_DAILY_LIMIT', '1');
+  const req = { action: 'ai.generate', token, model: 'gemini-flash-latest', body: { contents: [{ parts: [{ text: 'x' }] }] } };
+  for (let i = 0; i < 3; i++) assert.notEqual(post(req).error.code, 'RATE_LIMIT');
+});
+
 test('celdas demasiado grandes se rechazan sin romper el lote', () => {
   const { post, token } = ready();
   const big = rec('VER-aa11-cc33', { scriptId: 'GUI-aa11-cc33', ideaId: 'CNT-aa11-cc33', versionNo: 1, data: { x: 'a'.repeat(60000) } });

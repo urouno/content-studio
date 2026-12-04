@@ -1,5 +1,5 @@
 // Datos de demostración: dos marcas ficticias con contenidos en todas las etapas.
-import { store } from '../core/store.js';
+import { store, markDemoBrand } from '../core/store.js';
 import { toDateKey, addDays, nowISO } from '../core/utils.js';
 import { createBrand, ensureBrandConfig } from './workflow.js';
 import { normalizeScript } from './scriptkit.js';
@@ -19,9 +19,16 @@ async function fillDocs(brandId, docs) {
 const d = (n) => toDateKey(addDays(new Date(), n));
 const hist = (...steps) => steps.map(([to, days]) => ({ from: '', to, at: addDays(new Date(), days).toISOString(), note: 'demo' }));
 
+// Se marca como demo antes de crear nada, para que ningún registro llegue a Google Sheets.
+async function createDemoBrand(data) {
+  const id = store.newId('brands');
+  markDemoBrand(id);
+  return createBrand({ ...data, id });
+}
+
 export async function loadDemo() {
   // ---------- Marca 1 ----------
-  const cafe = await createBrand({
+  const cafe = await createDemoBrand({
     name: 'Tostadores Lumbre (demo)', sector: 'Café de especialidad · tienda online y cafetería', color: '#b45309',
     description: 'Tostador artesanal que vende café en grano y molido, cursos de barista y una cafetería.',
     valueProp: 'Café fresco tostado cada semana y explicado sin pedantería.',
@@ -143,7 +150,7 @@ export async function loadDemo() {
   await store.create('calendar', { brandId: cafe.id, ideaId: iL.id, platform: 'tiktok', date: d(-1), time: '13:00', owner: 'Marta', status: 'programado', notes: '' }, { silent: true });
 
   // ---------- Marca 2 ----------
-  const dent = await createBrand({
+  const dent = await createDemoBrand({
     name: 'Clínica Arcada (demo)', sector: 'Clínica dental · ortodoncia', color: '#0d9488',
     description: 'Clínica dental local especializada en ortodoncia invisible y odontología general.',
     valueProp: 'Explicamos cada tratamiento con claridad antes de empezar.',

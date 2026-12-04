@@ -987,7 +987,13 @@ test('inspiración: genera enlaces de búsqueda para TikTok e Instagram Reels y 
   }, { query: 'café', platform: 'both', sources: [{ title: 'Reel café', uri: 'https://www.instagram.com/reel/XYZ/' }] });
 
   assert.equal(norm.videos.length, 2);
-  assert.equal(norm.videos[0].isDirectUrl, true);
+  // El enlace de la IA no aparece en la búsqueda web: no se presenta como video real.
+  assert.equal(norm.videos[0].isDirectUrl, false);
+  assert.equal(norm.videos[0].unverifiedUrl, 'https://www.tiktok.com/@barista/video/99');
+  assert.ok(norm.videos[0].url.includes('tiktok.com/search/video'));
+  const verified = normalizeInspirationResults({ videos: [{ title: 'Reel café', url: 'https://www.instagram.com/reel/XYZ/' }] }, { sources: [{ uri: 'https://www.instagram.com/reel/XYZ/' }] });
+  assert.equal(verified.videos[0].isDirectUrl, true);
+  assert.equal(verified.videos[0].unverifiedUrl, '');
   assert.equal(norm.videos[0].platform, 'tiktok');
   assert.equal(norm.videos[1].isDirectUrl, false);
   assert.equal(norm.videos[1].platform, 'instagram');

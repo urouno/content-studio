@@ -1,8 +1,7 @@
 // Utilidades de guion: normalización, métricas de texto y evaluador local (heurístico, sin IA).
 import { wordCount, estimateSeconds, tokens } from '../core/utils.js';
 import {
-  WRITTEN_PHRASES, EMPTY_HOOK_PHRASES, AI_CLICHE_PHRASES, STRUCTURES, RESOURCE_TYPES, GRAPHICS_PRESETS,
-  structureById, lengthModeFor, byId,
+  WRITTEN_PHRASES, EMPTY_HOOK_PHRASES, AI_CLICHE_PHRASES, RESOURCE_TYPES, GRAPHICS_PRESETS, structureById, lengthModeFor, byId,
 } from './methodology.js';
 
 export function emptyScript(idea = {}) {
@@ -75,24 +74,6 @@ export function spokenText(s) {
 export function scriptStats(s, wpm = 160) {
   const words = wordCount(spokenText(s));
   return { words, seconds: estimateSeconds(words, wpm) };
-}
-
-export function scriptToText(s, { brandName = '' } = {}) {
-  const st = structureById(s.structureId);
-  const isLong = s.lengthMode === 'largo';
-  const lines = [
-    `# ${s.title}${brandName ? ` — ${brandName}` : ''}`,
-    `Formato: ${isLong ? 'Largo (5–20 min)' : 'Corto (15–90 s)'} · Objetivo: ${s.objective} · Estructura: ${st?.name || s.structureId} · Nivel: ${s.knowledgeLevel}`,
-    `Problema: ${s.problem}`, `Promesa: ${s.promise}`,
-    s.lens && `Lente propia (T7): ${s.lens}`,
-    s.finalLine && `Última frase (T6): ${s.finalLine}`, '',
-    `HOOK — Narrado: ${s.hook.narrado}`, `  Visual (seg. 0): ${s.hook.visual}`, `  Texto: ${s.hook.textual}`, `  Audio: ${s.hook.auditivo}`, '',
-    ...s.sections.flatMap((x, i) => [`[${i + 1}] ${x.act.toUpperCase()} · ${x.beat}`, `  VOZ: ${x.voice}`, x.onScreenText && `  TEXTO: ${x.onScreenText}`, x.visual && `  VISUAL: ${x.visual}`, x.edit && `  EDICIÓN: ${x.edit}`,
-      !isLong && x.resource?.type && `  RECURSO: ${byId(RESOURCE_TYPES, x.resource.type)?.name || x.resource.type} — ${x.resource.what}${x.resource.anchor ? ` (entra en «${x.resource.anchor}»)` : ''}`].filter(Boolean)),
-    '', `CTA (${s.cta.type}): ${s.cta.text}`,
-    s.verify.length ? `\n⚠ VERIFICAR:\n${s.verify.map((v) => `- ${v.claim} (${v.reason})`).join('\n')}` : '',
-  ].filter((x) => x !== false && x !== undefined);
-  return lines.join('\n');
 }
 
 const sentenceSplit = (t) => String(t || '').split(/(?<=[.!?¿¡…])\s+/).map((x) => x.trim()).filter(Boolean);

@@ -2,7 +2,7 @@
 // 1) PUSH: envía la cola (outbox) con baseVersion para control optimista de concurrencia.
 // 2) El servidor devuelve aplicados + conflictos + cambios remotos desde la última sincronización.
 // 3) PULL: aplica cambios remotos que no choquen con ediciones locales pendientes.
-import { store, meta, conflicts } from '../core/store.js';
+import { store, meta, conflicts, isDemoBrand } from '../core/store.js';
 import { TABLES } from '../core/schema.js';
 import { settings } from '../core/settings.js';
 import { emit } from '../core/events.js';
@@ -36,6 +36,9 @@ export async function syncNow({ silent = false } = {}) {
       let more = false;
       let ops = store.pendingOps();
       do {
+        // Lo de las marcas de demostración no se sube: se retira de la cola sin enviarlo.
+        const demoOps = ops.filter((op) => isDemoBrand(store.recordFor(op)?.brandId)).map((op) => op.opId);
+        if (demoOps.length) { await store.ackOps(demoOps); ops = store.pendingOps().filter((o) => !attempted.has(o.opId)); }
         const batch = ops.slice(0, BATCH);
         batch.forEach((b) => attempted.add(b.opId));
         const payloadOps = batch.map((op) => {

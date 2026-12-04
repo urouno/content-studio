@@ -1,10 +1,10 @@
 // Reglas del flujo Idea → … → Analizado. Un contenido = una idea (id CNT-…); todas las fichas cuelgan de ella.
 import { store } from '../core/store.js';
-import { PIPELINE, statusIndex, defaultBrandConfig, LEGACY_STATUS } from '../core/schema.js';
+import { statusIndex, defaultBrandConfig, LEGACY_STATUS } from '../core/schema.js';
 import { ensureBrandDocs, baseDocId, templateFor } from './branddocs.js';
 import { nowISO, todayISO, clone, similarity, daysBetween } from '../core/utils.js';
-import { normalizeScript, emptyScript, scriptFromStructure } from './scriptkit.js';
-import { STRUCTURES, byId, structureById, PUBLISH_FILTER } from './methodology.js';
+import { normalizeScript } from './scriptkit.js';
+import { structureById, PUBLISH_FILTER } from './methodology.js';
 
 export function brandConfig(brandId) {
   let cfg = store.find('brandConfigs', (c) => c.brandId === brandId);
@@ -69,11 +69,6 @@ export function approvedVersion(ideaId) {
   const s = scriptFor(ideaId);
   return s?.approvedVersionId ? store.get('scriptVersions', s.approvedVersionId) : null;
 }
-export function currentVersion(ideaId) {
-  const s = scriptFor(ideaId);
-  if (!s) return null;
-  return store.get('scriptVersions', s.currentVersionId) || versionsFor(s.id)[0] || null;
-}
 
 export async function ensureScript(idea) {
   let s = scriptFor(idea.id);
@@ -94,12 +89,6 @@ export async function addVersion(idea, data, { origin = 'manual', label = '' } =
   await store.update('scripts', script.id, { currentVersionId: v.id }, { silent: true });
   await advanceTo(idea.id, 'guion');
   return v;
-}
-
-export async function newBlankVersion(idea, structureId = '') {
-  const st = structureById(structureId);
-  const data = st ? scriptFromStructure(idea, st.id) : emptyScript(idea);
-  return addVersion(idea, data, { origin: 'manual', label: st ? `Estructura: ${st.name}` : 'En blanco' });
 }
 
 export async function saveVersionData(versionId, data) {

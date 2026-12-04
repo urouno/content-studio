@@ -115,6 +115,8 @@ export function normalizeInspirationResults(raw, { query = '', platform = 'both'
   const list = Array.isArray(data.videos) ? data.videos : Array.isArray(data.results) ? data.results : [];
   const defaultPlat = platform === 'instagram' ? 'instagram' : 'tiktok';
 
+  // Solo cuenta como enlace real el que vino de la búsqueda web; la IA a veces inventa enlaces de videos.
+  const verified = new Set((sources || []).map((s) => safeUrl(s?.uri || s?.url)).filter(Boolean));
   const videos = list.map((v) => {
     const title = String(v?.title || v?.topic || v?.hook || '').trim();
     if (!title) return null;
@@ -122,7 +124,8 @@ export function normalizeInspirationResults(raw, { query = '', platform = 'both'
     const plat = rawPlat.includes('insta') || rawPlat.includes('reel') ? 'instagram'
       : rawPlat.includes('tiktok') || rawPlat === 'tt' ? 'tiktok'
       : detectVideoPlatform(v?.url) || defaultPlat;
-    const directUrl = safeUrl(v?.url);
+    const aiUrl = safeUrl(v?.url);
+    const directUrl = verified.has(aiUrl) ? aiUrl : '';
     const searchQ = String(v?.searchQuery || title || query).trim();
     const fallbackUrl = plat === 'instagram'
       ? `https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com/reel ${searchQ}`)}`
@@ -133,6 +136,8 @@ export function normalizeInspirationResults(raw, { query = '', platform = 'both'
       creator: String(v?.creator || v?.account || '').trim(),
       url: directUrl || fallbackUrl,
       isDirectUrl: !!directUrl,
+      // Enlace que propuso la IA sin poder comprobarlo (se muestra aparte, con aviso).
+      unverifiedUrl: !directUrl && aiUrl ? aiUrl : '',
       whyItWorks: String(v?.whyItWorks || v?.why || v?.angle || '').trim(),
       adaptationIdea: String(v?.adaptationIdea || v?.idea || '').trim(),
     };

@@ -52,7 +52,7 @@ function instalar() {
   return token;
 }
 
-var VERSION = '1.8.0';
+var VERSION = '1.8.1';
 var BASE = ['id', 'brandId', 'createdAt', 'updatedAt', 'deletedAt', 'version', 'updatedBy'];
 var SERVER_COLS = ['syncedAt'];
 var MAX_CELL = 49000;
@@ -398,6 +398,16 @@ function countAi_(user) {
     props.setProperty(key, String(n + 1));
     if (Math.random() < 0.05) cleanupCounters_(props, day);
   } finally { lock.releaseLock(); }
+  return key;
+}
+// Devuelve la solicitud al contador cuando ningún proveedor respondió (no gasta el límite diario).
+function refundAi_(key) {
+  var props = PropertiesService.getScriptProperties();
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var n = Number(props.getProperty(key) || 0);
+    if (n > 0) props.setProperty(key, String(n - 1));
+  } finally { lock.releaseLock(); }
 }
 function cleanupCounters_(props, day) {
   var all = props.getProperties();
@@ -426,7 +436,17 @@ function aiGenerate_(user, req) {
     throw err_('AI_NOT_CONFIGURED', 'Ningún proveedor de IA tiene clave: añade al menos una en las propiedades del script (' +
       chain.map(function (c) { return aiKeyName_(c.provider); }).join(', ') + ').');
   }
-  countAi_(user);
+  var counterKey = countAi_(user);
+  try {
+    return aiTryChain_(chain, ready, b, maxTokens);
+  } catch (x) {
+    refundAi_(counterKey);
+    throw x;
+  }
+}
+
+/** Prueba los proveedores en orden hasta que uno responda. */
+function aiTryChain_(chain, ready, b, maxTokens) {
   var tries = [];
   chain.forEach(function (c) { if (!aiConfigured_(c.provider)) tries.push({ provider: c.provider, status: 0, message: 'sin clave' }); });
   var lastErr = null;

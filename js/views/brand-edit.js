@@ -2,7 +2,7 @@
 // de las skills editar-reels-claude y animar-reels-claude (Mi estilo/marcas/<marca>.json + su guía corta).
 // Lo que cambia en cada video (cuántos gráficos, escenas, música concreta) se elige en cada contenido.
 import { store } from '../core/store.js';
-import { icon, toast, modal, renderFields, readFields, bindAutosave, withBusy } from '../core/ui.js';
+import { icon, toast, modal, renderFields, bindAutosave, withBusy } from '../core/ui.js';
 import { esc, download, copyText, fmtRelative } from '../core/utils.js';
 import { brandConfig } from '../services/workflow.js';
 import * as F from '../services/folder.js';

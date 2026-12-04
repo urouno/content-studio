@@ -328,16 +328,6 @@ Devuelve JSON: {"title": "título interno", "topic": "", "lengthMode": "${length
  "why": "por qué debería funcionar (hipótesis)", "risk": "qué podría fallar", "cta": "si el objetivo es vender: Comenta X y te mando…; si no, vacío"}`;
 }
 
-export function researchPrompt({ topic, idea }) {
-  return `Investiga el tema "${topic}" para preparar un video de la marca${idea ? ` (idea: ${idea.title})` : ''}.
-Entrega en Markdown breve:
-1. Preguntas frecuentes reales del público sobre el tema.
-2. Mitos o errores comunes (indica la fuente si la tienes).
-3. Datos verificables útiles, cada uno con su fuente. Si no tienes fuente, márcalo como "sin verificar".
-4. Ángulos de video posibles (lente propia) con el patrón de hook sugerido.
-5. Qué NO afirmar sin comprobar.`;
-}
-
 export function inspirationPrompt({ query = '', platform = 'both', brandName = '', sector = '', pillars = [] } = {}) {
   const platText = platform === 'tiktok' ? 'TikTok'
     : platform === 'instagram' ? 'Instagram Reels'

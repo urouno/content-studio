@@ -70,7 +70,6 @@ function addUsage(tokens = 0, provider = '') {
 
 /** Nombre del proveedor que respondió la última vez (o el primero de la cadena). */
 export const providerName = () => providerInfo(lastProvider || aiChain()[0]).name;
-export const currentModel = () => modelFor(aiChain()[0]);
 
 function friendlyError(status, msg = '') {
   const p = providerName();

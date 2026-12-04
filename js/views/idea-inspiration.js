@@ -116,6 +116,7 @@ export function openInspirationModal({ onSaved } = {}) {
                 <a class="btn btn-sm btn-ghost insp-open" href="${esc(v.url)}" target="_blank" rel="noopener">${icon('external', 'ic-sm')}${v.isDirectUrl ? 'Ver video' : 'Buscar similar'}</a>
               </div>
               <p class="insp-card-t">${esc(v.title)}</p>
+              ${v.unverifiedUrl ? `<p class="xs muted" style="margin:0"><a href="${esc(v.unverifiedUrl)}" target="_blank" rel="noopener">Enlace que sugirió la IA</a> · sin verificar, puede no existir</p>` : ''}
               ${v.whyItWorks ? `<p class="insp-card-why"><b>Por qué funciona:</b> ${esc(v.whyItWorks)}</p>` : ''}
               ${v.adaptationIdea ? `<div class="insp-adapt"><span class="xs"><b>Idea para ${esc(brand?.name || 'tu marca')}:</b> ${esc(v.adaptationIdea)}</span></div>` : ''}
               <div class="insp-card-f">

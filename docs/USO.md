@@ -62,7 +62,7 @@ La agencia de referencia recomienda trabajar **por rondas**: preparar unos 8 vid
 ## Edición con la skill de reels (Claude Code)
 
 Content Studio prepara el trabajo de las skills `editar-reels-claude` y `animar-reels-claude`, que corren en tu
-computadora con Claude Code. Plan completo en [PLAN_INTEGRACION_EDICION.md](PLAN_INTEGRACION_EDICION.md).
+computadora con Claude Code.
 
 1. **Conecta la carpeta** «Reels con Claude» en *Ajustes → Carpeta de reels* (Chrome, Edge o Brave con
    `brave://flags/#file-system-access-api` activado). El navegador vuelve a pedir permiso en cada sesión.

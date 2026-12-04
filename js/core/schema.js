@@ -1,8 +1,6 @@
 // Modelo de datos. Cada tabla local (IndexedDB) corresponde 1:1 con una hoja de Google Sheets.
 // Mantener sincronizado con apps-script/Code.gs (TABLES) y docs/GOOGLE_SHEETS.md.
 
-export const BASE_COLUMNS = ['id', 'brandId', 'createdAt', 'updatedAt', 'deletedAt', 'version', 'updatedBy'];
-
 export const TABLES = {
   brands: { sheet: 'Marcas', prefix: 'MRC', cols: ['name', 'description', 'sector', 'valueProp', 'products', 'businessGoals', 'audience', 'painPoints', 'color', 'status', 'logoAssetId'] },
   brandConfigs: { sheet: 'ConfigMarca', prefix: 'CFG', cols: ['voice', 'visual', 'strategy'], json: ['voice', 'visual', 'strategy'] },
@@ -45,13 +43,6 @@ export const statusIndex = (s) => PIPELINE.findIndex((p) => p.id === s);
 export const statusInfo = (s) => ALL_STATUSES.find((p) => p.id === s) || PIPELINE[0];
 // Estados antiguos que ya no existen y su equivalente actual.
 export const LEGACY_STATUS = { edicion: 'grabado' };
-
-export const PRIORITIES = [
-  { id: 1, name: 'Alta' }, { id: 2, name: 'Media' }, { id: 3, name: 'Baja' },
-];
-export const DIFFICULTIES = [
-  { id: 'facil', name: 'Fácil de grabar' }, { id: 'media', name: 'Media' }, { id: 'dificil', name: 'Difícil' },
-];
 
 // Métricas registrables. `platforms` limita dónde están disponibles (null = todas).
 export const METRICS = [

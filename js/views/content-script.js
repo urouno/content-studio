@@ -1,7 +1,7 @@
 // Pestaña Guion: el guion final, listo para grabar. Si la IA dio varias opciones, se elige una y se aprueba.
 // Se puede corregir cualquier texto a mano (se guarda solo). Sin tiempos por bloque: solo lo que se dice y cómo se graba.
 import { store } from '../core/store.js';
-import { icon, toast, modal, withBusy, confirmDialog, emptyState, setSaving } from '../core/ui.js';
+import { icon, toast, modal, withBusy, confirmDialog, setSaving } from '../core/ui.js';
 import { esc, clone, deepSet, debounce, copyText, download } from '../core/utils.js';
 import { PLATFORMS, byId } from '../services/methodology.js';
 import { scriptStats, normalizeScript, spokenText, localEvaluate, SHOTS, SHOT_LABELS } from '../services/scriptkit.js';

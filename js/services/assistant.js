@@ -106,11 +106,6 @@ export async function aiDevelopIdea(idea, refs = []) {
   };
 }
 
-export async function aiResearch(brandId, topic, idea) {
-  const r = await generate({ task: 'investigacion', system: P.systemPrompt(brandCtx(brandId, 'investigacion'), 'investigador de contenido', { compact: true }), prompt: P.researchPrompt({ topic, idea }), json: false, grounding: true, temperature: 0.4 });
-  return { text: r.text, sources: r.sources };
-}
-
 export async function aiInspiration(brandId, { query = '', platform = 'both' } = {}) {
   const ctx = brandCtx(brandId, 'ideas');
   const { normalizeInspirationResults } = await import('./inspiration.js');
