@@ -143,7 +143,29 @@ Así cada video cumple tres funciones a la vez: enseña algo (valor), demuestra 
 
 ---
 
-## 6. Cómo monetizar: comparando tus tres opciones
+## 6. Tus siete apps: «Una decisión menos»
+
+Tus apps tienen algo en común: **cada una quita una decisión o un recordatorio de tu cabeza.** Ese es el nombre de tu colección y una serie de contenido.
+
+| App | Decisión que quita |
+|---|---|
+| Ropa | ¿Qué me pongo? |
+| Foco | ¿Qué hago hoy? |
+| Lentes | ¿Cuándo cambio mis lentes? ¿Cuál es mi graduación? |
+| Calendario en pareja | ¿Cuándo nos vemos? ¿Quién hace qué? |
+| Alimentación | ¿Qué como hoy? |
+| Carro | ¿Qué le toca al carro? |
+| Creación de contenido | ¿Qué publico? (para creadores; se enseña en público) |
+
+Esto convierte tu suscripción futura en una idea clara: **«Todas mis herramientas para decidir menos, en una sola cuenta».**
+
+**Orden recomendado:** ropa → Foco → lentes → calendario en pareja → alimentación → carro. La de creación de contenido va aparte porque es para otro público. **Una app nueva a la vez**: lanzar siete a medias iría contra tu mensaje.
+
+El detalle técnico (cómo pasar de Sheets y GitHub Pages a algo que pueda usar y pagar más gente) está en [`plan-tecnico-micro-apps.md`](plan-tecnico-micro-apps.md).
+
+---
+
+## 7. Cómo monetizar: comparando tus tres opciones
 
 | Opción | A favor | En contra | Veredicto |
 |---|---|---|---|
@@ -174,7 +196,7 @@ Tu audiencia se divide de forma natural en dos grupos:
 
 ---
 
-## 7. De audiencia a comunidad
+## 8. De audiencia a comunidad
 
 Seguidores son personas que te ven. **Comunidad son personas que se ven entre sí y participan en lo que construyes.** Tu ventaja es que tu contenido ya se presta a eso: tus apps pueden nacer de los problemas de tu audiencia.
 
@@ -199,17 +221,35 @@ La gente no solo te sigue: **ve su problema convertido en herramienta.** Eso es 
 ### Autoridad sin pose de gurú
 Tu autoridad no viene de títulos, viene de **evidencia**: apps que funcionan, procesos enseñados de principio a fin, errores mostrados sin filtros y, con el tiempo, números reales (personas que usan tus apps). Esa autoridad se construye video a video y no se puede copiar.
 
-### Un canal propio (sin sumar ruido)
-TikTok e Instagram son prestados: el algoritmo decide quién te ve. El Laboratorio debe vivir en algo tuyo y tranquilo: una **lista de correo** («una carta, una herramienta» cada semana o cada dos) o un **canal de difusión**. Evita grupos con cientos de notificaciones: sería ir contra tu propia marca.
+### El canal de El Laboratorio: una lista de correo
+
+TikTok e Instagram son prestados: el algoritmo decide quién te ve. El Laboratorio necesita un lugar tuyo. Comparé las opciones:
+
+| Canal | A favor | En contra |
+|---|---|---|
+| **Lista de correo** | Es tuya (si cambias de herramienta te llevas los contactos); el mismo correo será la cuenta de tus apps; sirve para lanzar y cobrar; la gente responde con calma | Hay que escribir algo cada semana o cada dos |
+| Canal de WhatsApp | Muy usado en Latinoamérica | Solo va en un sentido (reacciones y encuestas); no sabes quién te sigue ni puedes llevarte la lista |
+| Canal de difusión de Instagram | Fácil de unirse desde tus videos | También es prestado y va en un sentido |
+| Discord, Telegram o grupos | Mucha conversación | Mucho ruido y notificaciones: va contra tu marca y exige moderar |
+
+**Recomendación: una lista de correo como casa de El Laboratorio.** La razón más fuerte: el correo con el que alguien se une al Laboratorio es el mismo con el que después entra a tus apps y, si un día paga, con el que paga. Todo se conecta.
+
+**Cómo hacerla:**
+- **Herramienta:** **MailerLite** o **Kit** (antes ConvertKit): las dos tienen plan gratuito para empezar, formularios y automatizaciones sencillas.
+- **Formato «una carta, una herramienta»:** cada una o dos semanas, un correo corto con una reflexión, una app o mejora y **una pregunta** («¿qué te quita la calma esta semana?»). Las respuestas son tus próximas apps.
+- **Bienvenida automática:** quién eres, en qué crees, qué es El Laboratorio y el enlace a la app de ropa en beta.
+- **Votaciones:** un enlace a un formulario (puede ser un Google Form) para votar la siguiente app.
+- **Desde los videos:** «Comenta LAB» → mensaje directo con el enlace al formulario de la lista.
+- **Más adelante,** si tu audiencia vive en Instagram, puedes sumar un canal de difusión como avisos rápidos, pero la casa sigue siendo el correo.
 
 ### Qué medir (en vez de seguidores)
 Comentarios con historias propias, compartidos, mensajes directos, personas que entran a El Laboratorio, propuestas recibidas y personas que siguen usando una app después de una semana. El módulo de **Resultados** de Content Studio te ayuda a ver qué pilar genera cada cosa.
 
 ---
 
-## 8. Qué revisar antes de importar
+## 9. Qué revisar antes de importar
 
 - **Nombre:** cambia «Mi marca personal» por tu nombre o el de tu marca.
-- **Todo lo que diga «por confirmar»:** objetivos, ofertas, nombre de la comunidad, enlaces de las apps, datos y testimonios. La IA de la app tiene reglas para no inventar datos, así que mientras no los llenes no los usará.
+- **Todo lo que diga «por confirmar»:** objetivos, ofertas, nombre de la comunidad, enfoque de la app del carro, tu relación con la oftalmología, datos y testimonios. La IA de la app tiene reglas para no inventar datos, así que mientras no los llenes no los usará.
 - **Género gramatical:** la historia en primera persona está escrita en masculino genérico, como tus notas («estar cansado», «estás saturado»). Ajústala si lo prefieres de otra forma.
 - **Redes y frecuencia:** propuse 9–10 publicaciones por semana (TikTok, Instagram, Shorts, YouTube largo cada 2 semanas y LinkedIn). Bájalo si te satura: sería contradecir tu propia marca.

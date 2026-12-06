@@ -22,8 +22,15 @@ Te ayudo a convertir el ruido de tu cabeza en sistemas simples y honestos, desde
 
 ### Productos y servicios
 - **Contenido gratuito en redes:** reflexiones sobre saturación mental, sistemas simples que uso de verdad y procesos de creación de apps con Claude.
-- **Micro apps propias (en beta):** herramientas sencillas hechas con Claude para quitar ruido mental, empezando por la app de ropa (combinaciones y análisis de color). Por confirmar: cuáles están disponibles, en qué enlace y si son gratuitas.
-- **El Laboratorio (nombre provisional):** comunidad gratuita donde se proponen problemas, se prueban las apps antes que nadie y se vota qué construir después. Por confirmar: canal (lista de correo o canal de difusión).
+- **Micro apps propias, «una decisión menos»:** herramientas sencillas hechas con Claude; cada una quita una decisión o un recordatorio diario. Hoy son de uso personal; ninguna está abierta al público todavía.
+  - App de ropa (qué me pongo): existe y la uso.
+  - Foco (qué hago hoy): organización.
+  - App de lentes (cuándo toca): cambio de lentes de contacto, graduación y citas con el oftalmólogo.
+  - Calendario en pareja (cuándo nos vemos): agenda y pendientes compartidos.
+  - App de alimentación (qué como): planeación de comidas y lista del súper.
+  - App del carro (qué le toca al carro): por confirmar el enfoque.
+  - App de creación de contenido: la uso para crear este contenido.
+- **El Laboratorio (nombre provisional):** comunidad gratuita en una lista de correo donde se proponen problemas, se prueban las apps antes que nadie y se vota qué construir después.
 - **Ofertas de pago:** por confirmar. Todavía no hay productos ni precios definidos: no mencionar ninguna oferta de pago hasta que esté aquí.
 
 ### Objetivos comerciales
@@ -167,6 +174,8 @@ Me inspiran creadores que muestran su proceso real con errores, hablan despacio 
 - No prometer productividad, dinero ni resultados garantizados por usar una herramienta o una app.
 - No decir que la IA lo hace todo sola: siempre mostrar que hay que revisar, probar y corregir.
 - No afirmar que un análisis de color hecho con IA es definitivo o profesional: es una guía que depende de la luz y de la foto.
+- App de lentes: no dar indicaciones médicas sobre la vista ni sobre el uso de lentes de contacto; los tiempos de cambio y la graduación los indica el oftalmólogo o el fabricante. La app solo recuerda.
+- App de alimentación: no dar consejos de nutrición, dietas ni promesas de bajar de peso; la app ayuda a planear comidas y la lista del súper, nada más.
 
 #### Temas vetados
 - Juzgar o ridiculizar tonos de piel, tipos de cuerpo o la forma de vestir de otras personas.
@@ -175,6 +184,7 @@ Me inspiran creadores que muestran su proceso real con errores, hablan despacio 
 
 #### Requisitos legales y del sector
 - No compartir datos personales ni fotos de otras personas sin permiso, especialmente al hacer análisis de color.
+- La graduación, la alimentación y la agenda en pareja son datos personales sensibles: no mostrarlos en pantalla sin permiso y explicar siempre dónde se guardan.
 - Al recomendar herramientas de pago, indicarlo con claridad; si hay patrocinio o enlace de afiliado, declararlo.
 
 #### Datos que siempre hay que verificar
@@ -190,13 +200,20 @@ Me inspiran creadores que muestran su proceso real con errores, hablan despacio 
 
 #### Catálogo
 - **Contenido gratuito:** videos cortos, tutoriales largos y publicaciones sobre mente saturada, sistemas honestos y apps hechas con Claude.
-- **Micro apps en beta:** la app de ropa (combinaciones con lo que ya tienes y análisis de color orientativo) y otras herramientas por confirmar. Mencionarlas solo como beta y sin precio.
+- **Micro apps «una decisión menos»** (hoy de uso personal; mencionarlas como «en construcción» o «beta», nunca con precio):
+  - **App de ropa:** combinaciones con la ropa que ya tienes y análisis de color orientativo. Existe.
+  - **Foco:** organización simple del día, sin culpa.
+  - **App de lentes:** recordatorio de cambio de lentes de contacto, graduación a la mano y próxima cita con el oftalmólogo.
+  - **Calendario en pareja:** agenda y pendientes compartidos para repartir la carga mental.
+  - **App de alimentación:** planear comidas de la semana y generar la lista del súper.
+  - **App del carro:** por confirmar el enfoque.
+  - **App de creación de contenido:** la herramienta con la que creo mi contenido; se enseña en público (no se ofrece por ahora).
 - **El Laboratorio (nombre provisional):** comunidad gratuita para proponer problemas, probar apps antes que nadie y votar la siguiente herramienta.
 - **Ofertas de pago:** por confirmar. Ideas en validación (no mencionarlas como disponibles): plan de pago de la app con más uso (funciones de comodidad, el núcleo sigue gratis), suscripción a todas las herramientas, taller «Construye tu propia app con Claude» y kit de etiquetas NFC.
 
 #### Beneficios por producto
 - **Contenido gratuito** → entiendes que no eres flojo, ves un sistema real y lo adaptas → menos ruido mental desde hoy.
-- **Micro apps** → la decisión repetida (qué me pongo, dónde anoto esto) la toma la herramienta → una cosa menos en la cabeza cada día.
+- **Micro apps** → la decisión repetida (qué me pongo, qué como, cuándo cambio mis lentes) la toma la herramienta → una cosa menos en la cabeza cada día.
 - **El Laboratorio** → tu problema puede convertirse en la siguiente app → te sientes parte de lo que se construye.
 
 #### Producto estrella y producto de entrada
@@ -308,6 +325,7 @@ Sistemas simples para mentes saturadas: menos ruido en tu cabeza, sin culpa y si
 - **Ordenar para respirar:** el orden no es lo contrario de la creatividad, es lo que la detona.
 - **Simple antes que perfecto:** un sistema que entiendes vale más que una plantilla bonita.
 - **Tecnología solo si quita ruido:** y si la necesitas, puedes construirla tú con Claude.
+- **Una decisión menos:** cada app que construyo quita una sola decisión o un solo recordatorio de tu cabeza.
 
 #### Argumentario por producto
 - **Micro apps:** no son «otra app de productividad»: cada una resuelve un solo problema que conté en un video y la construí porque yo lo tenía. El núcleo es gratis; si algún día pagas, es por comodidad, nunca por quitarte algo que ya usabas.
@@ -321,7 +339,7 @@ Sistemas simples para mentes saturadas: menos ruido en tu cabeza, sin culpa y si
 #### Llamadas a la acción y siguiente paso
 - Descubrimiento: guardar o compartir con alguien que «se cree flojo».
 - Consideración: probar la micro app del video (enlace en el perfil) o comentar «APP» para recibirla por mensaje directo.
-- Pertenencia: comentar «LAB» para entrar a El Laboratorio, proponer un problema y probar las apps antes que nadie.
+- Pertenencia: comentar «LAB» para recibir el enlace de El Laboratorio (lista de correo), proponer un problema y probar las apps antes que nadie.
 - Decisión: por confirmar (plan de pago o precio de miembro fundador, solo para quien ya está en El Laboratorio).
 - Regla: cada video tiene UN siguiente paso, nunca varios a la vez.
 
@@ -336,7 +354,8 @@ Sistemas simples para mentes saturadas: menos ruido en tu cabeza, sin culpa y si
 Fase 1 (hipótesis, por confirmar): durante 3 meses, publicar de forma constante y medir comunidad, no seguidores: comentarios, compartidos, mensajes directos, personas que entran a El Laboratorio y personas que usan la app de ropa más de una semana.
 
 #### Productos o servicios a priorizar
-1. Serie de la app de ropa (lógica, análisis de color y combinaciones) como puerta de entrada a «Lo construí con Claude».
+1. Serie de la app de ropa (lógica, análisis de color y combinaciones) como puerta de entrada a «Lo construí con Claude». Es la primera app candidata a abrirse al público.
+   Orden propuesto para las demás: Foco, app de lentes y calendario en pareja; después alimentación y carro. Una app nueva a la vez.
 2. Contenido de «Mente saturada» para alcance e identificación.
 3. Serie «Tú propones, yo construyo» para convertir comentarios en participación y en ideas de apps.
 
@@ -393,6 +412,10 @@ Por confirmar con resultados. Hipótesis: «No estás procrastinando, estás sat
 - Mi regla: si una app no me quita ruido, la borro.
 - Fatiga de decisión: por qué elegir ropa en la mañana cansa.
 - Cómo uso una racha de hiperfoco para terminar una app sin quemarme.
+- La app de lentes: lo que se me olvida como persona que usa lentes (historia propia).
+- Calendario en pareja: la carga mental invisible y cómo repartirla.
+- ¿Qué como hoy?: la decisión que más se repite al día y cómo la quité.
+- Por qué no quiero 7 apps de productividad, sino 7 apps que me quiten una decisión cada una.
 
 #### Series y formatos recurrentes
 - «Lo construí con Claude» (apps y herramientas, de la idea al resultado).
@@ -401,6 +424,7 @@ Por confirmar con resultados. Hipótesis: «No estás procrastinando, estás sat
 - «Armario mínimo» (la app de ropa, color y combinaciones).
 - «Tú propones, yo construyo» (un comentario de la comunidad se convierte en una micro app; se muestra el comentario y el proceso).
 - «Notas del Laboratorio» (qué votó la comunidad, qué se mejoró y qué se descartó, con honestidad).
+- «Una decisión menos» (cada episodio, una de mis apps resolviendo una decisión diaria).
 
 #### Enfoque por etapa del embudo
 - Descubrimiento: frases ADN y situaciones reconocibles (mente saturada).
@@ -421,12 +445,14 @@ Por confirmar.
 Por confirmar.
 
 #### Certificaciones, formación y autoridad
-Autoridad por experiencia propia: apps construidas con Claude (app de ropa con análisis de color y combinaciones) y sistemas que uso a diario en Google Sheets.
+Autoridad por experiencia propia: apps construidas con Claude que uso a diario (app de ropa con análisis de color y combinaciones, app de creación de contenido) y sistemas en Google Sheets. Experiencia propia con lentes, base de la app de lentes (por confirmar el detalle: lentes de contacto, lentes oftálmicos o formación profesional en oftalmología).
 
 #### Demostraciones posibles
 - Grabación de pantalla de la app de ropa sugiriendo combinaciones.
 - Análisis de color con Claude con la misma foto en luz natural y luz artificial.
 - Etiqueta NFC: acercar el teléfono y que se abra el mensaje del regalo o el outfit del día.
+- Etiqueta NFC en el estuche de los lentes que abre la app de lentes.
+- Mis apps en la pantalla de inicio del teléfono: «estas son las decisiones que ya no tomo».
 - Mi Google Sheets real, antes y después.
 - Lista a mano antes de dormir: todo lo que saqué de la cabeza.
 
