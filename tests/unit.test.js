@@ -1079,3 +1079,13 @@ test('puente de guiones: prompt incluye redes heredadas, duración, objetivo, c�
   assert.match(prompt, /Cómo se graba:\*\* Producto con voz en off/);
   assert.match(prompt, /Indicaciones y contexto del creador:\*\* Comparar aceite viejo negro vs nuevo/);
 });
+
+test('ficha de marca .md: la ficha de marca personal de ejemplo se importa completa y sin avisos', async () => {
+  const { parseBrandSheet } = await import('../js/services/brand-sheet.js');
+  const parsed = parseBrandSheet(readFileSync(new URL('../examples/ficha-marca-personal.md', import.meta.url), 'utf8'));
+  assert.equal(parsed.warnings.length, 0);
+  assert.equal(parsed.summary.pillars, 4);
+  assert.equal(parsed.summary.activePlatforms, 5);
+  assert.equal(parsed.summary.docsWithContent, DOC_TEMPLATES.length);
+  assert.ok(parsed.hooks.every((h) => h.status !== 'aprobado' || h.patternId));
+});
