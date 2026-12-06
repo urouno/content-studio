@@ -22,10 +22,12 @@ Te ayudo a convertir el ruido de tu cabeza en sistemas simples y honestos, desde
 
 ### Productos y servicios
 - **Contenido gratuito en redes:** reflexiones sobre saturación mental, sistemas simples que uso de verdad y procesos de creación de apps con Claude.
+- **Micro apps propias (en beta):** herramientas sencillas hechas con Claude para quitar ruido mental, empezando por la app de ropa (combinaciones y análisis de color). Por confirmar: cuáles están disponibles, en qué enlace y si son gratuitas.
+- **El Laboratorio (nombre provisional):** comunidad gratuita donde se proponen problemas, se prueban las apps antes que nadie y se vota qué construir después. Por confirmar: canal (lista de correo o canal de difusión).
 - **Ofertas de pago:** por confirmar. Todavía no hay productos ni precios definidos: no mencionar ninguna oferta de pago hasta que esté aquí.
 
 ### Objetivos comerciales
-Por confirmar. Hipótesis para los primeros 3 meses: construir una comunidad que se identifique con el mensaje (seguidores y guardados), validar con comentarios y mensajes directos qué piden más (sistemas simples o apps con IA) y reunir una lista de interesados para una primera oferta.
+Por confirmar. Hipótesis por fases: (1) meses 1–3, crear comunidad y llevarla a El Laboratorio (lista propia), con las micro apps gratis en beta como siguiente paso de cada video; (2) meses 3–6, profesionalizar la app con más uso real y lanzarla con plan gratuito y plan de pago, con precio de miembro fundador para la comunidad; (3) a partir del mes 6, suscripción a todas las herramientas y taller para quien quiera construir las suyas.
 
 ### Público objetivo
 Personas creativas de 22 a 40 años (diseñadores, creadores de contenido, emprendedores, freelancers, estudiantes) con muchas ideas a la vez, que se sienten dispersas o «flojas», han probado apps y plantillas de productividad sin éxito y les da curiosidad la IA pero creen que crear una app es solo para programadores. Nivel de conocimiento: familiar con la tecnología como usuarias, nuevas en crear herramientas propias.
@@ -118,7 +120,7 @@ No estás procrastinando. Estás saturado. Tu cabeza lleva todo el día abriendo
 - **Palabras por minuto:** 140
 
 ### Notas estratégicas
-El hilo que une todo: la tecnología solo entra si quita ruido. Cada video de apps debe empezar por el problema humano (no sé qué ponerme, se me olvidan las ideas) y no por la herramienta.
+Embudo: video (dolor e identificación) → micro app gratis o El Laboratorio → plan de pago cuando exista. El hilo que une todo: la tecnología solo entra si quita ruido. Cada video de apps debe empezar por el problema humano (no sé qué ponerme, se me olvidan las ideas) y no por la herramienta.
 
 ## 6. Hooks y CTA
 
@@ -130,6 +132,7 @@ El hilo que une todo: la tecnología solo entra si quita ruido. Cada video de ap
 | Tengo el clóset lleno y nada que ponerme, así que hice una app | Narrado | G15 · Problema del creador | Aprobado | Puente entre mente saturada y apps |
 | No sé programar y esta app la hice en una tarde con Claude | Narrado | G18 · Resultado primero | Aprobado | Mostrar la app funcionando en el segundo 0 |
 | Mi sistema no es aesthetic. Es honesto. | Visual | G6 · Esto es X y esto es Y | Aprobado | Pantalla dividida: plantilla bonita vs. mi Sheet real |
+| Me pidieron en comentarios una app para esto, así que la hice | Narrado | G18 · Resultado primero | Aprobado | Serie «Tú propones, yo construyo»: mostrar el comentario en pantalla |
 | Hola, hoy les voy a enseñar a ser más productivos | Narrado |  | Evitar | Contradice el ADN: no vendemos productividad |
 
 ### CTA
@@ -140,6 +143,9 @@ El hilo que une todo: la tecnología solo entra si quita ruido. Cada video de ap
 | ¿Qué te gustaría que construyera para quitarte ruido? Te leo. | Comentarios | Aprobado |
 | Comenta «SISTEMA» y te mando cómo armé el mío (para entenderlo, no para copiarlo). | Mensajes directos | Aprobado |
 | No te pierdas la parte 2 de cómo hice mi app de ropa. | Seguidores | Aprobado |
+| La app que te enseñé es gratis mientras está en beta: el enlace está en mi perfil. | Visitas al sitio | Aprobado |
+| Comenta «LAB» y te mando cómo entrar al Laboratorio para probar las apps antes que nadie. | Mensajes directos | Aprobado |
+| Cuéntame en comentarios qué te quita la calma. Si se repite, lo construyo y te lo enseño. | Comentarios | Aprobado |
 | Sé disciplinado y deja de poner excusas. | Comentarios | Evitar |
 
 ## 7. Referencias
@@ -184,14 +190,18 @@ Me inspiran creadores que muestran su proceso real con errores, hablan despacio 
 
 #### Catálogo
 - **Contenido gratuito:** videos cortos, tutoriales largos y publicaciones sobre mente saturada, sistemas honestos y apps hechas con Claude.
-- **Ofertas de pago:** por confirmar. Ideas en validación (no mencionarlas como disponibles): guía de «Mi sistema honesto en Google Sheets», guía de prompts para crear tu primera app con Claude, taller «Tu primera app en una tarde» y la app de ropa.
+- **Micro apps en beta:** la app de ropa (combinaciones con lo que ya tienes y análisis de color orientativo) y otras herramientas por confirmar. Mencionarlas solo como beta y sin precio.
+- **El Laboratorio (nombre provisional):** comunidad gratuita para proponer problemas, probar apps antes que nadie y votar la siguiente herramienta.
+- **Ofertas de pago:** por confirmar. Ideas en validación (no mencionarlas como disponibles): plan de pago de la app con más uso (funciones de comodidad, el núcleo sigue gratis), suscripción a todas las herramientas, taller «Construye tu propia app con Claude» y kit de etiquetas NFC.
 
 #### Beneficios por producto
 - **Contenido gratuito** → entiendes que no eres flojo, ves un sistema real y lo adaptas → menos ruido mental desde hoy.
+- **Micro apps** → la decisión repetida (qué me pongo, dónde anoto esto) la toma la herramienta → una cosa menos en la cabeza cada día.
+- **El Laboratorio** → tu problema puede convertirse en la siguiente app → te sientes parte de lo que se construye.
 
 #### Producto estrella y producto de entrada
-- **Producto de entrada:** por confirmar (hipótesis: guía de sistema simple en Google Sheets).
-- **Producto estrella:** por confirmar (hipótesis: taller para crear tu primera app con Claude sin programar).
+- **Producto de entrada:** la versión gratuita de la app de ropa (hipótesis por confirmar).
+- **Producto estrella:** por confirmar (hipótesis: suscripción a todas las herramientas, con precio de miembro fundador para El Laboratorio).
 
 #### Condiciones
 Por confirmar.
@@ -300,7 +310,9 @@ Sistemas simples para mentes saturadas: menos ruido en tu cabeza, sin culpa y si
 - **Tecnología solo si quita ruido:** y si la necesitas, puedes construirla tú con Claude.
 
 #### Argumentario por producto
-Por confirmar cuando existan productos de pago. Mientras tanto, el contenido gratuito invita a guardar, compartir y pedir recursos por mensaje directo.
+- **Micro apps:** no son «otra app de productividad»: cada una resuelve un solo problema que conté en un video y la construí porque yo lo tenía. El núcleo es gratis; si algún día pagas, es por comodidad, nunca por quitarte algo que ya usabas.
+- **El Laboratorio:** no es un grupo más de notificaciones; es poco ruido y mucha participación: propones, pruebas y votas.
+- Ofertas de pago: por confirmar.
 
 #### Respuesta a objeciones
 - «No sé programar» → mostrar en pantalla cómo describo el problema a Claude y cómo pruebo el resultado.
@@ -308,8 +320,10 @@ Por confirmar cuando existan productos de pago. Mientras tanto, el contenido gra
 
 #### Llamadas a la acción y siguiente paso
 - Descubrimiento: guardar o compartir con alguien que «se cree flojo».
-- Consideración: comentar «SISTEMA» o «APP» para recibir el paso a paso por mensaje directo.
-- Decisión: por confirmar (lista de interesados para la primera oferta).
+- Consideración: probar la micro app del video (enlace en el perfil) o comentar «APP» para recibirla por mensaje directo.
+- Pertenencia: comentar «LAB» para entrar a El Laboratorio, proponer un problema y probar las apps antes que nadie.
+- Decisión: por confirmar (plan de pago o precio de miembro fundador, solo para quien ya está en El Laboratorio).
+- Regla: cada video tiene UN siguiente paso, nunca varios a la vez.
 
 #### Frases que sí y frases que no
 - **Sí:** «no es flojera, es saturación», «me organizo para respirar», «lo hice con Claude sin saber programar», «simple antes que perfecto».
@@ -319,11 +333,12 @@ Por confirmar cuando existan productos de pago. Mientras tanto, el contenido gra
 <!-- doc:foco | activo:sí | tareas:ideas, guion, hooks, copies, analisis -->
 
 #### Objetivo del periodo
-Por confirmar. Hipótesis: publicar 3 meses de forma constante, crecer en comunidad y detectar qué pilar genera más guardados y mensajes directos.
+Fase 1 (hipótesis, por confirmar): durante 3 meses, publicar de forma constante y medir comunidad, no seguidores: comentarios, compartidos, mensajes directos, personas que entran a El Laboratorio y personas que usan la app de ropa más de una semana.
 
 #### Productos o servicios a priorizar
 1. Serie de la app de ropa (lógica, análisis de color y combinaciones) como puerta de entrada a «Lo construí con Claude».
 2. Contenido de «Mente saturada» para alcance e identificación.
+3. Serie «Tú propones, yo construyo» para convertir comentarios en participación y en ideas de apps.
 
 #### Promociones, lanzamientos y fechas
 Ninguna por ahora.
@@ -332,7 +347,7 @@ Ninguna por ahora.
 Diciembre: etiquetas NFC como regalo personalizado. Enero: sistemas simples para empezar el año sin propósitos imposibles.
 
 #### Lo que NO toca ahora
-No vender ni anunciar ofertas de pago hasta validarlas con la comunidad.
+No vender ni anunciar ofertas de pago hasta validarlas con la comunidad. No lanzar cursos ni guías de pago genéricas: primero las apps y El Laboratorio.
 
 ### Voz, tono y estilo
 <!-- doc:voz | activo:sí | tareas:guion, hooks, copies, evaluacion -->
@@ -347,7 +362,7 @@ Honestos («Mi sistema no es aesthetic, es honesto»), calmados («Parar tambié
 - **Ante críticas:** tranquilo («No todas las herramientas son para todos»).
 
 #### Vocabulario propio
-«Sistema honesto» (el que entiendes y usas de verdad), «ruido mental» (pensamientos que no se apagan), «listas para soltar», «delivery» (ritmo y silencio al comunicar).
+«Sistema honesto» (el que entiendes y usas de verdad), «ruido mental» (pensamientos que no se apagan), «listas para soltar», «delivery» (ritmo y silencio al comunicar), «El Laboratorio» (la comunidad, nombre provisional), «Tú propones, yo construyo».
 
 #### Lo que evitamos
 Lenguaje de gurú, culpa, exigencia, jerga técnica sin explicar y anglicismos innecesarios.
@@ -384,11 +399,14 @@ Por confirmar con resultados. Hipótesis: «No estás procrastinando, estás sat
 - «Sistema honesto» (muestro un sistema real mío, sin filtros).
 - «No es flojera» (reflexiones cortas a cámara).
 - «Armario mínimo» (la app de ropa, color y combinaciones).
+- «Tú propones, yo construyo» (un comentario de la comunidad se convierte en una micro app; se muestra el comentario y el proceso).
+- «Notas del Laboratorio» (qué votó la comunidad, qué se mejoró y qué se descartó, con honestidad).
 
 #### Enfoque por etapa del embudo
 - Descubrimiento: frases ADN y situaciones reconocibles (mente saturada).
-- Consideración: sistemas reales y procesos de apps con Claude.
-- Decisión: por confirmar (recursos descargables y taller).
+- Consideración: sistemas reales y procesos de apps con Claude, con la micro app como siguiente paso.
+- Pertenencia: «Tú propones, yo construyo» y «Notas del Laboratorio».
+- Decisión: por confirmar (plan de pago de la app con más uso, primero para El Laboratorio).
 
 ### Pruebas, casos y testimonios
 <!-- doc:pruebas | activo:sí | tareas:ideas, guion, copies, evaluacion -->

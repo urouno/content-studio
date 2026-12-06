@@ -131,22 +131,85 @@ Que las mentes creativas y saturadas dejen de culparse y construyan, a su ritmo,
 
 ---
 
-## 5. Escalera de oferta (hipótesis por validar)
+## 5. «¿Y después?»: a dónde lleva cada video
 
-Ninguna de estas ofertas existe todavía; en la ficha están marcadas como **«por confirmar»** para que la IA no las mencione como disponibles. Valídalas con comentarios y mensajes directos antes de crearlas.
+Un video que conecta resuelve la identificación («me pasa lo mismo»), pero si no hay un siguiente paso la persona sigue de largo. La respuesta para tu marca no es una guía en PDF: **ya tienes el siguiente paso, son tus micro apps.**
 
-| Nivel | Oferta posible | Conecta con |
-|---|---|---|
-| Gratis (lead magnet) | Guía «Mi sistema honesto en Google Sheets»: para entenderla, no para copiarla | Sistemas honestos |
-| Entrada | Guía de prompts y pasos: tu primera app con Claude sin programar | Lo construí con Claude |
-| Producto | La app de ropa (beta) o un kit de etiquetas NFC con instrucciones (regalos, clóset, ideas) | App de ropa / NFC |
-| Estrella | Taller «Tu primera app en una tarde»: del problema a la herramienta, incluido cómo testearla | Todo el ADN |
+**El embudo:** video (dolor e identificación) → **micro app gratis** o **El Laboratorio** (tu comunidad) → plan de pago, solo cuando exista y la comunidad lo haya validado.
+
+Así cada video cumple tres funciones a la vez: enseña algo (valor), demuestra que sabes construir (autoridad) y lleva a algo que se usa (producto). La app es el mejor lead magnet que puedes tener porque **resuelve el dolor que acabas de contar**, no lo resume en un PDF.
+
+**Regla:** un solo siguiente paso por video. Si pides «sígueme, comenta, entra al link y únete», la persona no hace nada (y saturarla va contra tu marca).
 
 ---
 
-## 6. Qué revisar antes de importar
+## 6. Cómo monetizar: comparando tus tres opciones
+
+| Opción | A favor | En contra | Veredicto |
+|---|---|---|---|
+| **Suscripción dentro de cada app** | Ingreso recurrente; encaja con «lo construí con Claude» | Una suscripción por cada app pequeña cansa (justo lo que tu marca critica); necesita mucha gente para sumar; cobros, soporte y privacidad | **Sí, pero no por app:** freemium en la app con más uso y, después, **una sola suscripción para todas tus herramientas** |
+| **Cursos** | Ticket más alto, poca infraestructura | Mercado saturado; sin pruebas suena a «otro curso de IA» | **Más adelante y diferente:** un taller para construir tu propia app, cuando ya tengas apps reales con usuarios como prueba |
+| **Guías** | Fáciles de hacer | Trilladas, como dices; valen poco y no te diferencian | **No como producto.** Como mucho, material de apoyo dentro de la app o del taller |
+
+### Recomendación: «apps primero, enseñar después»
+
+Tu audiencia se divide de forma natural en dos grupos:
+1. **Quienes quieren el resultado** (no pensar qué ponerse, soltar ideas). Les vendes **la herramienta**. Son la mayoría.
+2. **Quienes quieren aprender a construir** sus propias apps. Les vendes **el taller**. Son menos, pero pagan más, y tus apps son tu portafolio.
+
+### Ruta por fases (hipótesis por validar)
+
+| Fase | Qué haces | Qué mides | Ingresos |
+|---|---|---|---|
+| **1 · Meses 1–3: audiencia y laboratorio** | Publicas con constancia, cada video lleva a una micro app gratis en beta o a El Laboratorio. Serie «Tú propones, yo construyo». | Comentarios, compartidos, mensajes directos, personas en El Laboratorio y **qué app se sigue usando después de una semana** | Ninguno (a propósito) |
+| **2 · Meses 3–6: profesionalizar UNA app** | Eliges la app con más uso real (probablemente la de ropa), la pules y lanzas plan gratuito + plan de pago. Precio de **miembro fundador** solo para El Laboratorio. | Cuántos pasan a pagar y cuántos siguen al mes siguiente | Primeros ingresos recurrentes |
+| **3 · Mes 6 en adelante: ampliar** | Una suscripción para todas tus herramientas + taller «Construye tu propia app con Claude» + kits NFC físicos si hay demanda | Ingreso por persona y abandono | Suscripción + taller + productos |
+
+### Cuidados al cobrar por tus apps (coherentes con tu marca)
+- **El núcleo siempre gratis.** Que se pague la comodidad (guardar el armario completo, sincronizar, etiquetas NFC configuradas), nunca quitarle algo a quien ya lo usaba.
+- **Sin trampas de suscripción:** cancelar en un clic y, si puedes, una opción de pago único. «No todo necesita una suscripción» es tu discurso aplicado a ti.
+- **Empieza como app web** (como Content Studio): sin tiendas de apps, sin comisiones de tienda y lista en días. Las tiendas, después, si hay demanda.
+- **Privacidad:** el análisis de color usa fotos de la cara. Explica dónde se guardan y bórralas si no hacen falta; cuidar a tu comunidad también es contenido.
+- **Antes de construir pagos,** valida con una lista de espera: si nadie se apunta, te ahorraste semanas.
+
+---
+
+## 7. De audiencia a comunidad
+
+Seguidores son personas que te ven. **Comunidad son personas que se ven entre sí y participan en lo que construyes.** Tu ventaja es que tu contenido ya se presta a eso: tus apps pueden nacer de los problemas de tu audiencia.
+
+### La mecánica central: «Tú propones, yo construyo»
+1. En los videos de «Mente saturada» preguntas: *«¿Qué te quita la calma todos los días?»*
+2. Eliges un comentario que se repite y lo **muestras en pantalla** con el nombre de quien lo escribió (con permiso).
+3. Construyes la micro app con Claude y lo enseñas (proceso, errores y resultado).
+4. Esa persona y quienes comentaron lo mismo la **prueban primero** en El Laboratorio.
+5. En «Notas del Laboratorio» cuentas qué votaron, qué mejoraste y qué descartaste.
+
+La gente no solo te sigue: **ve su problema convertido en herramienta.** Eso es pertenencia, y además te da investigación de producto gratis.
+
+### Que alguien que te ve por primera vez sienta que se suma a algo
+- **Un nombre para la comunidad.** Propuestas: *El Laboratorio*, *Mentes ruidosas*, *Club del ruido*, *Sistemas honestos*. Que tu audiencia se nombre a sí misma crea identidad.
+- **Un manifiesto fijado.** Tres videos fijados en el perfil: (1) quién eres y en qué crees («no es flojera, es saturación»), (2) la mejor app funcionando, (3) cómo entrar a El Laboratorio.
+- **Una bio que suene a movimiento:** *«Ordenar para respirar. Construyo herramientas simples con IA para mentes saturadas. Tú propones, yo construyo.»*
+- **Lenguaje compartido:** tus frases ADN, «sistema honesto», «ruido mental». Cuando la comunidad las repite en comentarios, ya es comunidad.
+- **Hablarle a una sola persona:** «tú», nunca «hola a todos»; situaciones concretas que la hagan pensar «me está hablando a mí».
+- **Rituales con fecha fija:** por ejemplo, lunes «No es flojera», miércoles «Lo construí con Claude» y viernes «Tú propones, yo construyo». La constancia también calma.
+- **Responder comentarios con videos.** Es la forma más visible de decir «te escuché».
+
+### Autoridad sin pose de gurú
+Tu autoridad no viene de títulos, viene de **evidencia**: apps que funcionan, procesos enseñados de principio a fin, errores mostrados sin filtros y, con el tiempo, números reales (personas que usan tus apps). Esa autoridad se construye video a video y no se puede copiar.
+
+### Un canal propio (sin sumar ruido)
+TikTok e Instagram son prestados: el algoritmo decide quién te ve. El Laboratorio debe vivir en algo tuyo y tranquilo: una **lista de correo** («una carta, una herramienta» cada semana o cada dos) o un **canal de difusión**. Evita grupos con cientos de notificaciones: sería ir contra tu propia marca.
+
+### Qué medir (en vez de seguidores)
+Comentarios con historias propias, compartidos, mensajes directos, personas que entran a El Laboratorio, propuestas recibidas y personas que siguen usando una app después de una semana. El módulo de **Resultados** de Content Studio te ayuda a ver qué pilar genera cada cosa.
+
+---
+
+## 8. Qué revisar antes de importar
 
 - **Nombre:** cambia «Mi marca personal» por tu nombre o el de tu marca.
-- **Todo lo que diga «por confirmar»:** objetivos, ofertas, datos y testimonios. La IA de la app tiene reglas para no inventar datos, así que mientras no los llenes no los usará.
+- **Todo lo que diga «por confirmar»:** objetivos, ofertas, nombre de la comunidad, enlaces de las apps, datos y testimonios. La IA de la app tiene reglas para no inventar datos, así que mientras no los llenes no los usará.
 - **Género gramatical:** la historia en primera persona está escrita en masculino genérico, como tus notas («estar cansado», «estás saturado»). Ajústala si lo prefieres de otra forma.
 - **Redes y frecuencia:** propuse 9–10 publicaciones por semana (TikTok, Instagram, Shorts, YouTube largo cada 2 semanas y LinkedIn). Bájalo si te satura: sería contradecir tu propia marca.
