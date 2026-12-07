@@ -2,7 +2,7 @@
 import { store } from '../core/store.js';
 import { go } from '../core/app.js';
 import { on } from '../core/events.js';
-import { icon, tabs, toast, confirmDialog, emptyState, modal } from '../core/ui.js';
+import { icon, tabs, toast, confirmDialog, promptDialog, emptyState, modal } from '../core/ui.js';
 import { esc, fmtDateTime } from '../core/utils.js';
 import { contentBundle, progressOf } from '../services/workflow.js';
 import { brandTag } from './shared.js';
@@ -72,7 +72,8 @@ export function render(main, { params }) {
     const pillText = !pr.started ? 'Pendiente de guion' : isDone ? 'Publicado' : (pr.next ? `En ${pr.next.label.toLowerCase()}` : 'En curso');
 
     head.innerHTML = `<div class="crumbs"><a href="#/contenidos">${icon('back', 'ic-sm')}Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
-      <div class="content-top"><h1 class="content-title">${esc(idea.title)}</h1>
+      <div class="content-top">
+        <div class="content-title-wrap"><h1 class="content-title">${esc(idea.title)}</h1><button type="button" class="icon-btn sm content-title-edit" data-edittitle title="Editar título" aria-label="Editar título">${icon('edit', 'ic-sm')}</button></div>
         <div class="head-actions">
           <button class="icon-btn" data-hist title="Historial de cambios" aria-label="Historial de cambios">${icon('history')}</button>
           <button class="icon-btn" data-del title="Enviar a la papelera" aria-label="Enviar a la papelera">${icon('trash')}</button></div></div>
@@ -83,6 +84,10 @@ export function render(main, { params }) {
         </div>
         <div class="ct-stage-track" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pr.pct}%"></i></div>
       </div>`;
+    head.querySelector('[data-edittitle]').addEventListener('click', async () => {
+      const next = await promptDialog({ title: 'Editar título', label: 'Título del contenido', value: idea.title });
+      if (next && next !== idea.title) { await store.update('ideas', id, { title: next }, { summary: 'Título actualizado' }); toast('Título actualizado', 'success'); drawHead(); }
+    });
     head.querySelector('[data-hist]').addEventListener('click', () => openHistoryModal(id, () => { drawHead(); drawTabs(); drawBody(); }));
     head.querySelector('[data-del]').addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Enviar a la papelera', message: 'El contenido y sus fichas quedarán en la papelera (Ajustes → Papelera) y podrás restaurarlo.', confirm: 'Enviar a la papelera', danger: true }))) return;

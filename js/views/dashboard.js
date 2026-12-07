@@ -11,7 +11,6 @@ import { isConfigured } from '../services/api.js';
 import { laneOf, reviewCount } from '../services/ideas.js';
 import { progressOf } from '../services/workflow.js';
 import { derive } from '../services/analytics.js';
-import { openIdeaNote } from './idea-note.js';
 
 const pct = (n, t) => (t ? `${Math.round((n / t) * 100)} %` : '0 %');
 // Fecha en que la pieza llegó a su estado actual (para saber cuánto lleva detenida).
@@ -56,7 +55,12 @@ export function render(mainEl) {
       main.innerHTML = `${pageHeader({ title: 'Bienvenido a Content Studio', sub: 'Tu centro de contenido por marca.' })}
         <div class="card">${emptyState('Empieza creando tu primera marca', 'Cada marca es un espacio independiente con su identidad, ideas, calendario y resultados. También puedes cargar datos de demostración para explorar la app.',
         `<div class="row" style="justify-content:center"><a class="btn btn-primary" href="#/marcas?new=1">${icon('plus')}Crear marca</a><button class="btn" data-demo>${icon('sparkle')}Cargar demostración</button></div>`, 'brand')}</div>`;
-      main.querySelector('[data-demo]').onclick = async () => { await loadDemo(); toast('Datos de demostración cargados', 'success'); draw(); };
+      main.querySelector('[data-demo]').onclick = async () => {
+        const res = await loadDemo();
+        if (res?.defaultBrandId) app.setBrand(res.defaultBrandId);
+        toast('Datos de demostración cargados', 'success');
+        draw();
+      };
       return;
     }
     const ideas = store.all('ideas', { brandId: bId }).filter((i) => i.status !== 'descartada');
@@ -70,7 +74,8 @@ export function render(mainEl) {
     const kIdeas = has('idea');
     const kScripts = has('aprobada', 'guion', 'guion_aprobado');
     const kProcess = has('por_grabar', 'grabado', 'listo');
-    const kSched = has('calendarizado');
+    const pendingCalIds = new Set(cal.filter((c) => c.status !== 'publicado' && store.get('ideas', c.ideaId)).map((c) => c.ideaId));
+    const kSchedCount = pendingCalIds.size;
     const kPub = has('publicado', 'analizado');
     const total = ideas.length;
     const activeApproved = ideas.filter((i) => statusIndex(i.status) >= statusIndex('aprobada') && statusIndex(i.status) < statusIndex('publicado'));
@@ -178,8 +183,7 @@ export function render(mainEl) {
     const ready = (i, date) => (statusIndex(i.status) >= statusIndex('listo') ? '<span class="rdy ok">Listo</span>' : `<span class="rdy ${daysBetween(parseDateKey(today), parseDateKey(date || today)) <= 2 ? 'bad' : 'warn'}">Falta ${esc(STAGE_TODO[i.status] || 'terminar')}</span>`);
 
     const connectHint = !isConfigured() ? `<div class="notice slim">${icon('cloud')}<div>Tus datos están solo en este navegador. Para tener copia en Google Sheets y usar la IA, abre <a href="#/ajustes/conexion">Ajustes → Conexión</a>.</div></div>` : '';
-    main.innerHTML = `${pageHeader({ title: app.brand()?.name || 'Panel', sub: new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
-      actions: `<button class="btn btn-primary" data-new>${icon('plus')}Nueva idea</button>` })}
+    main.innerHTML = `${pageHeader({ title: app.brand()?.name || 'Panel', sub: new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(now) })}
       ${connectHint}
 
       <section class="card dash-hero">
@@ -192,16 +196,16 @@ export function render(mainEl) {
           ${ringSvg(avgProgress, 68)}
         </div>
         <div class="dash-hero-stats">
-          <a class="hero-stat" href="#/contenidos"><span class="hs-ic">${icon('layers', 'ic-sm')}</span><div><b class="mono-meta">${activeApproved.length}</b><span>piezas activas</span></div></a>
-          <a class="hero-stat is-ok" href="#/calendario"><span class="hs-ic">${icon('check', 'ic-sm')}</span><div><b class="mono-meta">${readyToPub.length}</b><span>listas para publicar</span></div></a>
+          <a class="hero-stat" href="#/contenidos"><span class="hs-ic">${icon('layers', 'ic-sm')}</span><div><b class="mono-meta">${activeApproved.length}</b><span>pieza${activeApproved.length === 1 ? '' : 's'} activa${activeApproved.length === 1 ? '' : 's'}</span></div></a>
+          <a class="hero-stat is-ok" href="#/calendario"><span class="hs-ic">${icon('check', 'ic-sm')}</span><div><b class="mono-meta">${readyToPub.length}</b><span>lista${readyToPub.length === 1 ? '' : 's'} para publicar</span></div></a>
         </div>
       </section>
 
       <div class="kpis5">
         ${kpi('#/ideas', '#f59e0b', 'bulb', kIdeas.length, 'Ideas', `${kIdeas.filter((i) => laneOf(i) === 'review').length} por valorar · ${kIdeas.filter((i) => laneOf(i) === 'someday').length} algún día`)}
         ${kpi('#/contenidos?g=guion', '#6366f1', 'edit', kScripts.length, 'Guiones', `${has('aprobada').length} por escribir · ${has('guion').length} por aprobar`)}
-        ${kpi('#/contenidos?g=proceso', '#06b6d4', 'film', kProcess.length, 'En proceso', `${has('por_grabar').length} por grabar · ${has('grabado').length} por editar · ${has('listo').length} editados`)}
-        ${kpi('#/calendario', '#8b5cf6', 'calendar', kSched.length, 'Programados', nextSched ? `Próximo: ${fmtDate(nextSched.date)}` : 'Nada en agenda')}
+        ${kpi('#/contenidos?g=proceso', '#06b6d4', 'film', kProcess.length, 'En proceso', `${has('por_grabar').length} grabar · ${has('grabado').length} editar · ${has('listo').length} listos`)}
+        ${kpi('#/calendario', '#8b5cf6', 'calendar', kSchedCount, 'Programados', nextSched ? `Próximo: ${fmtDate(nextSched.date)}` : 'Nada en agenda')}
         ${kpi('#/resultados', '#10b981', 'send', kPub.length, 'Publicados', `${pubMonth} este mes`)}
       </div>
 
@@ -240,7 +244,6 @@ export function render(mainEl) {
               : `<div class="card-b"><p class="muted small" style="margin:0 0 10px">Nada programado en los próximos 14 días.</p>${has('listo').length ? `<a class="btn btn-sm" href="#/calendario">Programar ${has('listo').length} editados</a>` : ''}</div>`}</section>
         </div>
       </div>`;
-    main.querySelector('[data-new]').onclick = () => openIdeaNote({ onSaved: draw });
     main.querySelector('[data-more]')?.addEventListener('click', (e) => { main.querySelectorAll('[data-more-act]').forEach((x) => { x.hidden = false; }); e.currentTarget.remove(); });
   };
   draw();

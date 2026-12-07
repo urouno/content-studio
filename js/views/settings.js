@@ -1,4 +1,5 @@
 import { store, conflicts } from '../core/store.js';
+import { app } from '../core/app.js';
 import { settings } from '../core/settings.js';
 import { on } from '../core/events.js';
 import { icon, tabs, toast, confirmDialog, withBusy, emptyState, modal } from '../core/ui.js';
@@ -43,7 +44,7 @@ function conexion(host) {
       <li>Pega el <b>token</b> que apareció en el <i>Registro de ejecución</i> al ejecutar <code>instalar</code>.</li>
       <li>Pulsa <b>Guardar</b>, después <b>Probar conexión</b> y, si sale en verde, <b>Sincronizar ahora</b>.</li>
     </ol>
-    <p class="xs muted">El token identifica a esta persona; no es la clave de Gemini, que se queda guardada en Apps Script. Guía completa: <code>GUIA-DE-INSTALACION.html</code>.</p>
+    <p class="xs muted">El token identifica a esta persona; no es la clave de Gemini, que se queda guardada en Apps Script. Guía completa: <a href="./GUIA-DE-INSTALACION.html" target="_blank" rel="noopener">GUIA-DE-INSTALACION.html</a>.</p>
     <label class="field"><span>URL del Web App (termina en /exec)</span><input class="input mono" data-url value="${esc(settings.get('syncUrl'))}" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label class="field"><span>Token de acceso</span><input class="input mono" type="password" data-token value="${esc(settings.get('token'))}" autocomplete="off"></label>
     <label class="check"><input type="checkbox" data-auto ${settings.get('autoSync') ? 'checked' : ''}>Sincronizar automáticamente (al editar, cada 2 min y al recuperar la conexión)</label>
@@ -183,7 +184,7 @@ async function datos(host, redraw) {
       await store.importAll(data, { replace }); toast('Importación completada', 'success'); redraw();
     } catch (err) { toast(`No se pudo importar: ${err.message}`, 'error'); }
   };
-  host.querySelector('[data-demo]').onclick = async (e) => withBusy(e.currentTarget, async () => { await loadDemo(); toast('Demostración cargada', 'success'); }, 'Cargando…');
+  host.querySelector('[data-demo]').onclick = async (e) => withBusy(e.currentTarget, async () => { const res = await loadDemo(); if (res?.defaultBrandId) app.setBrand(res.defaultBrandId); toast('Demostración cargada', 'success'); }, 'Cargando…');
   host.querySelector('[data-wipe]').onclick = async () => {
     if (!(await confirmDialog({ title: 'Borrar datos locales', message: `Se borrarán ${store.all('ideas').length} contenidos y ${store.all('brands').length} marcas de este navegador. ${store.pendingCount() ? `Hay ${store.pendingCount()} cambios SIN sincronizar que se perderán.` : ''}`, confirm: 'Borrar todo', danger: true, typeToConfirm: 'BORRAR' }))) return;
     await store.wipe(); toast('Datos locales borrados', 'success'); location.hash = '#/';

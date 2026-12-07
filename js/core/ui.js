@@ -181,7 +181,7 @@ export function setSaving(state) {
   if (state === 'saved') { clearTimeout(el._t); el._t = setTimeout(() => { el.className = 'save-ind'; el.textContent = ''; }, 2500); }
 }
 
-export const emptyState = (title, text, actionHtml = '', ic = 'sparkle') => `<div class="empty">${icon(ic, 'ic-xl')}<h3>${esc(title)}</h3><p>${esc(text)}</p>${actionHtml}</div>`;
+export const emptyState = (title, text, actionHtml = '', ic = 'sparkle') => `<div class="empty">${icon(ic, 'ic-xl')}<h2>${esc(title)}</h2><p>${esc(text)}</p>${actionHtml}</div>`;
 
 export function badge(text, color, cls = '') { return `<span class="badge ${cls}" style="${color ? `--bc:${esc(color)}` : ''}">${esc(text)}</span>`; }
 

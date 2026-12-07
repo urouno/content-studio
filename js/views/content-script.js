@@ -108,7 +108,7 @@ export function render(host, b, ctx) {
           : options.length > 1 ? `<div class="sc-opts" role="tablist" aria-label="Opciones de guion"><span class="xs muted">Elige una opción:</span>${options.map((v) => `<button type="button" role="tab" class="seg-b ${v.id === current.id ? 'on' : ''}" data-ver="${v.id}" aria-selected="${v.id === current.id}">${esc(v.label || `v${v.versionNo}`)}</button>`).join('')}</div>` : '<span></span>'}
         <div class="row" style="flex-wrap:wrap">${lk
           ? `<button class="btn btn-ghost" data-unlock>${icon('edit', 'ic-sm')}Editar</button><button class="btn btn-primary" data-torec>${icon('camera', 'ic-sm')}Ir a grabación</button>`
-          : `<button class="btn" data-prompt title="Copia un prompt para ajustar o reescribir este guion en Claude.ai o Gemini">${icon('copy', 'ic-sm')}Prompt</button><button class="btn" data-paste title="Pega un guion nuevo o revisado desde Claude.ai o Gemini">${icon('upload', 'ic-sm')}Pegar guion</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar este guion</button>`}</div>
+          : `<button class="btn" data-prompt title="Copia un prompt para ajustar o reescribir este guion en Claude.ai o Gemini">${icon('copy', 'ic-sm')}Prompt</button><button class="btn" data-paste title="Pega un guion nuevo o revisado desde Claude.ai o Gemini">${icon('upload', 'ic-sm')}Pegar guion</button><button class="btn btn-primary" data-approve>${icon('check', 'ic-sm')}Aprobar guion</button>`}</div>
       </div>
       <p class="sc-meta mono-meta">${draft.lengthMode === 'largo' ? 'Video largo' : 'Video corto'}${plat ? ` · ${esc(plat)}` : ''} · ≈ ${fmtDur(st.seconds)} hablando · ${st.words} palabras${lk ? '' : ' · <span class="sc-meta-hint">Puedes corregir cualquier texto: se guarda solo.</span>'}</p>
 
@@ -141,7 +141,7 @@ export function render(host, b, ctx) {
       <div class="stage-confirm-bar">
         ${lk
           ? `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-torec>${icon('camera', 'ic-sm')}Ir a Grabación${icon('right', 'ic-sm')}</button>`
-          : `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-approve>${icon('check', 'ic-sm')}Confirmar Guion (+25%)</button>`}
+          : `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-approve>${icon('check', 'ic-sm')}Aprobar guion (+25%)</button>`}
       </div>
     </div>`;
     host.querySelectorAll('textarea.sc-in').forEach(autoGrow);

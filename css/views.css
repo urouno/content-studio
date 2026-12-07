@@ -42,8 +42,9 @@ textarea.voice { font-size: var(--fs-md); line-height: 1.55; }
 .cal-title::first-letter { text-transform: uppercase; }
 .cal-layout { display: grid; grid-template-columns: 1fr; gap: 12px; } .cal-layout.with-side { grid-template-columns: minmax(0, 1fr) 240px; }
 .cal-side { align-self: start; position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - 120px); overflow: auto; }
-.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 64px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; background: var(--border); gap: 1px; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 74px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; background: var(--border); gap: 1px; }
 .mh { background: var(--surface-2); padding: 6px 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); text-transform: uppercase; }
+.month .mh:nth-child(8) { text-align: center; padding-inline: 4px; }
 .mday { background: var(--surface); min-height: 112px; padding: 4px; display: flex; flex-direction: column; gap: 3px; transition: background .1s; }
 .mday.out { background: var(--surface-2); } .mday.out .mnum { opacity: .4; }
 .mday.today .mnum { background: var(--accent); color: var(--accent-text); }

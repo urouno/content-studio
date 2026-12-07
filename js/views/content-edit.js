@@ -16,8 +16,21 @@ export function render(host, b, ctx) {
   const { idea } = b;
   const ver = approvedVersion(idea.id);
   if (!ver) {
-    host.innerHTML = `<div class="card">${emptyState('Primero aprueba el guion', 'El encargo de edición sale del guion aprobado: su texto, sus recursos visuales y la cantidad de gráficos del video.', `<button class="btn btn-primary" data-go>${icon('edit')}Ir al guion</button>`, 'film')}</div>`;
-    host.querySelector('[data-go]').onclick = () => ctx.setTab('guion');
+    const ps = productionState(store.get('ideas', idea.id));
+    host.innerHTML = `<div class="rec-v2">
+      ${ps.edited ? `<section class="card step-card is-done"><div class="card-b"><div class="step-main">
+        <div><h3>${icon('check')}Edición confirmada</h3><p class="small muted">El corte final está listo. Sigue la publicación y copies.</p></div>
+        <div class="step-acts"><button class="btn btn-primary" data-topub>Ir a Publicación${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-unedit>Desmarcar</button>'}</div>
+      </div></div></section>` : (!ps.recorded ? `<div class="notice warn">${icon('camera')}<div><b>Falta confirmar la grabación</b><p class="small" style="margin:2px 0 0">Marca primero la grabación en la pestaña Grabación antes de confirmar la edición.</p></div></div>` : '')}
+      <div class="notice info">${icon('film')}<div style="flex:1"><b>Sin guion aprobado en la app</b><p class="small" style="margin:2px 0 0">Para generar el paquete de instrucciones <code>.md</code> para Claude Code necesitas aprobar el guion. Si editaste por tu cuenta, puedes confirmar la etapa abajo.</p></div><button type="button" class="btn btn-sm" data-go>${icon('edit', 'ic-sm')}Ir al guion</button></div>
+      ${!ps.edited ? `<div class="stage-confirm-bar">
+        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Confirmar Edición (+25%)</button>
+      </div>` : ''}
+    </div>`;
+    host.querySelector('[data-go]')?.addEventListener('click', () => ctx.setTab('guion'));
+    host.querySelector('[data-topub]')?.addEventListener('click', () => ctx.setTab('publicar'));
+    host.querySelector('[data-edited]')?.addEventListener('click', async () => { await setEdited(idea.id, true); toast('Edición confirmada. Ahora prográmalo o publícalo.', 'success'); ctx.setTab('publicar'); });
+    host.querySelector('[data-unedit]')?.addEventListener('click', async () => { await setEdited(idea.id, false); toast('Edición desmarcada', 'success'); ctx.refresh(); });
     return null;
   }
   const urls = [];

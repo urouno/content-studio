@@ -82,9 +82,10 @@ export function render(main, { params, query }) {
   let { group, sub: tab } = resolveBrandRoute(tabId);
   let cleanup = null;
   let seq = 0;
+  const isCurrent = app.brandId === id;
   main.innerHTML = `${pageHeader({ title: brand.name, crumbs: `<a href="#/marcas">Marcas</a>${icon('right', 'ic-sm')}<span data-bcrumb>${esc(brand.name)}</span>`, sub: 'Cada marca es un espacio independiente. La IA usa solo el contexto de la marca correspondiente.',
-    actions: `<label class="btn" title="Rellena o actualiza esta ficha desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn" data-export-sheet title="Descarga esta ficha completa en formato .md (con todos tus cambios)">${icon('download')}Descargar .md</button><button class="btn" data-use>${icon('check')}Trabajar con esta marca</button>` })}<div class="btabs"></div><div class="bsubtabs"></div><div class="bbody"></div>`;
-  main.querySelector('[data-use]').onclick = () => { app.setBrand(id); toast(`Marca activa: ${store.get('brands', id)?.name || brand.name}`, 'success'); go('/'); };
+    actions: `<label class="btn" title="Rellena o actualiza esta ficha desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn" data-export-sheet title="Descarga esta ficha completa en formato .md (con todos tus cambios)">${icon('download')}Descargar .md</button>${isCurrent ? '' : `<button class="btn" data-use>${icon('check')}Trabajar con esta marca</button>`}` })}<div class="btabs"></div><div class="bsubtabs"></div><div class="bbody"></div>`;
+  main.querySelector('[data-use]')?.addEventListener('click', () => { app.setBrand(id); toast(`Marca activa: ${store.get('brands', id)?.name || brand.name}`, 'success'); go('/'); });
   main.querySelector('[data-export-sheet]').onclick = async () => {
     try { await cleanup?.(); } catch { /* */ }
     cleanup = null;
@@ -294,7 +295,7 @@ function tabGeneral(host, id) {
   const extra = GENERAL.slice(6);
   const filled = extra.filter((f) => String(brand?.[f.name] || '').trim()).length;
   const toneText = [cfg.voice?.personality, cfg.voice?.tone].filter(Boolean).join(' · ');
-  const pillars = (cfg.strategy?.pillars || []).filter((p) => p?.name);
+  const pillars = store.all('pillars', { brandId: id }).filter((p) => p?.name);
   const chipTones = ['tone-lavender', 'tone-amber', 'tone-mint', 'tone-sky'];
   const summaryCard = `<section class="card brand-sum-card">
     <div class="card-b stack">

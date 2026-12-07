@@ -55,7 +55,7 @@ export function render(mainEl) {
       ${state.showDiscarded ? discardedList(discarded) : ''}
       <div class="lane-tabs" role="tablist" aria-label="Columnas">${LANES.map((l) => `<button type="button" role="tab" class="lane-tab ${l.id === state.lane ? 'on' : ''}" aria-selected="${l.id === state.lane}" data-tab="${l.id}" style="--lc:${l.color}"><span>${esc(l.name)}</span><em class="mono-meta">(${by[l.id].length})</em></button>`).join('')}</div>
       <div class="lanes">${LANES.map((l) => `<section class="lane ${l.id === state.lane ? 'cur' : ''}" data-lane="${l.id}" style="--lc:${l.color}" aria-label="${esc(l.name)}">
-        <header>
+        <div class="lane-h">
           <i></i>
           <div class="lane-h-meta">
             <h3>${esc(l.name)}</h3>
@@ -63,8 +63,7 @@ export function render(mainEl) {
           </div>
           ${l.id === 'review' ? `<button type="button" class="btn btn-sm btn-ghost lane-grp-btn ${state.groupReview ? 'active' : ''}" data-group-review title="Agrupar por red social" aria-pressed="${state.groupReview}">${icon('layers', 'ic-sm')}<span>Por red</span></button>` : ''}
           <em class="mono-meta">${by[l.id].length}</em>
-          <button type="button" class="icon-btn sm" data-quick="${l.id}" title="Añadir idea en ${esc(l.name)}" aria-label="Añadir idea en ${esc(l.name)}">${icon('plus', 'ic-sm')}</button>
-        </header>
+        </div>
         <div class="lane-b">${laneBody(l, by[l.id], q)}</div>
         ${l.id === 'approved' ? developedSection(developed, q) : ''}
         <button type="button" class="lane-add" data-quick="${l.id}">${icon('plus', 'ic-sm')}Añadir idea</button>

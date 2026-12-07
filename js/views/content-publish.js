@@ -390,7 +390,12 @@ export function renderPublishing(host, b, ctx) {
       const pls = fresh?.platforms?.length ? fresh.platforms : ['tiktok', 'instagram'];
       openCopiesPromptModal(fresh, pls);
     }
-    if (t.dataset.now != null) publishNow(idea, () => { draw(); ctx.refresh(); });
+    if (t.dataset.now != null) {
+      const fresh = store.get('ideas', idea.id);
+      const isReady = ['listo', 'calendarizado', 'publicado', 'analizado'].includes(fresh?.status);
+      if (!isReady && !(await confirmDialog({ title: '¿Marcar como publicado?', message: 'Este contenido aún tiene etapas previas sin confirmar (guion, grabación o edición). ¿Seguro que ya está publicado?', confirm: 'Sí, registrar publicación' }))) return;
+      publishNow(fresh || idea, () => { draw(); ctx.refresh(); });
+    }
     if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await removeSchedule(t.dataset.delcal); draw(); ctx.refresh(); } }
     if (t.dataset.copyc) { const c = store.get('copies', t.dataset.copyc); await copyText(formatCopyForClipboard(c, scriptFor(idea.id)?.credits || '')); toast('Copy listo para publicar copiado', 'success'); }
     if (t.dataset.copycov) { const c = store.get('copies', t.dataset.copycov); await copyText(c?.coverText || ''); toast('Texto de portada copiado', 'success'); }

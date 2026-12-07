@@ -3,7 +3,7 @@ import { app, go } from '../core/app.js';
 import { on } from '../core/events.js';
 import { icon, emptyState, toast, withBusy } from '../core/ui.js';
 import { esc, fmtNum, fmtPct, fmtDate, daysBetween, median } from '../core/utils.js';
-import { DERIVED } from '../core/schema.js';
+import { DERIVED, METRICS } from '../core/schema.js';
 import { OBJECTIVES, byId } from '../services/methodology.js';
 import { buildRows, groupBy, DIMENSIONS, tableForPrompt } from '../services/analytics.js';
 import { aiInsights } from '../services/assistant.js';
@@ -12,6 +12,8 @@ import { openResultForm } from './content-publish.js';
 
 const state = { dim: 'hookPattern', metric: 'avgPct', sort: 'views', dir: -1, objective: 'retencion' };
 const METRIC_OPTS = DERIVED.filter((d) => d.id !== 'engagedViews');
+const ALL_METRICS = [...DERIVED, ...METRICS];
+const metricName = (id) => ALL_METRICS.find((d) => d.id === id)?.name || id;
 const fmtM = (id, v) => { const d = DERIVED.find((x) => x.id === id); if (id === 'views') return fmtNum(v); return d?.fmt === 'pct' ? fmtPct(v, 2) : fmtNum(v, 2); };
 
 export function render(main) {
@@ -58,7 +60,7 @@ export function render(main) {
 function summaryKpis(rows) {
   const med = (k) => median(rows.map((r) => r.m[k]));
   return [
-    ['Contenidos medidos', fmtNum(rows.length), 'chart', ''], ['Mediana % visto', fmtPct(med('avgPct')), 'eye', 'info'], ['Mediana compartidos/alcance', fmtPct(med('sendRate'), 2), 'send', 'violet'], ['Mediana consultas/1k', fmtNum(med('inquiriesPer1k'), 2), 'trend', 'ok'],
+    ['Contenidos medidos', fmtNum(rows.length), 'chart', ''], ['Mediana % visto', fmtPct(med('avgPct')), 'eye', 'info'], ['Mediana compartidos / alcance', fmtPct(med('sendRate'), 2), 'send', 'violet'], ['Mediana consultas / 1k', fmtNum(med('inquiriesPer1k'), 2), 'trend', 'ok'],
   ].map(([l, v, ic, k]) => `<div class="card kpi ${k}"><div class="kpi-top"><span class="eyebrow">${esc(l)}</span><span class="kpi-ic">${icon(ic)}</span></div><div class="v">${v}</div></div>`).join('');
 }
 
@@ -67,7 +69,12 @@ function patternTable(rows) {
   if (!g.length) return '<p class="muted small">No hay datos de esta métrica.</p>';
   const max = Math.max(...g.map((x) => x.median || 0)) || 1;
   return `<table class="tbl"><thead><tr><th>${esc(DIMENSIONS.find((d) => d.id === state.dim).name)}</th><th class="num">n</th><th class="num">Mediana</th><th style="width:35%"></th><th class="num">vs. total</th></tr></thead><tbody>
-    ${g.map((x) => `<tr><td>${esc(x.key)}${x.lowSample ? ' <span class="tag" title="Menos de 5 contenidos: muestra insuficiente">n bajo</span>' : ''}</td><td class="num">${x.n}</td><td class="num">${fmtM(state.metric, x.median)}</td><td><div class="meter"><i style="width:${((x.median || 0) / max) * 100}%;${x.lowSample ? 'opacity:.45' : ''}"></i></div></td><td class="num ${x.vsOverall > 0 ? 'pos' : x.vsOverall < 0 ? 'neg' : ''}">${x.vsOverall == null ? '—' : `${x.vsOverall > 0 ? '+' : ''}${Math.round(x.vsOverall * 100)} %`}</td></tr>`).join('')}
+    ${g.map((x) => {
+      const diff = x.vsOverall == null ? null : Math.round(x.vsOverall * 100);
+      const cls = diff == null || diff === 0 ? '' : diff > 0 ? 'pos' : 'neg';
+      const label = diff == null ? '—' : `${diff > 0 ? '+' : ''}${diff} %`;
+      return `<tr><td>${esc(x.key)}${x.lowSample ? ' <span class="tag nowrap" title="Menos de 5 contenidos: muestra insuficiente">n bajo</span>' : ''}</td><td class="num">${x.n}</td><td class="num">${fmtM(state.metric, x.median)}</td><td><div class="meter"><i style="width:${((x.median || 0) / max) * 100}%;${x.lowSample ? 'opacity:.45' : ''}"></i></div></td><td class="num ${cls}">${label}</td></tr>`;
+    }).join('')}
   </tbody></table>`;
 }
 
@@ -75,7 +82,7 @@ function objectiveTop(rows) {
   const o = byId(OBJECTIVES, state.objective);
   const metric = o.primary[0];
   const list = rows.filter((r) => r.m[metric] != null).sort((a, b) => b.m[metric] - a.m[metric]).slice(0, 6);
-  return `<p class="xs muted">Métrica principal: <b>${esc(DERIVED.find((d) => d.id === metric)?.name || metric)}</b> · control: ${o.control.map((c) => esc(DERIVED.find((d) => d.id === c)?.name || c)).join(', ')}</p>
+  return `<p class="xs muted">Métrica principal: <b>${esc(metricName(metric))}</b> · control: ${o.control.map((c) => esc(metricName(c))).join(', ')}</p>
     ${list.length ? `<ol class="toplist ranked">${list.map((r, n) => `<li><span class="rank">${n + 1}</span><a href="#/contenido/${r.ideaId}/resultados">${esc(r.title)}</a><span class="xs muted">${esc(platformLabel(r.platform))} · ${esc(r.dims.structure)} · ${esc(r.dims.hookPattern)}</span><b>${fmtM(metric, r.m[metric])}</b></li>`).join('')}</ol>` : '<p class="muted small">Sin datos para esta métrica.</p>'}
     <p class="xs muted">Un contenido con muchas vistas puede no cumplir su objetivo, y uno con pocas vistas sí. Compara contenidos con el mismo objetivo.</p>`;
 }

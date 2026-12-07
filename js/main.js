@@ -116,6 +116,8 @@ function renderBrandSwitch() {
   host.innerHTML = `<div class="brail">${brands.map(pill).join('')}
     <a class="bpill add" href="#/marcas?new=1" title="Nueva marca" aria-label="Nueva marca">${icon('plus', 'ic-sm')}</a></div>`;
   host.querySelector('.bpill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const sideNew = document.querySelector('.side-new');
+  if (sideNew) sideNew.innerHTML = `${icon('plus')}${brands.length ? 'Nueva idea' : 'Crear marca'}`;
 }
 
 function renderSyncPill() {
@@ -199,9 +201,15 @@ async function boot() {
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', (e) => { if (document.querySelector('.save-ind.dirty, .save-ind.saving')) { e.preventDefault(); e.returnValue = ''; } });
   // Cambios remotos (sincronización): refresca la vista si el usuario no está escribiendo.
-  // Mantiene al día el número de ideas pendientes del menú al crear, aprobar o descartar ideas.
+  // Mantiene al día el número de ideas pendientes y las píldoras de marca en la barra superior.
   let navQueued = false;
-  on('change', (p) => { if (navQueued || (p?.table && p.table !== 'ideas')) return; navQueued = true; requestAnimationFrame(() => { navQueued = false; renderNavBadge(); }); });
+  on('brand', () => { renderBrandSwitch(); renderNavBadge(); });
+  on('change', (p) => {
+    if (!p?.table || p.table === 'brands') renderBrandSwitch();
+    if (navQueued || (p?.table && p.table !== 'ideas')) return;
+    navQueued = true;
+    requestAnimationFrame(() => { navQueued = false; renderNavBadge(); });
+  });
   on('change', (p) => { if (p?.remote || p?.import || p?.wipe) { const a = document.activeElement; if (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) route(); } });
 
   if (location.protocol === 'file:') toast('Abierto como archivo local: el modo sin conexión y algunos módulos no funcionan. Usa un servidor local (ver README).', 'error', { timeout: 12000 });

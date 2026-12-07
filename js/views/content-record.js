@@ -17,13 +17,28 @@ const SPEEDS = [0.8, 1.0, 1.2, 1.5];
 export function render(host, b, ctx) {
   const idea = store.get('ideas', b.idea.id);
   const ver = approvedVersion(idea.id);
+  const ps = productionState(idea);
   if (!ver) {
-    host.innerHTML = `<div class="card">${emptyState('Primero aprueba el guion', 'La grabación usa el guion aprobado: lo que dices y cómo se graba cada toma.', `<button class="btn btn-primary" data-go>${icon('edit')}Ir al guion</button>`, 'camera')}</div>`;
-    host.querySelector('[data-go]').onclick = () => ctx.setTab('guion');
+    host.innerHTML = `<div class="rec-v2">
+      ${ps.recorded ? `<section class="card step-card is-done"><div class="card-b"><div class="step-main">
+        <div><h3>${icon('check')}Grabación confirmada</h3><p class="small muted">Listo para pasar el material a edición con Claude Code.</p></div>
+        <div class="step-acts"><button class="btn btn-primary" data-next>Ir a Edición${icon('right', 'ic-sm')}</button>${ps.locked ? '' : '<button class="btn btn-ghost btn-sm" data-undo>Desmarcar</button>'}</div>
+      </div></div></section>` : ''}
+      <div class="notice info">${icon('camera')}<div style="flex:1"><b>Sin guion aprobado en la app</b><p class="small" style="margin:2px 0 0">Si quieres usar el teleprompter y la lista de tomas automática, pega y aprueba el guion primero. Si ya grabaste por tu cuenta, puedes confirmar la etapa abajo.</p></div><button type="button" class="btn btn-sm" data-go>${icon('edit', 'ic-sm')}Ir al guion</button></div>
+      ${!ps.recorded ? `<div class="stage-confirm-bar">
+        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-done>${icon('check', 'ic-sm')}Confirmar Grabación (+25%)</button>
+      </div>` : ''}
+    </div>`;
+    host.querySelector('[data-go]')?.addEventListener('click', () => ctx.setTab('guion'));
+    host.querySelector('[data-next]')?.addEventListener('click', () => ctx.setTab('edicion'));
+    host.querySelector('[data-done]')?.addEventListener('click', async () => { await setRecorded(idea.id, true); toast('Grabación confirmada (+25%). Sigue la edición.', 'success'); ctx.setTab('edicion'); });
+    host.querySelector('[data-undo]')?.addEventListener('click', async () => {
+      if (ps.edited && !(await confirmDialog({ title: 'Desmarcar grabación', message: 'Este video ya está marcado como editado. Al desmarcar la grabación también volverá a «Por grabar».', confirm: 'Desmarcar' }))) return;
+      await setRecorded(idea.id, false); toast('Grabación desmarcada', 'success'); ctx.refresh();
+    });
     return null;
   }
   const s = normalizeScript(ver.data);
-  const ps = productionState(idea);
   const production = s.productionType || idea.productionType || 'cabeza';
   const animated = production === 'animado';
   const checks = readChecks(idea.id);

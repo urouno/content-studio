@@ -76,7 +76,12 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     analyzeBtn.addEventListener('click', async () => {
       const val = text.value.trim();
       if (!val) { toast('Escribe primero tu idea para analizarla', 'error'); text.focus(); return; }
-      if (!aiOk()) return;
+      const avail = aiAvailable();
+      if (!avail.ok) {
+        analyzeBox.innerHTML = `<div class="notice warn">${icon('alert')}<div style="flex:1"><b>IA no configurada</b><p class="small" style="margin:2px 0 0">${esc(avail.reason)}</p></div><button type="button" class="btn btn-sm" data-go-ai>Ajustes</button></div>`;
+        analyzeBox.querySelector('[data-go-ai]')?.addEventListener('click', () => { m.close(); go('/ajustes/ia'); });
+        return;
+      }
       const refLines = refs.map((r) => (r.kind === 'nota' ? `Nota: ${r.notes}` : r.kind === 'link' ? `Enlace: ${r.url}` : `Imagen: ${r.title || 'referencia'}`));
       await withBusy(analyzeBtn, async () => {
         try {

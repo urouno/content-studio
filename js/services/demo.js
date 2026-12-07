@@ -146,7 +146,7 @@ export async function loadDemo() {
   await store.create('calendar', { brandId: cafe.id, ideaId: iR.id, platform: 'instagram', date: d(2), time: '19:00', owner: 'Luis', status: 'programado', notes: '' }, { silent: true });
   const iE = await mk(cafe.id, { title: 'Tueste claro vs. oscuro: ¿cuál es más fuerte?', pillarId: pc['Detrás del tueste'], objective: 'interaccion', contentType: 'familiaridad', format: 'comparativa', platforms: ['tiktok'], status: 'grabado' });
   await store.create('calendar', { brandId: cafe.id, ideaId: iE.id, platform: 'tiktok', date: d(5), time: '13:00', owner: 'Marta', status: 'programado', notes: '' }, { silent: true });
-  const iL = await mk(cafe.id, { title: 'Hemos cogido café de hace 6 meses y uno de esta semana', pillarId: pc['Detrás del tueste'], objective: 'alcance', contentType: 'memorable', format: 'experimento', platforms: ['tiktok', 'instagram'], status: 'listo' });
+  const iL = await mk(cafe.id, { title: 'Hemos cogido café de hace 6 meses y uno de esta semana', pillarId: pc['Detrás del tueste'], objective: 'alcance', contentType: 'memorable', format: 'experimento', platforms: ['tiktok', 'instagram'], status: 'calendarizado' });
   await store.create('calendar', { brandId: cafe.id, ideaId: iL.id, platform: 'tiktok', date: d(-1), time: '13:00', owner: 'Marta', status: 'programado', notes: '' }, { silent: true });
 
   // ---------- Marca 2 ----------
@@ -169,5 +169,5 @@ export async function loadDemo() {
   await mk(dent.id, { title: 'Si acabas de terminar la ortodoncia, así se limpia el retenedor', pillarId: pd, problem: 'No sé limpiar el retenedor', keyword: 'retenedores', objective: 'confianza', contentType: 'familiaridad', format: 'paso-a-paso', platforms: ['instagram'], status: 'idea', knowledgeLevel: 0 });
   const iD = await mk(dent.id, { title: '¿Duele la ortodoncia invisible? Respuesta honesta', pillarId: pd, problem: 'Miedo al dolor', objective: 'conversion', contentType: 'venta', format: 'pregunta-frecuente', platforms: ['instagram'], status: 'aprobada', priority: 1, knowledgeLevel: 0 });
   await store.create('calendar', { brandId: dent.id, ideaId: iD.id, platform: 'instagram', date: d(3), time: '18:00', owner: '', status: 'programado', notes: '' }, { silent: true });
-  return { at: nowISO() };
+  return { at: nowISO(), defaultBrandId: cafe.id };
 }

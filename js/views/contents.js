@@ -5,7 +5,7 @@ import { app, go } from '../core/app.js';
 import { on } from '../core/events.js';
 import { statusIndex } from '../core/schema.js';
 import { icon, emptyState } from '../core/ui.js';
-import { esc, fmtDate, fmtRelative } from '../core/utils.js';
+import { esc, fmtDate, fmtRelative, todayISO } from '../core/utils.js';
 import { PLATFORMS, lengthModeFor } from '../services/methodology.js';
 import { pageHeader, platformShort, FLOW_STEPS } from './shared.js';
 import { progressOf } from '../services/workflow.js';
@@ -19,7 +19,7 @@ export const STAGES = [
   { id: 'grabacion', label: 'Grabación', icon: 'camera', color: '#06b6d4', statuses: ['por_grabar'], tab: 'grabacion' },
   { id: 'edicion', label: 'Edición', icon: 'scissors', color: '#f43f5e', statuses: ['grabado'], tab: 'edicion' },
   { id: 'publicacion', label: 'Publicación', icon: 'send', color: '#8b5cf6', statuses: ['listo', 'calendarizado'], tab: 'publicar' },
-  { id: 'publicado', label: 'Publicados', icon: 'check', color: '#10b981', statuses: ['publicado', 'analizado'], tab: 'resultados' },
+  { id: 'publicado', label: 'Publicados', cardLabel: 'Publicado', icon: 'check', color: '#10b981', statuses: ['publicado', 'analizado'], tab: 'resultados' },
 ];
 
 export function stageOf(status) {
@@ -58,6 +58,7 @@ export function render(mainEl, { query }) {
 
   const draw = () => {
     const bId = app.brandId;
+    const today = todayISO();
     const all = store.all('ideas', { brandId: bId }).filter((i) => statusIndex(i.status) >= statusIndex('aprobada'));
     const enriched = all.map((i) => {
       const p = progressOf(i);
@@ -85,6 +86,7 @@ export function render(mainEl, { query }) {
     const pendingCount = enriched.filter(({ p }) => !p.started).length;
     const started = enriched.filter(({ p }) => p.started);
     const doneCount = enriched.filter(({ p }) => p.pct === 100).length;
+    const inProdCount = started.length - doneCount;
     const readyCount = enriched.filter(({ i }) => ['listo', 'calendarizado'].includes(i.status)).length;
     const avgPct = started.length ? Math.round(started.reduce((s, x) => s + x.p.pct, 0) / started.length) : 0;
 
@@ -95,7 +97,7 @@ export function render(mainEl, { query }) {
       <section class="card ct-hero">
         <div class="ct-hero-l">
           <h2>Contenidos en marcha</h2>
-          <p class="small muted">${started.length} en producción${pendingCount ? ` · ${pendingCount} sin guion` : ''} · ${readyCount} lista${readyCount === 1 ? '' : 's'} para publicar · ${doneCount} publicada${doneCount === 1 ? '' : 's'}</p>
+          <p class="small muted">${inProdCount} en producción${pendingCount ? ` · ${pendingCount} sin guion` : ''} · ${readyCount} lista${readyCount === 1 ? '' : 's'} para publicar · ${doneCount} publicada${doneCount === 1 ? '' : 's'}</p>
         </div>
         ${ringSvg(avgPct, 60)}
       </section>
@@ -124,6 +126,7 @@ export function render(mainEl, { query }) {
       ${pg.items.length ? `<div class="ct-grid">${pg.items.map(({ i, p, st, mode, cal }) => {
         const isPending = !p.started;
         const isDone = p.pct === 100;
+        const isLate = !!(cal && !isDone && cal.status !== 'publicado' && cal.date < today);
         const doneSteps = p.steps.filter((s) => s.done).length;
         const stepNum = Math.min(4, doneSteps + (isDone ? 0 : 1));
         const stageLabel = isPending ? 'Idea · sin guion' : isDone ? 'Publicado' : (p.next ? `En ${p.next.label.toLowerCase()}` : 'En curso');
@@ -133,14 +136,14 @@ export function render(mainEl, { query }) {
 
         return `<article class="card ct-card ${isDone ? 'is-done' : ''} ${isPending ? 'is-pending' : ''}" style="--stage-c:${st.color}" data-id="${i.id}">
           <div class="ct-card-top">
-            <span class="ct-stage-pill" style="--sc:${st.color}">${icon(st.icon, 'ic-sm')}${esc(st.label)}</span>
+            <span class="ct-stage-pill" style="--sc:${st.color}">${icon(st.icon, 'ic-sm')}${esc(st.cardLabel || st.label)}</span>
             <span class="fmt-pill ${mode === 'largo' ? 'fmt-long' : 'fmt-short'}">${mode === 'largo' ? 'Largo' : 'Corto'}</span>
             ${plats.map((pl) => `<span class="plat-pill plat-${esc(pl)}">${esc(platformShort(pl))}</span>`).join('')}
             ${dur ? `<span class="mono-meta xs muted">${esc(dur)}</span>` : ''}
             <span class="xs muted ct-age">${esc(fmtRelative(i.updatedAt))}</span>
           </div>
           <h3 class="ct-card-t"><a href="#/contenido/${i.id}/${targetTab}">${esc(i.title)}</a></h3>
-          ${cal && !isDone ? `<p class="xs muted ct-sched">${icon('calendar', 'ic-sm')}Programado para ${esc(fmtDate(cal.date))}</p>` : ''}
+          ${cal && !isDone ? `<p class="xs ${isLate ? 'ct-sched is-late' : 'muted ct-sched'}">${icon(isLate ? 'alert' : 'calendar', 'ic-sm')}Programado para ${esc(fmtDate(cal.date))}${isLate ? ' · retrasado' : ''}</p>` : ''}
           <div class="ct-prog-box ${isDone ? 'is-done' : ''} ${isPending ? 'is-pending' : ''}">
             <div class="ct-prog-h">
               <span class="ct-prog-st">${isPending ? esc(stageLabel) : `<b class="mono-meta">${p.pct}%</b> · ${esc(stageLabel)}`}</span>
@@ -151,7 +154,7 @@ export function render(mainEl, { query }) {
             </div>
           </div>
           <div class="ct-card-f">
-            <button type="button" class="btn ${isDone ? 'btn-ok' : 'btn-primary'} ct-cta" data-go="/contenido/${i.id}/${targetTab}">${icon(isDone ? 'chart' : 'arrow', 'ic-sm')}${isDone ? 'Ver detalle' : 'Trabajar'}</button>
+            <button type="button" class="btn ct-cta" data-go="/contenido/${i.id}/${targetTab}">${icon(isDone ? 'chart' : 'arrow', 'ic-sm')}${isDone ? 'Ver detalle' : 'Trabajar'}</button>
           </div>
         </article>`;
       }).join('')}</div>
