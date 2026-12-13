@@ -17,7 +17,7 @@ import { pageHeader } from './shared.js';
 import { APP_VERSION } from '../version.js';
 
 const TABS = [
-  { id: 'conexion', label: 'Conexión y sync', icon: 'cloud' }, { id: 'ia', label: 'IA (proveedores)', icon: 'sparkle' }, { id: 'carpeta', label: 'Carpeta de reels', icon: 'film' },
+  { id: 'conexion', label: 'Conexión y sync', icon: 'cloud' }, { id: 'ia', label: 'IA (proveedores)', icon: 'sliders' }, { id: 'carpeta', label: 'Carpeta de reels', icon: 'film' },
   { id: 'datos', label: 'Datos y copias', icon: 'download' }, { id: 'papelera', label: 'Papelera', icon: 'trash' },
   { id: 'conflictos', label: 'Conflictos', icon: 'alert' }, { id: 'apariencia', label: 'Apariencia', icon: 'eye' },
 ];
@@ -102,7 +102,7 @@ function ia(host) {
       <small class="hint">Se prueba el primero; si falla (cuota, saturación, sin clave), responde el siguiente. Para investigar se usan primero los que tienen búsqueda web.</small>
       <div class="stack" data-rows style="gap:8px;margin-top:6px">${rowsHtml()}</div></div>
     <label class="field"><span>Límite local de solicitudes al día</span><input class="input" type="number" min="0" data-limit value="${settings.get('aiDailyLimit')}"><small class="hint">Protección adicional de cuota. 0 = sin límite local.</small></label>
-    <div class="row"><button class="btn btn-primary" data-save>${icon('check')}Guardar</button><button class="btn btn-ai" data-test>${icon('sparkle')}Probar cada proveedor</button></div><div data-out></div>
+    <div class="row"><button class="btn btn-primary" data-save>${icon('check')}Guardar</button><button class="btn btn-ai" data-test>Probar cada proveedor</button></div><div data-out></div>
   </div></section>
   <aside class="stack-lg"><section class="card"><div class="card-h"><h3>Uso hoy (este dispositivo)</h3></div><div class="card-b stack small"><div class="row-between"><span>Solicitudes</span><b>${u.requests}</b></div><div class="row-between"><span>Tokens</span><b>${fmtNum(u.tokens)}</b></div>
     ${Object.entries(u.byProvider || {}).map(([p, n]) => `<div class="row-between xs muted"><span>${esc(providerInfo(p).name)}</span><span>${n}</span></div>`).join('')}</div></section>
@@ -169,7 +169,7 @@ async function datos(host, redraw) {
       <p class="small muted">Exporta todos los datos locales (todas las marcas) en un archivo JSON. Recomendado antes de importar o borrar.</p>
       <div class="row"><button class="btn btn-primary" data-export>${icon('download')}Exportar JSON</button><label class="btn">${icon('upload')}Importar JSON<input type="file" accept="application/json,.json" hidden data-import></label></div>
       <label class="check"><input type="checkbox" data-replace>Al importar, reemplazar los datos locales (si no, se combinan)</label></div></section>
-    <section class="card"><div class="card-h"><h3>Datos de demostración</h3></div><div class="card-b stack"><p class="small muted">Carga dos marcas ficticias con ideas, guiones, calendario y resultados para explorar la app. Se quedan solo en este navegador: no se suben a Google Sheets.</p><button class="btn" data-demo>${icon('sparkle')}Cargar demostración</button></div></section>
+    <section class="card"><div class="card-h"><h3>Datos de demostración</h3></div><div class="card-b stack"><p class="small muted">Carga dos marcas ficticias con ideas, guiones, calendario y resultados para explorar la app. Se quedan solo en este navegador: no se suben a Google Sheets.</p><button class="btn" data-demo>Cargar demostración</button></div></section>
     <section class="card"><div class="card-h"><h3>Almacenamiento local</h3></div><div class="card-b stack small">
       ${est ? `<div class="row-between"><span>Usado</span><b>${fmtNum(est.usage / 1048576, 1)} MB de ${fmtNum(est.quota / 1048576, 0)} MB</b></div>` : ''}
       ${counts.filter(([, n]) => n).map(([t, n]) => `<div class="row-between"><span>${esc(TABLES[t].sheet)}</span><b>${n}</b></div>`).join('')}</div></section>
@@ -264,7 +264,7 @@ async function claudeCodeCard(host) {
     const fs = await F.folderState();
     const on = settings.get('claudeCodeTasks') || [];
     const reqs = fs.connected && fs.granted ? await listRequests().catch(() => []) : [];
-    sec.innerHTML = `<div class="card-h"><h3>${icon('sparkle')}Claude Code (tu plan de Claude)</h3><span class="xs muted">Sin pagar API</span></div><div class="card-b stack">
+    sec.innerHTML = `<div class="card-h"><h3>Claude Code (tu plan de Claude)</h3><span class="xs muted">Sin pagar API</span></div><div class="card-b stack">
       <p class="small" style="margin:0">Las tareas marcadas no van a los proveedores de arriba: la app deja el pedido en <code>Reels con Claude/Content Studio/pedidos/</code>, Claude Code lo resuelve en tu computadora con la skill <code>content-studio-claude</code> y la app carga la respuesta sola. Más calidad (y búsqueda web para investigar); necesita Claude Code abierto y comparte el límite de tu plan con la edición.</p>
       ${!fs.supported || !fs.connected ? `<div class="notice warn">${icon('alert')}<div><p>Necesita la carpeta «Reels con Claude» conectada (pestaña <a href="#/ajustes/carpeta">Carpeta de reels</a>). Sin ella, todas las tareas van a los proveedores de arriba.</p></div></div>` : !fs.granted ? `<div class="notice">${icon('lock')}<div><p>Falta el permiso de la carpeta en esta sesión.</p><button class="btn btn-sm btn-primary" data-ccgrant style="margin-top:6px">Dar permiso</button></div></div>` : ''}
       <div class="field"><span>Tareas que hace Claude Code</span><div class="chips">${CC_TASKS.map((t) => `<label class="chip-opt"><input type="checkbox" data-cctask="${t.id}" ${on.includes(t.id) ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>

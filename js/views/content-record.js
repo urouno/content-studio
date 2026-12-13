@@ -26,7 +26,7 @@ export function render(host, b, ctx) {
       </div></div></section>` : ''}
       <div class="notice info">${icon('camera')}<div style="flex:1"><b>Sin guion aprobado en la app</b><p class="small" style="margin:2px 0 0">Si quieres usar el teleprompter y la lista de tomas automática, pega y aprueba el guion primero. Si ya grabaste por tu cuenta, puedes confirmar la etapa abajo.</p></div><button type="button" class="btn btn-sm" data-go>${icon('edit', 'ic-sm')}Ir al guion</button></div>
       ${!ps.recorded ? `<div class="stage-confirm-bar">
-        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-done>${icon('check', 'ic-sm')}Confirmar Grabación (+25%)</button>
+        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-done>${icon('check', 'ic-sm')}Marcar como grabado</button>
       </div>` : ''}
     </div>`;
     host.querySelector('[data-go]')?.addEventListener('click', () => ctx.setTab('guion'));
@@ -88,7 +88,7 @@ export function render(host, b, ctx) {
       </div>
     </section>`}
 
-    ${s.prep || s.shotList.length ? `<section class="card"><div class="card-h"><h3>${icon('list')}Lista de tomas marcables</h3><span class="tp-shot-pill mono-meta ${initDone === allShotKeys.length && allShotKeys.length ? 'is-ok' : ''}" data-shot-count>${initDone}/${allShotKeys.length} completadas</span></div><div class="card-b">
+    ${s.prep || s.shotList.length ? `<section class="card"><div class="card-h"><h3>${icon('list')}Lista de tomas</h3><span class="tp-shot-pill mono-meta ${initDone === allShotKeys.length && allShotKeys.length ? 'is-ok' : ''}" data-shot-count>${initDone}/${allShotKeys.length} completadas</span></div><div class="card-b">
       ${s.prep ? `<p class="prep-t"><b>Ten listo:</b> ${esc(s.prep)}</p>` : ''}
       <div class="shotlist">${aroll.length ? `<div><h4>${shotBadge('acamara')} A cámara</h4><ol class="chk-list shot-rows">${aroll.map((t, k) => shotItem(t, `a${k}`)).join('')}</ol></div>` : ''}${broll.length ? `<div><h4>${shotBadge('apoyo')} Tomas de apoyo (B-roll)</h4><ol class="chk-list shot-rows">${broll.map((t, k) => shotItem(t, `b${k}`)).join('')}</ol></div>` : ''}</div>
     </div></section>` : ''}
@@ -105,7 +105,7 @@ export function render(host, b, ctx) {
       ${basics.map((p) => `<label class="check"><input type="checkbox" data-chk="${esc(p.id)}" ${checks[p.id] ? 'checked' : ''}><span>${esc(p.text)}</span></label>`).join('')}</div></details>` : ''}
 
     ${!ps.recorded ? `<div class="stage-confirm-bar">
-      <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-done>${icon('check', 'ic-sm')}Confirmar Grabación (+25%)</button>
+      <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-done>${icon('check', 'ic-sm')}Marcar como grabado</button>
     </div>` : ''}
   </div>`;
 

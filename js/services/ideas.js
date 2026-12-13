@@ -11,9 +11,9 @@ import { PLATFORMS } from './methodology.js';
 
 export const SOMEDAY_PRIORITY = 3;
 export const LANES = [
-  { id: 'someday', name: 'Algún día', desc: 'Ideas en el tintero', hint: 'Ideas en el tintero para más adelante', color: '#94a3b8' },
-  { id: 'review', name: 'En valoración', desc: 'Potenciales de aprobación', hint: 'Ideas potenciales de aprobación', color: '#f59e0b' },
-  { id: 'approved', name: 'Aprobadas', desc: 'Listas para desarrollar', hint: 'Ideas que se van a desarrollar', color: '#10b981' },
+  { id: 'someday', name: 'Algún día', desc: 'Ideas en el tintero', hint: 'Nada guardado para más adelante', color: '#94a3b8' },
+  { id: 'review', name: 'En valoración', desc: 'Potenciales de aprobación', hint: 'Nada por valorar', color: '#f59e0b' },
+  { id: 'approved', name: 'Aprobadas', desc: 'Listas para desarrollar', hint: 'Nada aprobado todavía', color: '#10b981' },
 ];
 
 export function laneOf(idea) {

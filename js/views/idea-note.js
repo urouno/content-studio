@@ -48,7 +48,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   body.innerHTML = `<label class="sr-only" for="note-text">Idea</label>
     <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || '')}</textarea>
     ${showAnalyze ? `<div class="note-analyze-bar">
-      <button type="button" class="btn btn-sm btn-ai" data-analyze>${icon('sparkle', 'ic-sm')}Analizar idea</button>
+      <button type="button" class="btn btn-sm btn-ai" data-analyze>Analizar idea</button>
       <span class="xs muted">Opcional · revisa afinidad con la marca y propone mejoras</span>
     </div>
     <div class="analyze-box"></div>` : ''}
@@ -192,7 +192,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
       await setStatus(idea.id, 'descartada'); toast('Idea descartada', 'success'); onSaved?.(); return true;
     } });
     if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir en Contenidos`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
-    else actions.push({ label: `${icon('sparkle', 'ic-sm')}Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
+    else actions.push({ label: `Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
   } else actions.push({ label: 'Cancelar' });
   actions.push({ label: idea ? 'Guardar' : 'Guardar idea', kind: 'primary', onClick: async () => {
     const s = await save(); if (!s) return false;
@@ -240,7 +240,7 @@ export function openAiIdeas({ seed = null, onDone } = {}) {
     title: seed ? 'Desarrollar idea con IA' : 'Generar ideas con IA', body, size: 'lg',
     actions: [
       { label: 'Cerrar' },
-      { label: `${icon('sparkle')}Generar`, kind: 'ai', onClick: async (w) => {
+      { label: `Generar`, kind: 'ai', onClick: async (w) => {
         const fd = Object.fromEntries(new FormData(form));
         const count = Math.max(1, Math.min(MAX_AI_IDEAS, Math.round(Number(fd.count) || 3)));
         countInput.value = String(count);

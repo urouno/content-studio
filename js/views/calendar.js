@@ -25,7 +25,7 @@ export function render(main, { params }) {
     if (state.status) entries = entries.filter((c) => (state.status === 'publicado' ? c.status === 'publicado' : state.status === 'pendiente' ? c.status !== 'publicado' : true));
     const conflicts = conflictKeys(entries);
     const title = view === 'mes' ? MONTHS.format(state.cursor) : view === 'semana' ? `Semana del ${fmtDate(startOfWeek(state.cursor))}` : 'Todas las fechas';
-    main.innerHTML = `${pageHeader({ title: 'Calendario editorial', sub: 'Programación interna. La publicación se hace manualmente en cada red.',
+    main.innerHTML = `${pageHeader({ title: 'Calendario', sub: 'Solo organiza fechas: publicas a mano en cada red.',
       actions: `<div class="btn-group">${VIEWS.map((v) => `<button class="btn ${v.id === view ? 'active' : ''}" data-view="${v.id}">${icon(v.icon)}${v.label}</button>`).join('')}</div>` })}
       <div class="row-between cal-bar">
         <div class="row">${['mes', 'semana'].includes(view) ? `<button class="icon-btn" data-nav="-1" aria-label="Anterior">${icon('left')}</button><button class="btn btn-sm" data-today>Hoy</button><button class="icon-btn" data-nav="1" aria-label="Siguiente">${icon('right')}</button>` : ''}<h2 class="cal-title">${esc(title)}</h2></div>

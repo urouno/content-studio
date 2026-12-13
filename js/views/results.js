@@ -22,8 +22,8 @@ export function render(main) {
     if (!bId) { main.innerHTML = `<div class="card">${emptyState('Primero crea una marca', 'Los resultados viven dentro de cada marca.', `<a class="btn btn-primary" href="#/marcas?new=1">${icon('plus')}Crear marca</a>`, 'brand')}</div>`; return; }
     const rows = buildRows(bId);
     const pending = store.all('publications', { brandId: bId }).filter((p) => store.get('ideas', p.ideaId) && !store.find('results', (r) => r.publicationId === p.id));
-    main.innerHTML = `${pageHeader({ title: 'Resultados y aprendizaje', sub: `Marca: ${esc(app.brand()?.name || '')}`,
-      actions: `<button class="btn btn-ai" data-insights ${rows.length < 3 ? 'disabled title="Se necesitan al menos 3 contenidos medidos"' : ''}>${icon('sparkle')}Proponer mejoras con IA</button>` })}
+    main.innerHTML = `${pageHeader({ title: 'Resultados', sub: `Marca: ${esc(app.brand()?.name || '')}`,
+      actions: `<button class="btn btn-ai" data-insights ${rows.length < 3 ? 'disabled title="Se necesitan al menos 3 contenidos medidos"' : ''}>Proponer mejoras con IA</button>` })}
       ${pending.length ? `<section class="card" style="margin-bottom:16px"><div class="card-h"><h3>${icon('clock')}Publicaciones sin resultados</h3><span class="xs muted">${pending.length}</span></div><div class="card-b row">${pending.slice(0, 12).map((p) => { const i = store.get('ideas', p.ideaId); return i ? `<button class="btn btn-sm" data-res="${p.id}">${esc(i.title.slice(0, 40))} · ${platformLabel(p.platform)} · ${daysBetween(p.publishedAt, new Date())} d</button>` : ''; }).join('')}</div></section>` : ''}
       ${rows.length ? '' : `<div class="card">${emptyState('Aún no hay resultados registrados', 'Cuando publiques un contenido, registra sus métricas desde su pestaña Resultados o desde aquí. La app calculará tasas por alcance, comparará contenidos y detectará patrones.', '', 'chart')}</div>`}
       ${rows.length ? `
@@ -61,7 +61,7 @@ function summaryKpis(rows) {
   const med = (k) => median(rows.map((r) => r.m[k]));
   return [
     ['Contenidos medidos', fmtNum(rows.length), 'chart', ''], ['Mediana % visto', fmtPct(med('avgPct')), 'eye', 'info'], ['Mediana compartidos / alcance', fmtPct(med('sendRate'), 2), 'send', 'violet'], ['Mediana consultas / 1k', fmtNum(med('inquiriesPer1k'), 2), 'trend', 'ok'],
-  ].map(([l, v, ic, k]) => `<div class="card kpi ${k}"><div class="kpi-top"><span class="eyebrow">${esc(l)}</span><span class="kpi-ic">${icon(ic)}</span></div><div class="v">${v}</div></div>`).join('');
+  ].map(([l, v, ic, k]) => `<div class="card kpi ${k}"><div class="kpi-top"><span class="eyebrow">${esc(l)}</span></div><div class="v">${v}</div></div>`).join('');
 }
 
 function patternTable(rows) {
@@ -100,7 +100,7 @@ function contentsTable(rows) {
 
 function renderInsights(host, r, bId) {
   if (!r) return;
-  host.innerHTML = `<section class="card"><div class="card-h"><h3>${icon('sparkle')}Propuestas de mejora (IA)</h3><span class="xs muted">Hipótesis a probar, no conclusiones</span></div><div class="card-b grid g-3">
+  host.innerHTML = `<section class="card"><div class="card-h"><h3>Propuestas de mejora (IA)</h3><span class="xs muted">Hipótesis a probar, no conclusiones</span></div><div class="card-b grid g-3">
     <div><h4>Observaciones</h4><ul class="small">${(r.observations || []).map((o) => `<li><b>${esc(o.pattern)}</b> <span class="tag">confianza ${esc(o.confidence)}</span><br><span class="muted">${esc(o.evidence)}</span>${o.confounders ? `<br><span class="xs muted">Posibles factores: ${esc(o.confounders)}</span>` : ''}</li>`).join('')}</ul></div>
     <div><h4>Hipótesis y cómo probarlas</h4><ul class="small">${(r.hypotheses || []).map((h) => `<li><b>${esc(h.hypothesis)}</b><br><span class="muted">${esc(h.test)}</span></li>`).join('')}</ul></div>
     <div><h4>Próximas ideas</h4><div class="stack">${(r.nextIdeas || []).map((n, i) => `<div class="card card-b"><b class="small">${esc(n.title)}</b><p class="xs muted">${esc(n.why)}</p><button class="btn btn-sm" data-mk="${i}">${icon('plus', 'ic-sm')}Crear idea</button></div>`).join('')}</div></div>

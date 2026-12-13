@@ -42,7 +42,7 @@ export function openInspirationModal({ onSaved } = {}) {
       </div>
       <div class="insp-search-row">
         <label class="searchbox" style="flex:1">${icon('search', 'ic-sm')}<input class="input" type="search" data-q value="${esc(query)}" placeholder="Ej.: mantenimiento de transmisión, errores comunes, antes y después…" autofocus></label>
-        <button type="button" class="btn btn-ai" data-ai-search>${icon('sparkle', 'ic-sm')}Buscar con IA</button>
+        <button type="button" class="btn btn-ai" data-ai-search>Buscar con IA</button>
       </div>
       ${topics.length ? `<div class="insp-topics"><span class="xs muted">Temas de la marca:</span>${topics.map((t) => `<button type="button" class="insp-chip" data-topic="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
     </div>

@@ -44,7 +44,7 @@ export function render(host, b, ctx) {
   const chips = [
     `<span class="chip-k">${mode === 'largo' ? 'Video largo' : 'Video corto'}</span>`,
     ...platChips,
-    idea.source === 'ai' && `<span class="chip-k">${icon('sparkle', 'ic-sm')}Generada con IA</span>`,
+    idea.source === 'ai' && `<span class="chip-k">Generada con IA</span>`,
     idea.source === 'inspiracion' && `<span class="chip-k">${icon('compass', 'ic-sm')}Desde inspiración</span>`,
     idea.format && structureById(idea.format) && `<span class="chip-k">${esc(structureById(idea.format).name)}</span>`,
   ].filter(Boolean).join('');
@@ -67,13 +67,13 @@ export function render(host, b, ctx) {
       </div>
       <aside class="stack-lg sticky">
         <section class="card gen-card"><div class="card-b stack" style="gap:10px">
-          <div class="row-between"><h3>${hasScript ? 'Guion' : 'Puente de Guion'}</h3><span class="tag mono-meta">.md</span></div>
+          <div class="row-between"><h3>Guion</h3><span class="tag mono-meta">.md</span></div>
           <p class="small muted" style="margin:0">${hasScript ? 'Ya tiene guion. Puedes abrirlo o sacar otra opción con Claude / Gemini.' : 'Copia el prompt para Claude o Gemini y pega el guion de vuelta para iniciar el avance.'}</p>
           ${hasScript ? `<button class="btn btn-primary btn-lg gen-btn" data-goscript>${icon('edit')}Ver guion</button>` : ''}
           <button class="btn ${hasScript ? '' : 'btn-primary btn-lg'} gen-btn" data-prompt ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('copy')}Copiar prompt (Claude / Gemini)</button>
           <button class="btn gen-btn" data-paste ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('upload')}Pegar guion</button>
           <div class="gen-alt-row">
-            <button class="btn btn-ghost btn-sm" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${icon('sparkle', 'ic-sm')}${hasScript ? 'Otra opción por API' : 'Generar por API'}</button>
+            <button class="btn btn-ghost btn-sm" data-gen ${lane === 'someday' || lane === 'review' ? 'disabled' : ''}>${hasScript ? 'Otra opción por API' : 'Generar por API'}</button>
           </div>
         </div></section>
       </aside>

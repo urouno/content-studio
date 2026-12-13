@@ -83,7 +83,7 @@ export function renderCopies(host, b, ctx) {
           <button class="btn btn-sm btn-primary" data-cprompt>${icon('copy', 'ic-sm')}Copiar prompt (Claude / Gemini)</button>
           <button class="btn btn-sm" data-cpaste>${icon('upload', 'ic-sm')}Pegar copies</button>
           <button class="btn btn-sm btn-ghost" data-manual>${icon('plus', 'ic-sm')}Copy manual</button>
-          <button class="btn btn-sm btn-ghost" data-gen ${ver ? '' : 'disabled'}>${icon('sparkle', 'ic-sm')}O generar por API</button>
+          <button class="btn btn-sm btn-ghost" data-gen ${ver ? '' : 'disabled'}>O generar por API</button>
         </div></div></div>
       ${copies.length ? `<div class="grid g-2">${copies.map((c) => copyCard(c)).join('')}</div>` : `<div class="card">${emptyState('Sin copies', 'Copia el prompt para Claude.ai o Gemini y pega los copies de vuelta, o crea uno manual.', '', 'text')}</div>`}`;
   };
@@ -282,20 +282,20 @@ export function renderPublishing(host, b, ctx) {
       <div class="split"><div class="stack-lg">
         <section class="card">
           <div class="card-h">
-            <div><h3>${icon('sparkle', 'ic-sm')}Puente de Copies</h3><span class="xs muted">Claude / Gemini · Captions y hashtags</span></div>
+            <div><h3>Textos de la publicación</h3><span class="xs muted">Caption y hashtags con Claude o Gemini</span></div>
             <span class="tag mono-meta">.md · ${approvedCopies.length}/${allCopies.length}</span>
           </div>
           <div class="card-b stack" style="gap:10px">
             ${credits ? `<p class="xs muted" style="margin:0">Créditos obligatorios incluidos al copiar: <b>${esc(credits)}</b></p>` : ''}
             <div class="row" style="gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-primary" data-qcprompt style="flex:1;justify-content:center">${icon('copy', 'ic-sm')}Copiar prompt de copies</button>
+              <button type="button" class="btn btn-primary" data-qcprompt style="flex:1;justify-content:center">${icon('copy', 'ic-sm')}Copiar instrucciones</button>
               <button type="button" class="btn" data-gocopies style="flex:1;justify-content:center">${icon('text', 'ic-sm')}${allCopies.length ? `Ver / editar copies (${allCopies.length})` : 'Pegar o escribir copies'}</button>
             </div>
           </div>
         </section>
 
         <section class="card">
-          <div class="card-h"><h3>${icon('checklist')}Kit y Checklist de Publicación</h3><span class="tp-shot-pill mono-meta ${platDoneCount === platCheckList.length && platCheckList.length ? 'is-ok' : ''}">${platDoneCount}/${platCheckList.length} listos</span></div>
+          <div class="card-h"><h3>${icon('checklist')}Antes de publicar</h3><span class="tp-shot-pill mono-meta ${platDoneCount === platCheckList.length && platCheckList.length ? 'is-ok' : ''}">${platDoneCount}/${platCheckList.length} listos</span></div>
           <div class="card-b stack" style="gap:8px">
             <div class="pub-check-list">
               ${platCheckList.map((pid) => {
@@ -328,7 +328,7 @@ export function renderPublishing(host, b, ctx) {
         </section>
       </div>
       <aside class="stack-lg sticky">
-        <section class="card"><div class="card-h"><h3>${icon('calendar')}Calendario y Medición</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
+        <section class="card"><div class="card-h"><h3>${icon('calendar')}Fecha y medición</h3><button class="btn btn-sm" data-add>${icon('plus', 'ic-sm')}Programar</button></div>
           <div class="card-b stack" style="gap:10px">
             ${cal.length ? `<div class="stack" style="gap:8px">${cal.map((c) => {
               const pub = pubs.find((p) => p.calendarId === c.id);
@@ -350,14 +350,14 @@ export function renderPublishing(host, b, ctx) {
             }).join('')}</div>` : `<p class="small muted" style="margin:0">Sin fecha programada. Puedes reservar fecha o publicar ahora.</p>`}
             <label class="toggle-row">
               <span class="toggle-ic">${icon('clock', 'ic-sm')}</span>
-              <span class="toggle-body"><b>Recordatorio de medición (+48h / 7d / 30d)</b><small>Avisa para registrar alcance y guardados</small></span>
+              <span class="toggle-body"><b>Recordar medir resultados</b><small>A las 48 h, 7 días y 30 días</small></span>
               <span class="switch"><input type="checkbox" data-remind ${remindOn ? 'checked' : ''}><i></i></span>
             </label>
           </div>
         </section>
       </aside></div>
       ${!published ? `<div class="stage-confirm-bar">
-        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-now>${icon('send', 'ic-sm')}Marcar como Publicado (100%)</button>
+        <button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-now>${icon('send', 'ic-sm')}Marcar como publicado</button>
       </div>` : ''}`;
   };
   draw();

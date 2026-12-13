@@ -24,7 +24,7 @@ export function render(host, b, ctx) {
       </div></div></section>` : (!ps.recorded ? `<div class="notice warn">${icon('camera')}<div><b>Falta confirmar la grabación</b><p class="small" style="margin:2px 0 0">Marca primero la grabación en la pestaña Grabación antes de confirmar la edición.</p></div></div>` : '')}
       <div class="notice info">${icon('film')}<div style="flex:1"><b>Sin guion aprobado en la app</b><p class="small" style="margin:2px 0 0">Para generar el paquete de instrucciones <code>.md</code> para Claude Code necesitas aprobar el guion. Si editaste por tu cuenta, puedes confirmar la etapa abajo.</p></div><button type="button" class="btn btn-sm" data-go>${icon('edit', 'ic-sm')}Ir al guion</button></div>
       ${!ps.edited ? `<div class="stage-confirm-bar">
-        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Confirmar Edición (+25%)</button>
+        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Marcar como editado</button>
       </div>` : ''}
     </div>`;
     host.querySelector('[data-go]')?.addEventListener('click', () => ctx.setTab('guion'));
@@ -73,7 +73,7 @@ export function render(host, b, ctx) {
 
     const consoleCard = `<section class="card md-console-card">
       <div class="card-h">
-        <div><span class="eyebrow" style="color:var(--accent)">Prompt de montaje</span><h3 style="margin-top:2px">Paquete de Instrucciones para Claude Code</h3></div>
+        <div><span class="eyebrow">Prompt de montaje</span><h3 style="margin-top:2px">Instrucciones para Claude Code</h3></div>
         <span class="tag mono-meta">.md · ${esc(skill)}</span>
       </div>
       <div class="card-b stack">
@@ -112,7 +112,7 @@ export function render(host, b, ctx) {
         </div></section>
       </aside></div>
       ${!ps.edited ? `<div class="stage-confirm-bar">
-        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Confirmar Edición (+25%)</button>
+        <button type="button" class="btn btn-ok btn-lg stage-confirm-btn" data-edited ${ps.recorded ? '' : 'disabled'}>${icon('check', 'ic-sm')}Marcar como editado</button>
       </div>` : ''}`;
     bind();
     if (st?.final && fs.granted) {

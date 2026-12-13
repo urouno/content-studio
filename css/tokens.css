@@ -3,14 +3,14 @@
    Única fuente de colores, tipografía, radios y medidas. Claro por defecto;
    oscuro con data-theme="dark" o, si se eligió «Según el sistema», cuando el
    sistema está en oscuro. Colores de estado del flujo en js/core/schema.js (PIPELINE).
-   Escala: radios 7/9/12/14 · alturas botón 34 (sm 28) · campo 36 (sm 30).
+   Escala: radios 5 (etiquetas) /7/9/12/14 · alturas botón 34 (sm 28) · campo 36 (sm 30).
    ========================================================================= */
 :root {
   --font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-head: "Plus Jakarta Sans", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-head: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --fs-xs: 12px; --fs-sm: 13px; --fs: 14px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 22px; --fs-2xl: 28px;
-  --r-sm: 8px; --r: 10px; --r-lg: 14px; --r-xl: 16px; --r-pill: 999px;
+  --r-sm: 8px; --r: 10px; --r-lg: 14px; --r-xl: 16px; --r-pill: 5px; --r-round: 999px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --topbar-h: 56px; --side-w: 220px;
 
@@ -24,7 +24,7 @@
   --accent: #3355e0; --accent-2: #2a47c4; --accent-soft: #edf0fd; --accent-text: #fff;
   --ok: #0f8a5f; --ok-soft: #e6f6ee; --warn: #b45d09; --warn-soft: #fdf2e3; --danger: #d0353f; --danger-soft: #fdecec;
   --info: #0e7490; --info-soft: #e5f4f7;
-  --glass: rgba(250, 249, 246, .92); --glass-border: rgba(0, 0, 0, .07);
+  --glass: #faf9f6; --glass-border: rgba(0, 0, 0, .07);
   --shadow-sm: 0 1px 2px rgba(24, 24, 27, .04);
   --shadow: 0 4px 14px -4px rgba(24, 24, 27, .1), 0 1px 2px rgba(24, 24, 27, .04);
   --shadow-lg: 0 18px 48px -12px rgba(24, 24, 27, .22);
@@ -46,7 +46,7 @@
   --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
   --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .13); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .13); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .13);
   --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .13);
-  --glass: rgba(18, 18, 20, .9); --glass-border: rgba(255, 255, 255, .08);
+  --glass: #121214; --glass-border: rgba(255, 255, 255, .08);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow: 0 8px 22px -8px rgba(0, 0, 0, .6); --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .7);
   --note-bg: #262318; --note-border: #3d3620;
   --post-amber: #292217; --post-amber-b: #453720;
@@ -65,7 +65,7 @@
     --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
     --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .13); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .13); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .13);
     --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .13);
-    --glass: rgba(18, 18, 20, .9); --glass-border: rgba(255, 255, 255, .08);
+    --glass: #121214; --glass-border: rgba(255, 255, 255, .08);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3); --shadow: 0 8px 22px -8px rgba(0, 0, 0, .6); --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, .7);
     --note-bg: #262318; --note-border: #3d3620;
     --post-amber: #292217; --post-amber-b: #453720;

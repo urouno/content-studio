@@ -28,23 +28,12 @@ const PLAT_COLOR = {
   linkedin: '#6d28d9',
 };
 
-function ringSvg(val, size = 64) {
-  const r = 24;
-  const c = 2 * Math.PI * r;
-  const off = c * (1 - Math.max(0, Math.min(100, val)) / 100);
-  const color = val === 100 ? 'var(--ok)' : 'var(--accent)';
-  return `<div class="ring-wrap" style="--rs:${size}px" aria-label="${val} % de avance">
-    <svg viewBox="0 0 56 56"><circle class="ring-bg" cx="28" cy="28" r="${r}"/><circle class="ring-fg" cx="28" cy="28" r="${r}" style="stroke:${color};stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"/></svg>
-    <span class="mono-meta">${val}%</span>
-  </div>`;
-}
-
 function stageChipFor(idea, fallbackLabel) {
   if (!idea) return fallbackLabel ? `<span class="act-chip chip-info mono-meta">${esc(fallbackLabel)}</span>` : '';
   const p = progressOf(idea);
   const label = p.next ? p.next.label : 'Publicado';
   const tone = p.pct >= 75 ? 'chip-ok' : p.pct >= 50 ? 'chip-accent' : 'chip-warn';
-  return `<span class="act-chip ${tone} mono-meta">${p.pct}% ${esc(label)}</span>`;
+  return `<span class="act-chip ${tone} mono-meta">${esc(label)} · ${p.pct} %</span>`;
 }
 
 export function render(mainEl) {
@@ -52,9 +41,9 @@ export function render(mainEl) {
   const draw = () => {
     const bId = app.brandId;
     if (!bId) {
-      main.innerHTML = `${pageHeader({ title: 'Bienvenido a Content Studio', sub: 'Tu centro de contenido por marca.' })}
-        <div class="card">${emptyState('Empieza creando tu primera marca', 'Cada marca es un espacio independiente con su identidad, ideas, calendario y resultados. También puedes cargar datos de demostración para explorar la app.',
-        `<div class="row" style="justify-content:center"><a class="btn btn-primary" href="#/marcas?new=1">${icon('plus')}Crear marca</a><button class="btn" data-demo>${icon('sparkle')}Cargar demostración</button></div>`, 'brand')}</div>`;
+      main.innerHTML = `${pageHeader({ title: 'Content Studio' })}
+        <div class="card">${emptyState('Aún no hay marcas', 'Cada marca tiene sus propias ideas, calendario y resultados. Crea una o carga la demostración para ver la app con datos.',
+        `<div class="row" style="justify-content:center"><a class="btn btn-primary" href="#/marcas?new=1">${icon('plus')}Crear marca</a><button class="btn" data-demo>Cargar demostración</button></div>`, 'brand')}</div>`;
       main.querySelector('[data-demo]').onclick = async () => {
         const res = await loadDemo();
         if (res?.defaultBrandId) app.setBrand(res.defaultBrandId);
@@ -84,7 +73,7 @@ export function render(mainEl) {
     const avgProgress = allApproved.length ? Math.round(allApproved.reduce((s, i) => s + progressOf(i).pct, 0) / allApproved.length) : 0;
     const nextSched = cal.filter((c) => c.status !== 'publicado' && c.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
     const pubMonth = pubs.filter((p) => String(p.publishedAt).startsWith(today.slice(0, 7))).length;
-    const kpi = (href, color, ic, n, label, sub) => `<a class="card kpi" href="${href}" style="--kc:${color}"><div class="kpi-top"><span class="kpi-ic">${icon(ic)}</span><span class="kpi-pct mono-meta">${pct(n, total)}</span></div><div class="v">${n}</div><div class="l">${label}</div><div class="kpi-sub">${sub}</div></a>`;
+    const kpi = (href, n, label, sub) => `<a class="card kpi" href="${href}"><div class="kpi-top"><span class="l">${label}</span><span class="kpi-pct mono-meta">${pct(n, total)}</span></div><div class="v">${n}</div><div class="kpi-sub">${sub}</div></a>`;
 
     // ---------- Tira semanal (7 días: Lunes a Domingo de la semana actual) ----------
     const dow = (now.getDay() + 6) % 7; // 0 = lunes
@@ -189,29 +178,27 @@ export function render(mainEl) {
       <section class="card dash-hero">
         <div class="dash-hero-top">
           <div>
-            <div class="row" style="gap:8px;margin-bottom:6px"><span class="fmt-pill fmt-short mono-meta">${esc(app.brand()?.name || 'Marca')}</span><span class="xs muted">${pubMonth} publicado${pubMonth === 1 ? '' : 's'} este mes</span></div>
-            <h2 class="dash-hero-t">${avgProgress}% avance del pipeline</h2>
-            <p class="small muted" style="margin:4px 0 0">${activeApproved.length ? `Tienes ${activeApproved.length} pieza${activeApproved.length === 1 ? '' : 's'} en marcha y ${readyToPub.length} lista${readyToPub.length === 1 ? '' : 's'} para salir.` : 'Aprueba una idea para arrancar el ciclo de producción.'}</p>
+            <h2 class="dash-hero-t">Avance medio: ${avgProgress} %</h2>
+            <p class="small muted" style="margin:4px 0 0">${activeApproved.length ? `${pubMonth} publicado${pubMonth === 1 ? '' : 's'} este mes` : 'Aprueba una idea para empezar a producirla.'}</p>
           </div>
-          ${ringSvg(avgProgress, 68)}
         </div>
         <div class="dash-hero-stats">
-          <a class="hero-stat" href="#/contenidos"><span class="hs-ic">${icon('layers', 'ic-sm')}</span><div><b class="mono-meta">${activeApproved.length}</b><span>pieza${activeApproved.length === 1 ? '' : 's'} activa${activeApproved.length === 1 ? '' : 's'}</span></div></a>
-          <a class="hero-stat is-ok" href="#/calendario"><span class="hs-ic">${icon('check', 'ic-sm')}</span><div><b class="mono-meta">${readyToPub.length}</b><span>lista${readyToPub.length === 1 ? '' : 's'} para publicar</span></div></a>
+          <a class="hero-stat" href="#/contenidos"><div><b class="mono-meta">${activeApproved.length}</b><span>en producción</span></div></a>
+          <a class="hero-stat" href="#/calendario"><div><b class="mono-meta">${readyToPub.length}</b><span>lista${readyToPub.length === 1 ? '' : 's'} para publicar</span></div></a>
         </div>
       </section>
 
       <div class="kpis5">
-        ${kpi('#/ideas', '#f59e0b', 'bulb', kIdeas.length, 'Ideas', `${kIdeas.filter((i) => laneOf(i) === 'review').length} por valorar · ${kIdeas.filter((i) => laneOf(i) === 'someday').length} algún día`)}
-        ${kpi('#/contenidos?g=guion', '#6366f1', 'edit', kScripts.length, 'Guiones', `${has('aprobada').length} por escribir · ${has('guion').length} por aprobar`)}
-        ${kpi('#/contenidos?g=proceso', '#06b6d4', 'film', kProcess.length, 'En proceso', `${has('por_grabar').length} grabar · ${has('grabado').length} editar · ${has('listo').length} listos`)}
-        ${kpi('#/calendario', '#8b5cf6', 'calendar', kSchedCount, 'Programados', nextSched ? `Próximo: ${fmtDate(nextSched.date)}` : 'Nada en agenda')}
-        ${kpi('#/resultados', '#10b981', 'send', kPub.length, 'Publicados', `${pubMonth} este mes`)}
+        ${kpi('#/ideas', kIdeas.length, 'Ideas', `${kIdeas.filter((i) => laneOf(i) === 'review').length} por valorar · ${kIdeas.filter((i) => laneOf(i) === 'someday').length} algún día`)}
+        ${kpi('#/contenidos?g=guion', kScripts.length, 'Guiones', `${has('aprobada').length} por escribir · ${has('guion').length} por aprobar`)}
+        ${kpi('#/contenidos?g=proceso', kProcess.length, 'En proceso', `${has('por_grabar').length} grabar · ${has('grabado').length} editar · ${has('listo').length} listos`)}
+        ${kpi('#/calendario', kSchedCount, 'Programados', nextSched ? `Próximo: ${fmtDate(nextSched.date)}` : 'Nada en agenda')}
+        ${kpi('#/resultados', kPub.length, 'Publicados', `${pubMonth} este mes`)}
       </div>
 
       <section class="card week-strip-card">
         <div class="card-h">
-          <h3>Calendario editorial</h3>
+          <h3>Esta semana</h3>
           <div class="week-legend mono-meta">
             <span><i style="background:${PLAT_COLOR.instagram}"></i>IG</span>
             <span><i style="background:${PLAT_COLOR.tiktok}"></i>TT</span>
@@ -234,9 +221,9 @@ export function render(mainEl) {
       </section>
 
       <div class="dash">
-        <section class="card" id="alertas"><div class="card-h"><h3>Acciones prioritarias</h3>${urgent ? `<span class="pill-count danger mono-meta">${urgent} urgentes</span>` : `<span class="pill-count mono-meta">${acts.length} pendientes</span>`}</div>
+        <section class="card" id="alertas"><div class="card-h"><h3>Pendientes</h3>${urgent ? `<span class="pill-count danger mono-meta">${urgent} urgente${urgent === 1 ? '' : 's'}</span>` : `<span class="pill-count mono-meta">${acts.length} pendiente${acts.length === 1 ? '' : 's'}</span>`}</div>
           ${acts.length ? `<ul class="acts">${acts.map((a, n) => actRow(a, n >= SHOW)).join('')}</ul>${acts.length > SHOW ? `<button type="button" class="card-more" data-more>Ver ${acts.length - SHOW} más</button>` : ''}`
-            : `<div class="card-b"><p class="muted small" style="margin:0">${icon('check', 'ic-sm')} Todo al día. Nada urgente por ahora.</p></div>`}</section>
+            : `<div class="card-b"><p class="muted small" style="margin:0">No hay nada pendiente.</p></div>`}</section>
         <div class="stack-lg">
           ${latestResultsCard}
           <section class="card"><div class="card-h"><h3>Próximas publicaciones</h3><a class="small" href="#/calendario">Calendario</a></div>

@@ -235,7 +235,7 @@ function openImportSheetModal(parsed, { targetBrandId = null, filename = '', onD
 function renderList(main, query) {
   const draw = () => {
     const brands = store.all('brands').sort((a, b) => (a.status === 'archivada') - (b.status === 'archivada') || a.name.localeCompare(b.name));
-    main.innerHTML = `${pageHeader({ title: 'Marcas', sub: 'Espacios de trabajo independientes: identidad, tono, recursos, calendario y métricas propias.', actions: `<button class="btn" data-tpl title="Descarga la plantilla en blanco (.md) para llenarla y subirla">${icon('download')}Plantilla .md</button><label class="btn" title="Crea o actualiza una marca desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button>` })}
+    main.innerHTML = `${pageHeader({ title: 'Marcas', actions: `<button class="btn" data-tpl title="Descarga la plantilla en blanco (.md) para llenarla y subirla">${icon('download')}Plantilla .md</button><label class="btn" title="Crea o actualiza una marca desde un archivo .md">${icon('upload')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-sheet></label><button class="btn btn-primary" data-new>${icon('plus')}Nueva marca</button>` })}
       ${brands.length ? `<div class="grid g-3">${brands.map((b) => {
         const ideas = store.all('ideas', { brandId: b.id }); const pubs = store.all('publications', { brandId: b.id }).length;
         const cfg = brandConfig(b.id);
@@ -296,7 +296,6 @@ function tabGeneral(host, id) {
   const filled = extra.filter((f) => String(brand?.[f.name] || '').trim()).length;
   const toneText = [cfg.voice?.personality, cfg.voice?.tone].filter(Boolean).join(' · ');
   const pillars = store.all('pillars', { brandId: id }).filter((p) => p?.name);
-  const chipTones = ['tone-lavender', 'tone-amber', 'tone-mint', 'tone-sky'];
   const summaryCard = `<section class="card brand-sum-card">
     <div class="card-b stack">
       <div class="brand-sum-head">
@@ -317,7 +316,7 @@ function tabGeneral(host, id) {
           <p>${brand.audience ? esc(brand.audience) : '<span class="muted">Aún sin definir. Agrégala abajo o en Documentos IA.</span>'}</p>
         </div>
       </div>
-      ${pillars.length ? `<div><span class="xs muted" style="display:block;margin-bottom:6px">Pilares de contenido</span><div class="brand-pillars">${pillars.map((p, idx) => `<span class="pillar-chip ${chipTones[idx % chipTones.length]}">${esc(p.name)}</span>`).join('')}</div></div>` : ''}
+      ${pillars.length ? `<div><span class="xs muted" style="display:block;margin-bottom:6px">Pilares de contenido</span><div class="brand-pillars">${pillars.map((p) => `<span class="pillar-chip">${esc(p.name)}</span>`).join('')}</div></div>` : ''}
     </div>
   </section>`;
   host.innerHTML = `<div class="stack-lg">${summaryCard}<div class="card"><div class="card-b"><form class="form-grid cols-3">
