@@ -193,7 +193,6 @@ textarea.voice { font-style: normal; }
 .rank { width: 26px; height: 26px; display: inline-grid; place-items: center; color: var(--text-3); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
 
 /* Marcas */
-.brand-band { height: 5px; }
 .brand-card { transition: border-color .15s, box-shadow .15s; }
 
 /* Documentos */

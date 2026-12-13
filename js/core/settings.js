@@ -40,8 +40,12 @@ export const settings = {
   setDirectKey(v) { try { v ? sessionStorage.setItem('cs.gk', v) : sessionStorage.removeItem('cs.gk'); } catch { /* */ } },
 };
 
+// «Según el sistema» se resuelve a claro u oscuro para que apliquen los mismos estilos que al elegirlo a mano.
+const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+darkQuery?.addEventListener?.('change', () => { if (settings.get('theme') === 'system') applyTheme(); });
+
 export function applyTheme() {
   const t = settings.get('theme');
-  if (t === 'system') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', t);
+  const resolved = t === 'system' ? (darkQuery?.matches ? 'dark' : 'light') : t;
+  document.documentElement.setAttribute('data-theme', resolved);
 }

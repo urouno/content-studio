@@ -239,7 +239,7 @@ function renderList(main, query) {
       ${brands.length ? `<div class="grid g-3">${brands.map((b) => {
         const ideas = store.all('ideas', { brandId: b.id }); const pubs = store.all('publications', { brandId: b.id }).length;
         const cfg = brandConfig(b.id);
-        return `<article class="card brand-card ${b.status === 'archivada' ? 'archived' : ''}"><div class="brand-band" style="background:${esc(b.color)}"></div><div class="card-b stack">
+        return `<article class="card brand-card ${b.status === 'archivada' ? 'archived' : ''}"><div class="card-b stack">
           <div class="row-between"><h3>${esc(b.name)}</h3>${b.status === 'archivada' ? '<span class="badge">Archivada</span>' : ''}</div>
           <p class="small muted" style="margin:0">${esc(b.sector || 'Sin sector')} · ${ideas.length} contenidos · ${pubs} publicaciones</p>
           <div class="row">${(cfg.visual.colors || []).slice(0, 5).map((c) => `<span class="swatch" style="background:${esc(c.hex)}" title="${esc(c.name)} ${esc(c.hex)}"></span>`).join('')}</div>
