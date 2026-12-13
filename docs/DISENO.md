@@ -3,13 +3,14 @@
 Claro, neutro y ordenado para manejar mucha información. Resumen para mantenerlo coherente:
 
 - **Tema:** claro por defecto (fondo `#f7f7f5`), con variante oscura gris grafito. Se cambia en **Ajustes → Apariencia**.
-- **Letra:** Inter (Google Fonts). Sin conexión usa la letra del sistema.
-- **Color:** un solo acento (azul `#3355e0`); el color se usa solo para estados (urgente, por hacer, listo) y fases del flujo (`js/core/schema.js`). Botón principal en negro; botón de IA con borde violeta, sin degradados ni brillos.
-- **Formas:** tarjetas 12 px, botones y campos 7–9 px, bordes finos.
-- **Estructura:** barra lateral en escritorio (solo iconos entre 861 y 1100 px); en celular, menú inferior con Inicio, Ideas, **Crear**, Calendario y **Más**.
-- **Selector de marca:** una píldora por marca, siempre hay una elegida (ya no existe «Todas»).
+- **Letra:** solo Inter (Google Fonts), también en títulos. La monoespaciada se reserva para código, URL y tokens; los números usan cifras tabulares, no otra fuente. Sin conexión usa la letra del sistema.
+- **Color:** un solo acento (azul `#3355e0`); el color se usa solo para estados (urgente, por hacer, listo) y fases del flujo (`js/core/schema.js`). Botón principal en negro; los botones de IA son botones normales (sin violeta ni icono de destellos). Nada de degradados, desenfoques (glass), halos ni sombras de color. Logo plano.
+- **Formas:** tarjetas 12 px, botones y campos 7–9 px, etiquetas 5 px (no píldoras; solo el interruptor es redondo), bordes finos. Sin franjas de color a la izquierda de las tarjetas ni cuadros de icono tintados.
+- **Textos:** títulos en minúscula normal («Antes de publicar», no «Kit y Checklist de Publicación»), sin subtítulos de relleno ni descripciones que repiten el título.
+- **Estructura:** barra lateral en escritorio (solo iconos entre 861 y 1100 px); en celular, menú inferior fijo (sin flotar) con Inicio, Ideas, **Crear**, Contenidos y **Más**.
+- **Selector de marca:** una pestaña por marca, siempre hay una elegida (ya no existe «Todas»).
 - **Panel:** cinco totales (ideas, guiones, en proceso, programados, publicados, con su % del total), acciones pendientes ordenadas por urgencia y próximas publicaciones por día con aviso de lo que falta.
-- **Ideas:** tablero kanban de post-its (Algún día → En valoración → Aprobadas). En celular se ve una columna a la vez.
+- **Ideas:** tablero kanban de post-its (un solo color, sin arcoíris pastel) (Algún día → En valoración → Aprobadas). En celular se ve una columna a la vez.
 
 Archivos: `css/tokens.css` y `css/pulse.css` (capas anteriores) y `css/studio.css` (capa actual: va al final y manda).
 

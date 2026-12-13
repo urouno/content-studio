@@ -37,17 +37,6 @@ export function paginate(items, page = 1, pageSize = PAGE_SIZE) {
 
 const state = { q: '', platform: '', format: '', stage: 'all', page: 1 };
 
-function ringSvg(pct, size = 56) {
-  const r = 22;
-  const c = 2 * Math.PI * r;
-  const off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
-  const color = pct === 100 ? 'var(--ok)' : 'var(--accent)';
-  return `<div class="ring-wrap" style="--rs:${size}px" aria-label="${pct} % de avance en producción">
-    <svg viewBox="0 0 52 52"><circle class="ring-bg" cx="26" cy="26" r="${r}"/><circle class="ring-fg" cx="26" cy="26" r="${r}" style="stroke:${color};stroke-dasharray:${c.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"/></svg>
-    <span class="mono-meta">${pct}%</span>
-  </div>`;
-}
-
 export function render(mainEl, { query }) {
   const main = document.createElement('div'); mainEl.append(main);
   // Compatibilidad con enlaces del panel (?g=guion, ?g=grabar, ?st=…).
@@ -93,14 +82,7 @@ export function render(mainEl, { query }) {
     const stageCounts = Object.fromEntries(STAGES.map((s) => [s.id, s.id === 'all' ? enriched.length : enriched.filter((x) => x.st.id === s.id).length]));
     const hasFilters = state.stage !== 'all' || !!state.format || !!state.platform || !!q;
 
-    main.innerHTML = `${pageHeader({ title: 'Contenidos' })}
-      <section class="card ct-hero">
-        <div class="ct-hero-l">
-          <h2>Contenidos en marcha</h2>
-          <p class="small muted">${inProdCount} en producción${pendingCount ? ` · ${pendingCount} sin guion` : ''} · ${readyCount} lista${readyCount === 1 ? '' : 's'} para publicar · ${doneCount} publicada${doneCount === 1 ? '' : 's'}</p>
-        </div>
-        ${ringSvg(avgPct, 60)}
-      </section>
+    main.innerHTML = `${pageHeader({ title: 'Contenidos', sub: `${inProdCount} en producción${pendingCount ? ` · ${pendingCount} sin guion` : ''} · ${readyCount} para publicar · ${doneCount} publicado${doneCount === 1 ? '' : 's'}${started.length ? ` · avance medio ${avgPct} %` : ''}` })}
 
       <div class="ct-filters">
         <div class="pill-row" role="tablist" aria-label="Filtrar por etapa">
@@ -146,15 +128,15 @@ export function render(mainEl, { query }) {
           ${cal && !isDone ? `<p class="xs ${isLate ? 'ct-sched is-late' : 'muted ct-sched'}">${icon(isLate ? 'alert' : 'calendar', 'ic-sm')}Programado para ${esc(fmtDate(cal.date))}${isLate ? ' · retrasado' : ''}</p>` : ''}
           <div class="ct-prog-box ${isDone ? 'is-done' : ''} ${isPending ? 'is-pending' : ''}">
             <div class="ct-prog-h">
-              <span class="ct-prog-st">${isPending ? esc(stageLabel) : `<b class="mono-meta">${p.pct}%</b> · ${esc(stageLabel)}`}</span>
-              <span class="mono-meta xs muted">${isPending ? 'Pega el guion para iniciar' : isDone ? 'Completado' : `Paso ${stepNum} de 4`}</span>
+              <span class="ct-prog-st">${isPending ? esc(stageLabel) : `${esc(stageLabel)} · <span class="mono-meta">${p.pct} %</span>`}</span>
+              <span class="mono-meta xs muted">${isPending ? 'Falta el guion' : isDone ? '' : `Paso ${stepNum} de 4`}</span>
             </div>
             <div class="seg4" aria-label="Avance en 4 pasos">
               ${p.steps.map((step) => `<div class="seg4-item ${step.done ? 'done' : step.current ? 'cur' : ''}"><i></i><span>${esc(step.label)}</span></div>`).join('')}
             </div>
           </div>
           <div class="ct-card-f">
-            <button type="button" class="btn ct-cta" data-go="/contenido/${i.id}/${targetTab}">${icon(isDone ? 'chart' : 'arrow', 'ic-sm')}${isDone ? 'Ver detalle' : 'Trabajar'}</button>
+            <button type="button" class="btn btn-sm ct-cta" data-go="/contenido/${i.id}/${targetTab}">${isDone ? 'Ver resultados' : 'Abrir'}</button>
           </div>
         </article>`;
       }).join('')}</div>

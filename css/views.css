@@ -73,7 +73,6 @@ textarea.voice { font-size: var(--fs-md); line-height: 1.55; }
 
 /* Marcas */
 .brand-card { overflow: hidden; } .brand-card.archived { opacity: .65; }
-.brand-band { height: 6px; }
 .muted-card { opacity: .7; }
 .assets { display: flex; flex-direction: column; gap: 6px; }
 .asset { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; padding: 6px; border: 1px solid var(--border); border-radius: var(--r-sm); }

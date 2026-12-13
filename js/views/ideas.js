@@ -1,5 +1,5 @@
 // Ideas: 3 acciones principales (Nueva idea, Generar idea, Inspiración) y tablero kanban
-// de post-its pastel (Algún día → En valoración → Aprobadas con desplegable de Desarrolladas).
+// de post-its (Algún día → En valoración → Aprobadas con desplegable de Desarrolladas).
 // Se arrastran entre columnas (escritorio) o se mueven con el botón «Mover» (celular).
 // Ninguna idea puede aprobarse sin tener asignada al menos una red social.
 import { store } from '../core/store.js';
@@ -32,24 +32,14 @@ export function render(mainEl) {
     const discarded = all.filter((i) => i.status === 'descartada');
     const by = Object.fromEntries(LANES.map((l) => [l.id, ideas.filter((i) => laneOf(i) === l.id)]));
 
-    main.innerHTML = `${pageHeader({ title: 'Ideas', sub: esc(app.brand()?.name || '') })}
-      <div class="ideas-actions" role="toolbar" aria-label="Acciones principales de ideas">
-        <button type="button" class="idea-act-btn idea-act-new" data-new>
-          <span class="idea-act-ic">${icon('plus')}</span>
-          <span class="idea-act-txt"><b>Nueva idea</b><small>Anota una idea rápido</small></span>
-        </button>
-        <button type="button" class="idea-act-btn idea-act-ai" data-ai>
-          <span class="idea-act-ic">${icon('sparkle')}</span>
-          <span class="idea-act-txt"><b>Generar idea</b><small>Propuestas con IA</small></span>
-        </button>
-        <button type="button" class="idea-act-btn idea-act-insp" data-insp>
-          <span class="idea-act-ic">${icon('compass')}</span>
-          <span class="idea-act-txt"><b>Inspiración</b><small>Videos en TikTok y Reels</small></span>
-        </button>
-      </div>
+    main.innerHTML = `${pageHeader({ title: 'Ideas', actions: `<div class="ideas-actions" role="toolbar" aria-label="Acciones de ideas">
+        <button type="button" class="btn btn-primary" data-new>${icon('plus', 'ic-sm')}Nueva idea</button>
+        <button type="button" class="btn" data-ai>Generar con IA</button>
+        <button type="button" class="btn" data-insp title="Buscar videos en TikTok y Reels">${icon('search', 'ic-sm')}Inspiración</button>
+      </div>` })}
       <div class="ideas-bar">
         <label class="searchbox">${icon('search', 'ic-sm')}<input class="input input-sm" type="search" data-q value="${esc(state.q)}" placeholder="Buscar ideas" aria-label="Buscar ideas"></label>
-        <span class="mono-meta ideas-count">${ideas.length} activa${ideas.length === 1 ? '' : 's'}</span>
+        <span class="mono-meta ideas-count">${ideas.length} idea${ideas.length === 1 ? '' : 's'}</span>
         <button type="button" class="btn btn-sm btn-ghost ${state.showDiscarded ? 'active' : ''}" data-disc>${icon('trash', 'ic-sm')}Descartadas <em class="mono-meta">${discarded.length}</em></button>
       </div>
       ${state.showDiscarded ? discardedList(discarded) : ''}
@@ -59,7 +49,6 @@ export function render(mainEl) {
           <i></i>
           <div class="lane-h-meta">
             <h3>${esc(l.name)}</h3>
-            ${l.desc ? `<span class="lane-desc">${esc(l.desc)}</span>` : ''}
           </div>
           ${l.id === 'review' ? `<button type="button" class="btn btn-sm btn-ghost lane-grp-btn ${state.groupReview ? 'active' : ''}" data-group-review title="Agrupar por red social" aria-pressed="${state.groupReview}">${icon('layers', 'ic-sm')}<span>Por red</span></button>` : ''}
           <em class="mono-meta">${by[l.id].length}</em>
@@ -161,16 +150,7 @@ function note(i) {
   const n = { link: refs.filter((r) => r.kind === 'link').length, nota: refs.filter((r) => r.kind === 'nota').length, imagen: refs.filter((r) => r.kind === 'imagen').length };
   const lane = laneOf(i);
   const mode = lengthModeFor({ lengthMode: i.pitch?.lengthMode, platform: (i.platforms || [])[0], structureId: i.format }) === 'largo' ? 'Largo' : 'Corto';
-  const tone = lane === 'approved'
-    ? 'tone-mint'
-    : lane === 'someday'
-      ? 'tone-lavender'
-      : i.source === 'ai'
-        ? 'tone-lavender'
-        : i.source === 'inspiracion'
-          ? 'tone-sky'
-          : 'tone-amber';
-  const sourceIcon = i.source === 'ai' ? 'sparkle' : i.source === 'inspiracion' ? 'compass' : 'bulb';
+  const sourceMark = i.source === 'ai' ? '<span class="note-src">IA</span>' : i.source === 'inspiracion' ? icon('search', 'ic-sm') : '';
   const sourceTitle = i.source === 'ai' ? 'Propuesta con IA' : i.source === 'inspiracion' ? 'Desde inspiración' : 'Idea';
   const plats = (i.platforms || []).filter(Boolean);
   const snippet = String(i.notes || '').trim();
@@ -186,14 +166,14 @@ function note(i) {
       ? `<button type="button" class="btn btn-sm note-btn-ok" data-approve="${i.id}" title="${plats.length ? 'Aprobar idea' : 'Asigna una red social para aprobar'}">${icon('check', 'ic-sm')}Aprobar</button>`
       : '';
 
-  return `<article class="note ${tone}" draggable="true" tabindex="0" data-id="${i.id}">
+  return `<article class="note" draggable="true" tabindex="0" data-id="${i.id}">
     <div class="note-top">
       <div class="note-chips">
         <span class="nchip nchip-fmt mono-meta">${mode}</span>
         ${platChips}
         ${refChips}
       </div>
-      <span class="note-ic" title="${sourceTitle}">${icon(sourceIcon, 'ic-sm')}</span>
+      ${sourceMark ? `<span class="note-ic" title="${sourceTitle}">${sourceMark}</span>` : ''}
     </div>
     ${img ? `<img class="note-img" src="${esc(img)}" alt="" loading="lazy">` : ''}
     <p class="note-t">${esc(i.title)}</p>

@@ -24,7 +24,7 @@ export function render(host, b, ctx) {
   if (!versions.length) {
     host.innerHTML = `<div class="script-v2"><section class="card md-bridge-card">
       <div class="card-h">
-        <h3>${icon('sparkle', 'ic-sm')}Puente de Guion (Claude / Gemini)</h3>
+        <h3>Guion con Claude o Gemini</h3>
         <span class="tag mono-meta">.md · Auto-parse</span>
       </div>
       <div class="card-b stack" style="gap:12px">
@@ -118,7 +118,7 @@ export function render(host, b, ctx) {
 
       <div class="sc-blocks">
         <section class="card sc-block sc-hook">
-          <div class="sc-h"><span class="sc-role sc-role-hook">${icon('zap', 'ic-sm')}Gancho</span><span class="xs muted">lo primero que se ve y se escucha</span></div>
+          <div class="sc-h"><span class="sc-role sc-role-hook">Gancho</span><span class="xs muted">lo primero que se ve y se escucha</span></div>
           ${ta('hook.narrado', draft.hook.narrado, { cls: 'sc-voice', ph: 'Lo que dices al empezar…' })}
           ${line('Toma', 'hook.visual', draft.hook.visual, 'Cómo se graba el primer cuadro')}
           ${line('Texto en pantalla', 'hook.textual', draft.hook.textual, 'Texto corto del primer cuadro')}
@@ -132,7 +132,7 @@ export function render(host, b, ctx) {
         </section>`).join('')}
         ${lk ? '' : `<button type="button" class="sc-add" data-add>${icon('plus', 'ic-sm')}Añadir bloque</button>`}
         <section class="card sc-block sc-end">
-          <div class="sc-h"><span class="sc-role sc-role-end">${icon('send', 'ic-sm')}Cierre / CTA</span><span class="xs muted">llamado a la acción final</span></div>
+          <div class="sc-h"><span class="sc-role sc-role-end">Cierre / CTA</span><span class="xs muted">llamado a la acción final</span></div>
           ${ta('cta.text', draft.cta.text, { cls: 'sc-voice', ph: 'Lo que dices al final (llamado a la acción)…' })}
           ${line('Toma', 'cta.visual', draft.cta.visual, 'Cómo se graba el cierre')}
         </section>
@@ -141,7 +141,7 @@ export function render(host, b, ctx) {
       <div class="stage-confirm-bar">
         ${lk
           ? `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-torec>${icon('camera', 'ic-sm')}Ir a Grabación${icon('right', 'ic-sm')}</button>`
-          : `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-approve>${icon('check', 'ic-sm')}Aprobar guion (+25%)</button>`}
+          : `<button type="button" class="btn btn-primary btn-lg stage-confirm-btn" data-approve>${icon('check', 'ic-sm')}Aprobar guion</button>`}
       </div>
     </div>`;
     host.querySelectorAll('textarea.sc-in').forEach(autoGrow);

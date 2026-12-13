@@ -51,10 +51,9 @@ export function tabDocs(host, brandId, docParam) {
     const fmtKb = (txt) => `${Math.max(0.1, new Blob([String(txt || '')]).size / 1024).toFixed(1)} KB`;
     const docBtn = (d) => {
       const t = templateFor(d.docType); const pct = docCompleteness(d.content);
-      const tierTone = t?.tier === 'esencial' ? 'tone-lavender' : t?.tier === 'recomendado' ? 'tone-amber' : 'tone-mint';
       const fname = `${slug(d.title)}.md`;
       return `<div class="doc-item doc-file ${d.id === selected ? 'active' : ''} ${d.active === false ? 'off' : ''}" data-doc="${d.id}" role="button" tabindex="0">
-        <span class="doc-file-ic ${tierTone}">${icon('book', 'ic-sm')}</span>
+        <span class="doc-file-ic">${icon('book', 'ic-sm')}</span>
         <span class="doc-file-body">
           <span class="doc-t">${esc(d.title)}</span>
           <span class="doc-file-meta mono-meta">${esc(fname)} · ${fmtKb(d.content)} · ${esc(fmtRelative(d.updatedAt))}</span>
@@ -108,7 +107,7 @@ export function tabDocs(host, brandId, docParam) {
         <div class="row-between" style="flex-wrap:wrap;gap:8px">
           <label class="check"><input type="checkbox" data-active ${d.active !== false ? 'checked' : ''}><span><b>Usar como contexto para la IA</b></span></label>
           <div class="row" style="gap:6px">
-            <button class="btn btn-sm btn-ai" data-ai>${icon('sparkle', 'ic-sm')}${cleanDoc(d.content) ? 'Completar con IA' : 'Redactar borrador con IA'}</button>
+            <button class="btn btn-sm btn-ai" data-ai>${cleanDoc(d.content) ? 'Completar con IA' : 'Redactar borrador con IA'}</button>
             <label class="btn btn-sm" title="Reemplaza el contenido con un archivo .md">${icon('upload', 'ic-sm')}Importar<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import></label>
             <button class="btn btn-sm" data-export>${icon('download', 'ic-sm')}.md</button>
             <button class="btn btn-sm" data-copy title="Copiar el Markdown">${icon('copy', 'ic-sm')}</button>
