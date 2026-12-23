@@ -67,7 +67,7 @@
   --bg: #121214; --surface: #1a1a1d; --surface-2: #222226; --surface-3: #2b2b30;
   --border: rgba(255, 255, 255, .08); --border-strong: rgba(255, 255, 255, .14);
   --text: #ececee; --text-2: #b9b9bf; --text-3: #909098;
-  --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
+  --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: var(--on-light);
   --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .13); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .13); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .13);
   --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .13);
   --glass: #121214; --glass-border: rgba(255, 255, 255, .08);
@@ -86,7 +86,7 @@
     --bg: #121214; --surface: #1a1a1d; --surface-2: #222226; --surface-3: #2b2b30;
     --border: rgba(255, 255, 255, .08); --border-strong: rgba(255, 255, 255, .14);
     --text: #ececee; --text-2: #b9b9bf; --text-3: #909098;
-    --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: #fff;
+    --accent: #7b93ff; --accent-2: #94a8ff; --accent-soft: rgba(123, 147, 255, .14); --accent-text: var(--on-light);
     --ok: #3ccf91; --ok-soft: rgba(60, 207, 145, .13); --warn: #f2b54a; --warn-soft: rgba(242, 181, 74, .13); --danger: #ff6b74; --danger-soft: rgba(255, 107, 116, .13);
     --info: #4cc9e0; --info-soft: rgba(76, 201, 224, .13);
     --glass: #121214; --glass-border: rgba(255, 255, 255, .08);

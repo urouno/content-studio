@@ -18,16 +18,28 @@ const shotBadge = (shot) => (shot ? `<span class="shot shot-${shot}">${esc(SHOT_
 // El guion que está en pantalla: «Deshacer» actúa sobre él aunque la pantalla se haya vuelto a dibujar.
 let onScreen = null;
 
-// Regresa un bloque quitado a la versión de la que salió, esté o no en pantalla.
-async function restoreBlock(ideaId, versionId, i, block) {
+// Bloques y tomas quitados hace poco, en el orden en que se quitaron.
+let removed = [];
+// En qué lugar va lo que regresa, contando lo que se quitó después y sigue fuera: así vuelven en su orden sin importar cuál se deshaga primero.
+function placeOf(r) {
+  let at = r.i;
+  for (const x of removed.slice(removed.indexOf(r) + 1)) if (x.versionId === r.versionId && x.list === r.list) { if (x.i < at) at -= 1; else x.i += 1; }
+  removed = removed.filter((x) => x !== r);
+  return at;
+}
+
+// Regresa un bloque o una toma a la versión de la que salió, esté o no en pantalla.
+async function restore(ideaId, r) {
+  if (!removed.includes(r)) return;                        // ya regresó: fue un segundo toque en «Deshacer»
+  const { versionId, list } = r, shot = list === 'shotList';
   const view = onScreen?.host.isConnected && onScreen.ideaId === ideaId ? onScreen : null;
-  if (view && view.versionId() !== versionId) { toast('Ese bloque es de otra versión del guion', 'info'); return; }
+  if (view && view.versionId() !== versionId) { toast(`${shot ? 'Esa toma' : 'Ese bloque'} es de otra versión del guion`, 'info'); return; }
   const s = scriptFor(ideaId);
   if (s?.locked && s.approvedVersionId === versionId) { toast('No se regresó: el guion ya está aprobado. Toca «Editar» para cambiarlo.', 'info', { timeout: 6000 }); return; }
-  if (view) { view.putBack(i, block); return; }
+  if (view) { view.putBack(list, placeOf(r), r.piece); return; }
   const v = store.get('scriptVersions', versionId); if (!v) return;
-  const data = normalizeScript(clone(v.data)); data.sections.splice(i, 0, block);
-  try { await saveVersionData(versionId, data); toast('El bloque volvió al guion', 'success'); } catch (e) { toast(e.message, 'error'); }
+  const data = normalizeScript(clone(v.data)); data[list].splice(placeOf(r), 0, r.piece);
+  try { await saveVersionData(versionId, data); toast(shot ? 'La toma volvió al guion' : 'El bloque volvió al guion', 'success'); } catch (e) { toast(e.message, 'error'); }
 }
 
 export function render(host, b, ctx) {
@@ -228,19 +240,19 @@ export function render(host, b, ctx) {
     const t = e.target.closest('button'); if (!t || locked()) return;
     const ds = t.dataset;
     if (ds.add != null) { draft.sections.push({ act: 'nudo', beat: '', function: 'explicacion', voice: '', shot: 'acamara', onScreenText: '', visual: '', edit: '', peak: 0, resource: { type: '', what: '', anchor: '' } }); markSave(); draw(); }
-    if (ds.del != null) {
-      if (Date.now() - removedAt < 400) return;            // un segundo toque caería en el bloque que subió a ese lugar
+    if (ds.del != null || ds.delshot != null) {
+      if (Date.now() - removedAt < 400) return;            // un segundo toque caería en lo que subió a ese lugar
       removedAt = Date.now();
-      const i = Number(ds.del), versionId = current.id; const [gone] = draft.sections.splice(i, 1); markSave(); draw();
-      toast(`Se quitó el bloque ${i + 1}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => restoreBlock(idea.id, versionId, i, gone) } });
+      const list = ds.del != null ? 'sections' : 'shotList', i = Number(ds.del ?? ds.delshot);
+      const r = { versionId: current.id, list, i, piece: draft[list].splice(i, 1)[0] }; removed = [...removed.slice(-20), r]; markSave(); draw();
+      toast(`Se quitó ${list === 'sections' ? 'el bloque' : 'la toma'} ${i + 1}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => restore(idea.id, r) } });
     }
     if (ds.up != null) { const i = Number(ds.up); if (i > 0) { [draft.sections[i - 1], draft.sections[i]] = [draft.sections[i], draft.sections[i - 1]]; markSave(); draw(); } }
     if (ds.down != null) { const i = Number(ds.down); if (i < draft.sections.length - 1) { [draft.sections[i + 1], draft.sections[i]] = [draft.sections[i], draft.sections[i + 1]]; markSave(); draw(); } }
     if (ds.addshot != null) { draft.shotList.push({ type: 'apoyo', what: '', angle: '', where: '' }); markSave(); draw(); }
-    if (ds.delshot != null) { draft.shotList.splice(Number(ds.delshot), 1); markSave(); draw(); }
   });
 
-  onScreen = { host, ideaId: idea.id, versionId: () => current.id, putBack: (i, block) => { draft.sections.splice(i, 0, block); markSave(); draw(); } };
+  onScreen = { host, ideaId: idea.id, versionId: () => current.id, putBack: (list, i, piece) => { draft[list].splice(i, 0, piece); markSave(); draw(); } };
   draw();
   return () => save.flush();
 }

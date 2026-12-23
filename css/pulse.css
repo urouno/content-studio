@@ -167,7 +167,7 @@ textarea.voice { font-style: normal; }
 .mday { background: var(--surface); }
 .mday.out { background: color-mix(in srgb, var(--surface) 50%, var(--bg)); }
 .mnum { font-weight: 700; }
-.mday.today .mnum { background: var(--indigo); color: var(--on-color); }
+.mday.today .mnum { background: var(--indigo); color: var(--accent-text); }
 .cev { border-radius: 7px; border-left-width: 3px; background: color-mix(in srgb, var(--bc) 14%, var(--surface)); }
 .wday { border-radius: var(--r-lg); background: var(--surface); }
 .wday header { padding: 10px 12px; font-weight: 700; }
