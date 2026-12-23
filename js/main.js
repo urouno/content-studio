@@ -141,10 +141,11 @@ function renderSyncPill() {
     unconfigured: 'Solo local', offline: 'Sin conexión', syncing: 'Sincronizando…', error: 'Error de sync', ok: 'Sincronizado', idle: isConfigured() ? 'Conectado' : 'Solo local',
   };
   const cls = s === 'unconfigured' || (!isConfigured() && s !== 'offline') ? '' : s;
-  // El letrero de falla encoge la fila de marcas: deja a la vista la marca activa.
-  if (el.className !== `sync-pill ${cls}`) requestAnimationFrame(() => document.querySelector('.bpill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  const changed = el.className !== `sync-pill ${cls}`;
   el.className = `sync-pill ${cls}`;
   el.innerHTML = `<span class="dot"></span>${labels[s] || 'Local'}${pending && isConfigured() ? ` · ${pending}` : ''}${syncState.conflicts ? ` · ⚠ ${syncState.conflicts}` : ''}`;
+  // El letrero de falla encoge la fila de marcas: deja a la vista la marca activa.
+  if (changed) document.querySelector('.bpill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   el.title = [
     isConfigured() ? `Última sincronización: ${fmtRelative(syncState.lastSync)}` : 'Los datos se guardan solo en este navegador. Configura Google Sheets en Ajustes.',
     pending ? `${pending} cambios pendientes de subir` : '',
