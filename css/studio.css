@@ -791,6 +791,7 @@ textarea.doc-ta { min-height: 62vh; }
   .bpill { height: 44px; min-width: 44px; justify-content: center; }
   .bpill:not(.active) { padding: 0; }
   .bpill:not(.active) .truncate { display: none; }
+  .bpill.active { max-width: 100%; }            /* si el letrero de falla deja poco lugar, el nombre se acorta con «…» */
   .bpill.active .truncate { max-width: 120px; }
   .bpill.add { display: none; }                 /* crear marca está en Más, Marcas */
   .sync-pill.error, .sync-pill.offline { font-size: 12px; gap: 6px; }

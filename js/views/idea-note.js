@@ -2,6 +2,7 @@
 import { store } from '../core/store.js';
 import { app, go } from '../core/app.js';
 import { icon, modal, toast, withBusy, confirmDialog } from '../core/ui.js';
+import { on } from '../core/events.js';
 import { esc } from '../core/utils.js';
 import { aiAvailable } from '../services/ai.js';
 import { aiIdeas, aiAnalyzeIdea, MAX_AI_IDEAS } from '../services/assistant.js';
@@ -29,27 +30,44 @@ function refItem(r, i) {
   return `<div class="ref ref-link" data-i="${i}"><span class="ref-ic">${icon('link', 'ic-sm')}</span><a class="ref-t" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(host(r.url))}</a><button type="button" class="ref-x" data-del="${i}" aria-label="Quitar enlace">${icon('x', 'ic-sm')}</button></div>`;
 }
 
+// Idea a medias, una por marca: vuelve al abrir «Nueva idea» si se cerró la ventana o la app sin guardar.
+// Las imágenes subidas solo vuelven mientras la app siga abierta; si faltan, el aviso lo dice.
+const DRAFT = 'cs.ideaDraft.';
+const drafts = {};
+function readDraft(brandId) {
+  if (drafts[brandId]) return drafts[brandId];
+  try { return JSON.parse(localStorage.getItem(DRAFT + brandId)); } catch { return null; }
+}
+function keepDraft(brandId, d) {
+  if (d) drafts[brandId] = d; else delete drafts[brandId];
+  try {
+    if (d) localStorage.setItem(DRAFT + brandId, JSON.stringify({ ...d, refs: d.refs.filter((r) => !r.file), noImg: d.refs.some((r) => r.file) }));
+    else localStorage.removeItem(DRAFT + brandId);
+  } catch { /* sin almacenamiento: queda en memoria */ }
+}
+// «Borrar datos locales» también las borra.
+on('change', (p) => { if (p?.wipe) Object.keys(localStorage).filter((k) => k.startsWith(DRAFT)).forEach((k) => keepDraft(k.slice(DRAFT.length), null)); });
+
 /**
  * Crear o editar una idea como post-it. Solo pide la idea; las referencias son opcionales.
  * lane: columna donde se crea (someday | review | approved).
  * lockLane: si true al crear desde una columna específica, no vuelve a preguntar la columna.
  */
-/* Idea a medias por marca: vuelve si se cerró la ventana sin guardar */
-const drafts = {};
 export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, onSaved } = {}) {
   const brandId = idea?.brandId || app.brandId;
   if (!brandId) { toast('Primero crea una marca.', 'error'); go('/marcas?new=1'); return; }
-  let curLane = idea ? (laneOf(idea) || 'review') : lane;
+  const draft = idea ? null : readDraft(brandId);
+  let curLane = idea ? (laneOf(idea) || 'review') : ((!lockLane && draft?.lane) || lane);
   const askLane = !!idea || !lockLane;
   const showAnalyze = !idea || idea.source !== 'ai';
-  const refs = idea ? ideaRefs(idea.id).map((r) => ({ ...r })) : [];
-  const initPlats = Array.isArray(idea?.platforms) ? idea.platforms.filter(Boolean) : [];
+  const refs = idea ? ideaRefs(idea.id).map((r) => ({ ...r })) : (draft?.refs || []).map((r) => (r.file ? { ...r, preview: URL.createObjectURL(r.file) } : { ...r }));
+  const initPlats = Array.isArray(idea?.platforms) ? idea.platforms.filter(Boolean) : (draft?.plats || []);
   const removed = [];
   const body = document.createElement('div');
   body.className = 'note-form';
-  body.innerHTML = `${!idea && drafts[brandId] ? '<div class="row-between small muted" data-back><span>Sigues donde te quedaste.</span><button type="button" class="btn btn-sm btn-ghost" data-fresh>Empezar de cero</button></div>' : ''}
+  body.innerHTML = `${draft ? '<div class="row-between small muted" data-back><span>Sigues donde te quedaste.' + (draft.noImg ? ' Sube otra vez la imagen: no se guardó.' : '') + '</span><button type="button" class="btn btn-sm btn-ghost" data-fresh>Empezar de cero</button></div>' : ''}
     <label class="sr-only" for="note-text">Idea</label>
-    <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || drafts[brandId] || '')}</textarea>
+    <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || draft?.text || '')}</textarea>
     ${showAnalyze ? `<div class="note-analyze-bar">
       <button type="button" class="btn btn-sm btn-ai" data-analyze>Analizar idea</button>
       <span class="xs muted">Opcional · revisa afinidad con la marca y propone mejoras</span>
@@ -74,6 +92,12 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const pickedPlatforms = () => [...body.querySelectorAll('[data-plats] input:checked')].map((c) => c.value);
   const drawRefs = () => { list.innerHTML = refs.map(refItem).join(''); list.hidden = !refs.length; };
   drawRefs();
+  // Guarda la idea a medias con cada cambio (texto, red social, columna y referencias).
+  const keep = () => {
+    if (idea) return;
+    const plats = pickedPlatforms();
+    keepDraft(brandId, text.value.trim() || plats.length || refs.length ? { text: text.value, plats, lane: curLane, refs } : null);
+  };
 
   if (analyzeBtn && analyzeBox) {
     analyzeBtn.addEventListener('click', async () => {
@@ -118,7 +142,9 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     curLane = b.dataset.lane;
     body.querySelectorAll('.seg-b').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
     if (platReq) platReq.textContent = curLane === 'approved' ? '(obligatoria para aprobar)' : '(necesaria para aprobar)';
+    keep();
   });
+  body.querySelector('[data-plats]').addEventListener('change', keep);
   body.querySelector('.ref-add').addEventListener('click', (e) => {
     const b = e.target.closest('[data-add]'); if (!b) return;
     const kind = b.dataset.add;
@@ -133,33 +159,38 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
         const url = /^https?:\/\//i.test(val) ? val : `https://${val}`;
         refs.push(isImgUrl(url) ? { kind: 'imagen', url, isNew: true } : { kind: 'link', url, isNew: true });
       } else refs.push({ kind: 'nota', notes: val, isNew: true });
-      input.hidden = true; input.innerHTML = ''; drawRefs();
+      input.hidden = true; input.innerHTML = ''; drawRefs(); keep();
     };
     input.querySelector('[data-ok]').onclick = ok;
     v.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (kind === 'link' || ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); ok(); } });
   });
   body.querySelector('[data-file]').addEventListener('change', (e) => {
     [...e.target.files].forEach((file) => refs.push({ kind: 'imagen', file, preview: URL.createObjectURL(file), isNew: true }));
-    e.target.value = ''; drawRefs();
+    e.target.value = ''; drawRefs(); keep();
   });
   list.addEventListener('click', (e) => {
     const d = e.target.closest('[data-del]'); if (!d) return;
     const [r] = refs.splice(Number(d.dataset.del), 1);
     if (r && !r.isNew) removed.push(r);
-    drawRefs();
+    drawRefs(); keep();
   });
   // Ideas parecidas en la marca (solo aviso).
   const dup = body.querySelector('.dup-box');
   let t;
   text.addEventListener('input', () => {
-    if (!idea) drafts[brandId] = text.value;
+    keep();
     clearTimeout(t);
     t = setTimeout(() => {
       const sim = text.value.trim().length < 15 ? [] : findSimilarIdeas(brandId, text.value, { excludeId: idea?.id });
       dup.innerHTML = sim.length ? `<div class="notice warn">${icon('alert')}<div><b>Se parece a otra idea</b><p>${sim.slice(0, 3).map((s) => esc(s.idea.title)).join('<br>')}</p></div></div>` : '';
     }, 400);
   });
-  body.querySelector('[data-fresh]')?.addEventListener('click', () => { text.value = ''; text.dispatchEvent(new Event('input', { bubbles: true })); body.querySelector('[data-back]').remove(); text.focus(); });
+  body.querySelector('[data-fresh]')?.addEventListener('click', () => {
+    text.value = ''; refs.length = 0; drawRefs(); if (analyzeBox) analyzeBox.innerHTML = '';
+    body.querySelectorAll('[data-plats] input').forEach((c) => { c.checked = false; });
+    if (curLane !== lane) body.querySelector(`[data-lane="${lane}"]`)?.click();
+    text.dispatchEvent(new Event('input', { bubbles: true })); body.querySelector('[data-back]').remove(); text.focus();
+  });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); m.el.querySelector('.modal-f .btn-primary')?.click(); } });
 
   const save = async () => {
@@ -180,7 +211,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     } else {
       const lf = laneFields(curLane);
       saved = await store.create('ideas', { brandId, title, status: 'idea', priority: lf.priority, platforms: plats, knowledgeLevel: 1, source: 'manual', statusHistory: [] });
-      delete drafts[brandId];
+      keepDraft(brandId, null);
       if (lf.status === 'aprobada') saved = await setStatus(saved.id, 'aprobada', 'Creada como aprobada');
     }
     for (const r of removed) await removeRef(r);
@@ -200,7 +231,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     } });
     if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir en Contenidos`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
     else actions.push({ label: `Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
-  } else actions.push({ label: 'Cancelar', onClick: () => { delete drafts[brandId]; return true; } });
+  } else actions.push({ label: 'Cancelar', onClick: () => { keepDraft(brandId, null); return true; } });
   actions.push({ label: idea ? 'Guardar' : 'Guardar idea', kind: 'primary', onClick: async () => {
     const s = await save(); if (!s) return false;
     toast(idea ? 'Idea guardada' : (curLane === 'approved' ? 'Idea aprobada · disponible en Contenidos' : 'Idea anotada'), 'success'); onSaved?.(s); return true;

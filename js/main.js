@@ -73,8 +73,16 @@ async function route() {
   main.innerHTML = '';
   renderNav(base);
   try {
-    const view = typeof r.view === 'function' ? await r.view() : r.view;
-    if (turno !== turnos) return;                       // ya se pidió otra pantalla
+    let view = r.view;
+    if (typeof view === 'function') {
+      try { view = await view(); } catch (e) { console.error(e); view = null; }
+      if (turno !== turnos) return;                     // ya se pidió otra pantalla
+      if (!view) {                                      // solo en la primera visita: después abre con la copia guardada
+        main.innerHTML = `<div class="notice warn">${icon('alert')}<div><b>Esta pantalla no se pudo descargar.</b><p>Revisa tu conexión a internet e inténtalo de nuevo.</p><button type="button" class="btn btn-sm" data-retry>Reintentar</button></div></div>`;
+        main.querySelector('[data-retry]').onclick = () => location.reload();
+        return;
+      }
+    }
     current = { cleanup: (await view.render(main, { params, query })) || null, path: base };
   } catch (e) {
     console.error(e);
@@ -133,6 +141,8 @@ function renderSyncPill() {
     unconfigured: 'Solo local', offline: 'Sin conexión', syncing: 'Sincronizando…', error: 'Error de sync', ok: 'Sincronizado', idle: isConfigured() ? 'Conectado' : 'Solo local',
   };
   const cls = s === 'unconfigured' || (!isConfigured() && s !== 'offline') ? '' : s;
+  // El letrero de falla encoge la fila de marcas: deja a la vista la marca activa.
+  if (el.className !== `sync-pill ${cls}`) requestAnimationFrame(() => document.querySelector('.bpill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   el.className = `sync-pill ${cls}`;
   el.innerHTML = `<span class="dot"></span>${labels[s] || 'Local'}${pending && isConfigured() ? ` · ${pending}` : ''}${syncState.conflicts ? ` · ⚠ ${syncState.conflicts}` : ''}`;
   el.title = [
@@ -228,9 +238,9 @@ async function boot() {
       });
     }).catch((e) => console.warn('SW no registrado', e));
     // Recarga solo cuando una versión nueva reemplaza a otra (no en la primera instalación).
-    const hadController = !!navigator.serviceWorker.controller;
+    let hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } hadController = true; });
   }
   tableObserver.observe(document.getElementById('main'), { childList: true, subtree: true });
   tableObserver.observe(document.getElementById('modal-root'), { childList: true, subtree: true });

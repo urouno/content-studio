@@ -45,7 +45,7 @@ function tx(store, mode, fn) {
       (err) => { try { t.abort(); } catch { /* ya abortada */ } reject(explicar(err)); },
     );
     t.oncomplete = () => resolve(result);
-    t.onerror = () => reject(explicar(t.error));
+    t.onerror = (e) => reject(explicar(e.target.error || t.error)); // Safari avisa en la escritura que falló, antes de cancelar todo
     t.onabort = () => reject(explicar(t.error) || new Error('Transacción abortada (¿espacio insuficiente?)'));
   }));
 }

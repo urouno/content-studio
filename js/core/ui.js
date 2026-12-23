@@ -50,7 +50,7 @@ export function modal({ title, body, size = 'md', actions = [], onClose, dismiss
     btn.onclick = async () => {
       if (a.onClick) {
         btn.disabled = true;
-        try { const r = await a.onClick(wrap); if (r !== false) close(r); } catch (err) { console.error(err); toast(err.message, 'error'); } finally { btn.disabled = false; }
+        try { const r = await a.onClick(wrap); if (r !== false) close(r); } catch (err) { console.error(err); toast(err?.message || 'No se pudo guardar', 'error'); } finally { btn.disabled = false; }
       } else close(a.value);
     };
     f.append(btn);

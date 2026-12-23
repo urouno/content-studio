@@ -15,6 +15,21 @@ import { modeOf, targetDuration } from './content-idea.js';
 const fmtDur = (sec) => { const s = Math.max(0, Math.round(Number(sec) || 0)); if (s < 90) return `${s} s`; const m = Math.floor(s / 60); const r = s % 60; return r ? `${m} min ${r} s` : `${m} min`; };
 const shotBadge = (shot) => (shot ? `<span class="shot shot-${shot}">${esc(SHOT_LABELS[shot] || shot)}</span>` : '');
 
+// El guion que está en pantalla: «Deshacer» actúa sobre él aunque la pantalla se haya vuelto a dibujar.
+let onScreen = null;
+
+// Regresa un bloque quitado a la versión de la que salió, esté o no en pantalla.
+async function restoreBlock(ideaId, versionId, i, block) {
+  const view = onScreen?.host.isConnected && onScreen.ideaId === ideaId ? onScreen : null;
+  if (view && view.versionId() !== versionId) { toast('Ese bloque es de otra versión del guion', 'info'); return; }
+  const s = scriptFor(ideaId);
+  if (s?.locked && s.approvedVersionId === versionId) { toast('No se regresó: el guion ya está aprobado. Toca «Editar» para cambiarlo.', 'info', { timeout: 6000 }); return; }
+  if (view) { view.putBack(i, block); return; }
+  const v = store.get('scriptVersions', versionId); if (!v) return;
+  const data = normalizeScript(clone(v.data)); data.sections.splice(i, 0, block);
+  try { await saveVersionData(versionId, data); toast('El bloque volvió al guion', 'success'); } catch (e) { toast(e.message, 'error'); }
+}
+
 export function render(host, b, ctx) {
   const { idea } = b;
   const cfg = brandConfig(idea.brandId);
@@ -60,7 +75,7 @@ export function render(host, b, ctx) {
   }
   let current = store.get('scriptVersions', script.currentVersionId) || versions[0];
   let draft = normalizeScript(clone(current.data));
-  let dirty = false;
+  let dirty = false, removedAt = 0;
   const locked = () => !!(script.locked && script.approvedVersionId === current.id);
   const save = debounce(async () => {
     if (!dirty || locked()) return;
@@ -214,8 +229,10 @@ export function render(host, b, ctx) {
     const ds = t.dataset;
     if (ds.add != null) { draft.sections.push({ act: 'nudo', beat: '', function: 'explicacion', voice: '', shot: 'acamara', onScreenText: '', visual: '', edit: '', peak: 0, resource: { type: '', what: '', anchor: '' } }); markSave(); draw(); }
     if (ds.del != null) {
-      const i = Number(ds.del), from = draft; const [gone] = draft.sections.splice(i, 1); markSave(); draw();
-      toast(`Se quitó el bloque ${i + 1}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => { if (draft !== from) { toast('Ese bloque es de otra versión del guion', 'info'); return; } draft.sections.splice(i, 0, gone); markSave(); draw(); } } });
+      if (Date.now() - removedAt < 400) return;            // un segundo toque caería en el bloque que subió a ese lugar
+      removedAt = Date.now();
+      const i = Number(ds.del), versionId = current.id; const [gone] = draft.sections.splice(i, 1); markSave(); draw();
+      toast(`Se quitó el bloque ${i + 1}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => restoreBlock(idea.id, versionId, i, gone) } });
     }
     if (ds.up != null) { const i = Number(ds.up); if (i > 0) { [draft.sections[i - 1], draft.sections[i]] = [draft.sections[i], draft.sections[i - 1]]; markSave(); draw(); } }
     if (ds.down != null) { const i = Number(ds.down); if (i < draft.sections.length - 1) { [draft.sections[i + 1], draft.sections[i]] = [draft.sections[i], draft.sections[i + 1]]; markSave(); draw(); } }
@@ -223,6 +240,7 @@ export function render(host, b, ctx) {
     if (ds.delshot != null) { draft.shotList.splice(Number(ds.delshot), 1); markSave(); draw(); }
   });
 
+  onScreen = { host, ideaId: idea.id, versionId: () => current.id, putBack: (i, block) => { draft.sections.splice(i, 0, block); markSave(); draw(); } };
   draw();
   return () => save.flush();
 }
