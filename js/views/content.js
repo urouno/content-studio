@@ -64,12 +64,8 @@ export function render(main, { params }) {
     const doneSteps = pr.steps.filter((s) => s.done).length;
     const stepNum = Math.min(4, doneSteps + (pr.pct === 100 ? 0 : 1));
     const isDone = pr.pct === 100;
-    const stepText = !pr.started
-      ? 'Idea · sin guion'
-      : isDone
-        ? `Paso 4 de 4 · 100%`
-        : `Paso ${stepNum} de 4 · ${pr.pct}%`;
-    const pillText = !pr.started ? 'Pendiente de guion' : isDone ? 'Publicado' : (pr.next ? `En ${pr.next.label.toLowerCase()}` : 'En curso');
+    // El estado se dice una vez; la barra lo dibuja.
+    const stageText = !pr.started ? 'Idea · sin guion' : isDone ? 'Publicado' : `${pr.next ? `En ${pr.next.label.toLowerCase()}` : 'En curso'} · paso ${stepNum} de 4`;
 
     head.innerHTML = `<div class="crumbs"><a href="#/contenidos">${icon('back', 'ic-sm')}Contenidos</a>${icon('right', 'ic-sm')}${brandTag(idea.brandId)}</div>
       <div class="content-top">
@@ -78,11 +74,8 @@ export function render(main, { params }) {
           <button class="icon-btn" data-hist title="Historial de cambios" aria-label="Historial de cambios">${icon('history')}</button>
           <button class="icon-btn" data-del title="Enviar a la papelera" aria-label="Enviar a la papelera">${icon('trash')}</button></div></div>
       <div class="ct-stage-bar ${isDone ? 'is-done' : ''}">
-        <div class="ct-stage-bar-top">
-          <span class="ct-stage-step">${isDone ? icon('check', 'ic-sm') : ''}${esc(stepText)}</span>
-          <span class="ct-stage-pill-r mono-meta ${isDone ? 'is-done' : !pr.started ? 'is-pending' : ''}">${esc(pillText)}</span>
-        </div>
-        <div class="ct-stage-track" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pr.pct}%"></i></div>
+        <span class="ct-stage-step">${isDone ? icon('check', 'ic-sm') : ''}${esc(stageText)}</span>
+        <div class="ct-stage-track" role="progressbar" aria-label="Avance" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pr.pct}%"></i></div>
       </div>`;
     head.querySelector('[data-edittitle]').addEventListener('click', async () => {
       const next = await promptDialog({ title: 'Editar título', label: 'Título del contenido', value: idea.title });

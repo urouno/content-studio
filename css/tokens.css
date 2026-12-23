@@ -5,10 +5,17 @@
    sistema está en oscuro. Colores de estado del flujo en js/core/schema.js (PIPELINE).
    Escala: radios 5 (etiquetas) /7/9/12/14 · alturas botón 34 (sm 28) · campo 36 (sm 30).
    ========================================================================= */
+/* Letra Inter guardada en la app (© The Inter Project Authors, licencia SIL OFL 1.1).
+   Un solo archivo y una regla por grosor, para que se vea igual que con Google. */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/letra/inter.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("../assets/letra/inter.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/letra/inter.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/letra/inter.woff2") format("woff2"); }
+
 :root {
   --font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --font-head: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --fs-xs: 12px; --fs-sm: 13px; --fs: 14px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 22px; --fs-2xl: 28px;
   --r-sm: 8px; --r: 10px; --r-lg: 14px; --r-xl: 16px; --r-pill: 5px; --r-round: 999px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
@@ -34,6 +41,23 @@
   --post-lavender: #eeecff; --post-lavender-b: #d0caf8;
   --post-sky: #e4f4fe; --post-sky-b: #b6def8;
   --brand: var(--accent);
+
+  /* Fijos: iguales en claro y oscuro */
+  --white: #fff; --black: #000; --neutral: #888;
+  --on-color: #fff;                       /* texto sobre un color lleno: botones, contadores, iniciales */
+  --on-light: #111; --on-ok-dark: #0b1a13; /* texto de los botones claros del modo oscuro */
+  --line-on-light: rgba(0, 0, 0, .14); --line-on-dark: rgba(255, 255, 255, .18);
+  --backdrop: rgba(10, 10, 12, .45);      /* fondo detrás de una ventana */
+  --shadow-bar: 0 -4px 16px rgba(16, 24, 40, .06); --shadow-knob: 0 1px 3px rgba(0, 0, 0, .2);
+  --toast-line: rgba(255, 255, 255, .25); --toast-ok: #4ade80; --toast-bad: #f87171;
+  --act-warn: #e19224; --note-focus: #d9b84a; --note-focus-ring: rgba(217, 184, 74, .2);
+  /* Teleprompter de la pestaña Grabación (siempre oscuro) */
+  --tp-bg: #18181b; --tp-text: #f4f4f5; --tp-body: #fafafa; --tp-text-2: #e4e4e7; --tp-text-3: #d4d4d8; --tp-live: #3ccf91;
+  --tp-line: rgba(255, 255, 255, .1); --tp-line-2: rgba(255, 255, 255, .12);
+  --tp-fill-1: rgba(255, 255, 255, .05); --tp-fill-2: rgba(255, 255, 255, .08); --tp-fill-3: rgba(255, 255, 255, .09); --tp-fill-on: rgba(255, 255, 255, .16);
+  /* Teleprompter a pantalla completa (siempre negro) */
+  --pr-bar: rgba(20, 20, 20, .92); --pr-line: #333; --pr-btn: #1c1c1c; --pr-btn-line: #444; --pr-rec: #dc2626;
+  --pr-mark: #fbbf24; --pr-guide: rgba(251, 191, 36, .55); --pr-text-2: #ddd;
   color-scheme: light;
 }
 

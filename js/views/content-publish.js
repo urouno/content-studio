@@ -393,7 +393,7 @@ export function renderPublishing(host, b, ctx) {
     if (t.dataset.now != null) {
       const fresh = store.get('ideas', idea.id);
       const isReady = ['listo', 'calendarizado', 'publicado', 'analizado'].includes(fresh?.status);
-      if (!isReady && !(await confirmDialog({ title: '¿Marcar como publicado?', message: 'Este contenido aún tiene etapas previas sin confirmar (guion, grabación o edición). ¿Seguro que ya está publicado?', confirm: 'Sí, registrar publicación' }))) return;
+      if (!isReady && !(await confirmDialog({ title: 'Marcar como publicado sin terminar las etapas', message: 'Falta confirmar el guion, la grabación o la edición. Hazlo solo si ya lo publicaste.', confirm: 'Marcar como publicado' }))) return;
       publishNow(fresh || idea, () => { draw(); ctx.refresh(); });
     }
     if (t.dataset.delcal) { if (await confirmDialog({ title: 'Quitar del calendario', message: 'La entrada irá a la papelera.', confirm: 'Quitar' })) { await removeSchedule(t.dataset.delcal); draw(); ctx.refresh(); } }

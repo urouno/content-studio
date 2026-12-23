@@ -48,4 +48,7 @@ export function applyTheme() {
   const t = settings.get('theme');
   const resolved = t === 'system' ? (darkQuery?.matches ? 'dark' : 'light') : t;
   document.documentElement.setAttribute('data-theme', resolved);
+  // La barra del teléfono toma el fondo del tema elegido, aunque el sistema esté en el otro.
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (bg) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = bg; });
 }

@@ -102,8 +102,8 @@ export function tabEdit(host, brandId) {
         </div></section>
       </aside></div>`;
     const form = host.querySelector('[data-eform]');
-    const syncCam = () => { const solo = form.querySelector('[name="cameraMode"]').value === 'solo'; form.querySelector('[data-chips="camera"]').closest('.field').style.display = solo ? '' : 'none'; };
-    syncCam(); form.querySelector('[name="cameraMode"]').addEventListener('change', syncCam);
+    const syncCam = () => { const solo = form.querySelector('[name="cameraMode"]:checked').value === 'solo'; form.querySelector('[data-chips="camera"]').closest('.field').style.display = solo ? '' : 'none'; };
+    syncCam(); form.addEventListener('change', (e) => { if (e.target.name === 'cameraMode') syncCam(); });
     // Como mucho 3 efectos.
     form.querySelector('[data-chips="sfx"]').addEventListener('change', (e) => {
       const on = form.querySelectorAll('[data-chips="sfx"] input:checked');

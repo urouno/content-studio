@@ -3,7 +3,7 @@
 Claro, neutro y ordenado para manejar mucha información. Resumen para mantenerlo coherente:
 
 - **Tema:** claro por defecto (fondo `#f7f7f5`), con variante oscura gris grafito. Se cambia en **Ajustes → Apariencia**.
-- **Letra:** solo Inter (Google Fonts), también en títulos. La monoespaciada se reserva para código, URL y tokens; los números usan cifras tabulares, no otra fuente. Sin conexión usa la letra del sistema.
+- **Letra:** solo Inter, también en títulos, guardada en `assets/letra/` (no se pide a Google). La monoespaciada es la del sistema y se reserva para código, URL y tokens; los números usan cifras tabulares, no otra fuente.
 - **Color:** un solo acento (azul `#3355e0`); el color se usa solo para estados (urgente, por hacer, listo) y fases del flujo (`js/core/schema.js`). Botón principal en negro; los botones de IA son botones normales (sin violeta ni icono de destellos). Nada de degradados, desenfoques (glass), halos ni sombras de color. Logo plano.
 - **Formas:** tarjetas 12 px, botones y campos 7–9 px, etiquetas 5 px (no píldoras; solo el interruptor es redondo), bordes finos. Sin franjas de color a la izquierda de las tarjetas ni cuadros de icono tintados.
 - **Textos:** títulos en minúscula normal («Antes de publicar», no «Kit y Checklist de Publicación»), sin subtítulos de relleno ni descripciones que repiten el título.

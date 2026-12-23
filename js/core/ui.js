@@ -70,7 +70,9 @@ export function modal({ title, body, size = 'md', actions = [], onClose, dismiss
   return { el: wrap, body: b, close };
 }
 
-export function confirmDialog({ title = '¿Seguro?', message = '', confirm = 'Confirmar', danger = false, typeToConfirm } = {}) {
+// title es obligatorio y dice qué va a pasar («Eliminar copy»), no «¿Seguro?»
+export function confirmDialog({ title, message = '', confirm = 'Confirmar', danger = false, typeToConfirm }) {
+  if (!title) throw new Error('confirmDialog: falta el título');
   return new Promise((resolve) => {
     const body = `<p>${esc(message)}</p>${typeToConfirm ? `<label class="field"><span>Escribe <b>${esc(typeToConfirm)}</b> para confirmar</span><input class="input" data-ttc autocomplete="off"></label>` : ''}`;
     const m = modal({
@@ -100,6 +102,10 @@ export function promptDialog({ title, label, value = '', multiline = false, plac
 
 // ---------- Formularios declarativos ----------
 // field: { name:'voice.tone', label, type:'text|textarea|select|number|date|checkbox|chips|color', options:[{value,label}], hint, rows, required, placeholder, span }
+// De 2 a 4 opciones y siempre una elegida: se ven todas. Con más, o si puede quedar vacío, menú.
+const showsAll = (f) => f.type === 'select' && f.empty === false && f.options?.length >= 2 && f.options.length <= 4;
+const fieldEl = (root, name) => root.querySelector(`[name="${CSS.escape(name)}"]:checked`) || root.querySelector(`[name="${CSS.escape(name)}"]`);
+
 export function renderFields(fields, data = {}) {
   return fields.map((f) => {
     if (f.type === 'section') return `<h3 class="form-section">${esc(f.label)}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</h3>`;
@@ -107,6 +113,11 @@ export function renderFields(fields, data = {}) {
     const id = `f-${f.name.replace(/\W/g, '-')}-${Math.random().toString(36).slice(2, 6)}`;
     const req = f.required ? 'required' : '';
     const ph = f.placeholder ? `placeholder="${esc(f.placeholder)}"` : '';
+    if (showsAll(f)) {
+      const cur = f.options.find((o) => String(o.value) === String(v ?? '')) || f.options[0];   // como en el menú: sin valor, la primera
+      const long = f.options.reduce((n, o) => n + o.label.length, 0) > 30;                      // nombres largos: usan todo el renglón
+      return `<div class="field ${f.span ? 'span-' + f.span : long ? 'span-3' : ''}" role="radiogroup" aria-labelledby="${id}"><span id="${id}">${esc(f.label)}</span><div class="chips chips-one">${f.options.map((o) => `<label class="chip-opt"><input type="radio" name="${f.name}" value="${esc(o.value)}" ${o === cur ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div>${f.hint ? `<small class="hint">${esc(f.hint)}</small>` : ''}</div>`;
+    }
     let input;
     switch (f.type) {
       case 'textarea': input = `<textarea id="${id}" class="input" name="${f.name}" rows="${f.rows || 3}" ${req} ${ph}>${esc(v)}</textarea>`; break;
@@ -134,7 +145,7 @@ export function readFields(root, fields, base = {}) {
     if (f.type === 'chips') {
       val = $$(`[data-chips="${f.name}"] input:checked`, root).map((i) => i.value);
     } else {
-      const el = root.querySelector(`[name="${CSS.escape(f.name)}"]`);
+      const el = fieldEl(root, f.name);
       if (!el) return;
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'number' || f.type === 'range') val = el.value === '' ? null : Number(el.value);
@@ -151,7 +162,7 @@ export function validateFields(root, fields) {
   $$('.field.invalid', root).forEach((x) => x.classList.remove('invalid'));
   fields.forEach((f) => {
     if (!f.required) return;
-    const el = root.querySelector(`[name="${CSS.escape(f.name)}"]`);
+    const el = fieldEl(root, f.name);
     if (el && !String(el.value).trim()) { errors.push(f.label); el.closest('.field')?.classList.add('invalid'); }
   });
   if (errors.length) toast(`Completa: ${errors.join(', ')}`, 'error');

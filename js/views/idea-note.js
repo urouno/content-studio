@@ -8,7 +8,7 @@ import { aiAvailable } from '../services/ai.js';
 import { aiIdeas, aiAnalyzeIdea, MAX_AI_IDEAS } from '../services/assistant.js';
 import { findSimilarIdeas, setStatus } from '../services/workflow.js';
 import { OBJECTIVES, LENGTH_MODES, PLATFORMS } from '../services/methodology.js';
-import { LANES, laneOf, laneInfo, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
+import { LANES, laneOf, laneFields, moveToLane, ideaRefs, refImage, addRef, addImageRef, removeRef, refsForAi } from '../services/ideas.js';
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const isImgUrl = (u) => /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(u);
@@ -51,14 +51,12 @@ on('change', (p) => { if (p?.wipe) Object.keys(localStorage).filter((k) => k.sta
 /**
  * Crear o editar una idea como post-it. Solo pide la idea; las referencias son opcionales.
  * lane: columna donde se crea (someday | review | approved).
- * lockLane: si true al crear desde una columna específica, no vuelve a preguntar la columna.
  */
-export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, onSaved } = {}) {
+export function openIdeaNote({ idea = null, lane = 'review', onSaved } = {}) {
   const brandId = idea?.brandId || app.brandId;
   if (!brandId) { toast('Primero crea una marca.', 'error'); go('/marcas?new=1'); return; }
   const draft = idea ? null : readDraft(brandId);
-  let curLane = idea ? (laneOf(idea) || 'review') : ((!lockLane && draft?.lane) || lane);
-  const askLane = !!idea || !lockLane;
+  let curLane = idea ? (laneOf(idea) || 'review') : (draft?.lane || lane);
   const showAnalyze = !idea || idea.source !== 'ai';
   const refs = idea ? ideaRefs(idea.id).map((r) => ({ ...r })) : (draft?.refs || []).map((r) => (r.file ? { ...r, preview: URL.createObjectURL(r.file) } : { ...r }));
   const initPlats = Array.isArray(idea?.platforms) ? idea.platforms.filter(Boolean) : (draft?.plats || []);
@@ -77,7 +75,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
       <span class="eyebrow">Red social <span class="muted" data-plat-req>${curLane === 'approved' ? '(obligatoria para aprobar)' : '(necesaria para aprobar)'}</span></span>
       <div class="chips" data-plats>${PLATFORMS.map((p) => `<label class="chip-opt"><input type="checkbox" value="${esc(p.id)}" ${initPlats.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div>
     </div>
-    ${askLane ? `<div class="note-row"><span class="eyebrow">Columna</span>${laneSeg(curLane)}</div>` : ''}
+    <div class="note-row"><span class="eyebrow">Columna</span>${laneSeg(curLane)}</div>
     <div class="note-refs"><div class="note-row"><span class="eyebrow">Referencias <span class="muted">(opcional)</span></span>
       <div class="row ref-add"><button type="button" class="btn btn-sm" data-add="link">${icon('link', 'ic-sm')}Enlace</button><button type="button" class="btn btn-sm" data-add="nota">${icon('text', 'ic-sm')}Nota</button><label class="btn btn-sm">${icon('image', 'ic-sm')}Imagen<input type="file" accept="image/*" data-file hidden></label></div></div>
       <div class="ref-input" hidden></div>
@@ -236,7 +234,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     const s = await save(); if (!s) return false;
     toast(idea ? 'Idea guardada' : (curLane === 'approved' ? 'Idea aprobada · disponible en Contenidos' : 'Idea anotada'), 'success'); onSaved?.(s); return true;
   } });
-  const modalTitle = idea ? 'Idea' : (lockLane ? `Nueva idea · ${laneInfo(curLane).name}` : 'Nueva idea');
+  const modalTitle = idea ? 'Idea' : 'Nueva idea';
   const m = modal({
     title: modalTitle, body, size: 'md', actions,
     onClose: () => refs.forEach((r) => { if (r.preview) { URL.revokeObjectURL(r.preview); r.preview = ''; } }),

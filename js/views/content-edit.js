@@ -57,6 +57,7 @@ export function render(host, b, ctx) {
     if (!alive) return;
     if (fs.connected && fs.granted) st = await reelStatus(idea.id).catch((e) => { toast(e.message, 'error'); return null; });
     if (!alive) return;
+    const optsOpen = !!host.querySelector('[data-opts]')?.closest('details').open;   // al repintar, el panel abierto sigue abierto
     const folderName = st?.folder || script()?.reelFolder || reelFolderName(idea);
     const sent = !!st?.folder;
     const skill = skillFor(opts.production);
@@ -92,8 +93,8 @@ export function render(host, b, ctx) {
         ${consoleCard}
         ${folderNotice()}
         ${st?.final ? `<section class="card"><div class="card-h"><h3>${icon('eye')}Video editado</h3><span class="xs muted mono-meta">${esc(st.final.name)} · ${fmtSize(st.final.size)} · ${esc(fmtRelative(new Date(st.final.modified).toISOString()))}</span></div>
-          <div class="card-b row" style="align-items:flex-start;gap:16px"><video data-final controls playsinline style="max-height:520px;max-width:100%;border-radius:12px;background:#000"></video>${st.portada ? '<img data-portada alt="Portada" style="max-height:520px;max-width:40%;border-radius:12px">' : ''}</div></section>` : ''}
-        <details class="card"><summary class="card-h"><h3>${icon('sliders', 'ic-sm')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
+          <div class="card-b row" style="align-items:flex-start;gap:16px"><video data-final controls playsinline style="max-height:520px;max-width:100%;border-radius:12px;background:var(--black)"></video>${st.portada ? '<img data-portada alt="Portada" style="max-height:520px;max-width:40%;border-radius:12px">' : ''}</div></section>` : ''}
+        <details class="card" ${optsOpen ? 'open' : ''}><summary class="card-h"><h3>${icon('sliders', 'ic-sm')}Opciones de edición <span class="xs muted">(opcional · <code>${esc(skill)}</code>)</span></h3></summary>
           <div class="card-b"><form class="form-grid cols-3" data-opts>${renderFields(fields(opts), opts)}</form>
           <div class="field" style="margin-top:8px"><label>Carpeta del reel</label><div class="row"><span class="small muted">Reels/</span><input class="input input-sm" data-folder value="${esc(folderName)}" ${sent ? 'disabled' : ''} style="flex:1"></div>
           <small class="hint">${sent ? 'Ya existe en la carpeta. Si la renombras en el Finder, la app la encuentra igual por su proyecto.json.' : 'Como las que crea la skill: fecha y tema.'}</small></div></div></details>
@@ -147,10 +148,10 @@ export function render(host, b, ctx) {
     host.querySelector('[data-unedit]')?.addEventListener('click', async () => { await setEdited(idea.id, false); toast('Edición desmarcada', 'success'); draw(); });
     host.querySelector('[data-topub]')?.addEventListener('click', () => ctx.setTab('publicar'));
     const form = host.querySelector('[data-opts]');
-    form.addEventListener('change', (e) => {
+    form.addEventListener('change', async (e) => {
       opts = readOpts();
-      if (e.target.name === 'production') draw();
       const s = script(); if (s) store.update('scripts', s.id, { editOpts: opts }, { silent: true });
+      if (e.target.name === 'production') { await draw(); host.querySelector('[name="production"]:checked')?.focus(); }   // cambian las opciones: se repinta y sigues donde estabas
     });
     host.querySelector('[data-connect]')?.addEventListener('click', async () => {
       try {

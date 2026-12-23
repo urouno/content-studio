@@ -4,7 +4,7 @@
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
-.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-color); }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-ghost:hover { background: var(--surface-2); }
 .btn-sm { height: 28px; padding: 0 9px; font-size: var(--fs-xs); }
@@ -63,6 +63,11 @@ select.input { padding-right: 28px; }
 .chip-opt span { display: inline-block; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); font-size: var(--fs-sm); cursor: pointer; }
 .chip-opt input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .chip-opt input:focus-visible + span { outline: 2px solid var(--accent); }
+/* Una sola opción (2 a 4, todas a la vista): el círculo dice cuál está elegida, no solo el color */
+.chips-one .chip-opt { position: relative; }   /* al enfocar, la pantalla no salta */
+.chips-one .chip-opt span { display: inline-flex; align-items: center; gap: 7px; }
+.chips-one .chip-opt span::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid var(--text-3); border-radius: 50%; }
+.chips-one .chip-opt input:checked + span::before { border: 4px solid var(--accent); }
 .range { display: flex; align-items: center; gap: 10px; } .range input { flex: 1; accent-color: var(--accent); }
 .range output { min-width: 2ch; font-weight: 600; }
 .searchbox { position: relative; } .searchbox .ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
@@ -92,9 +97,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .tbl td.num, .tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Modal */
-.modal-backdrop { position: fixed; inset: 0; background: rgba(10, 12, 20, .45); display: grid; place-items: center; z-index: 200; padding: var(--sp-4); animation: fade .12s; }
+.modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); display: grid; place-items: center; z-index: 200; padding: var(--sp-4); animation: fade .12s; }
 .tap-guard { position: fixed; inset: 0; z-index: 200; }
-.modal { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; outline: none; }
+.modal { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); width: 100%; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; outline: none; }
 .modal-sm { max-width: 440px; } .modal-md { max-width: 680px; } .modal-lg { max-width: 980px; } .modal-xl { max-width: 1280px; }
 .modal-h { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
 .modal-b { padding: var(--sp-4); overflow: auto; }
@@ -105,7 +110,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 300; max-width: min(420px, calc(100vw - 32px)); }
 .toast { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--text); color: var(--surface); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); animation: up .15s; }
 .toast span { flex: 1; } .toast.out { opacity: 0; transition: opacity .2s; }
-.toast-error { background: var(--danger); color: #fff; } .toast-success { background: var(--ok); color: #fff; }
+.toast-error { background: var(--danger); color: var(--on-color); } .toast-success { background: var(--ok); color: var(--on-color); }
 .toast-x { background: none; border: 0; color: inherit; font-size: 18px; opacity: .7; }
 @keyframes up { from { transform: translateY(8px); opacity: 0; } }
 

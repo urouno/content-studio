@@ -55,17 +55,15 @@ export function render(mainEl) {
         </div>
         <div class="lane-b">${laneBody(l, by[l.id], q)}</div>
         ${l.id === 'approved' ? developedSection(developed, q) : ''}
-        <button type="button" class="lane-add" data-quick="${l.id}">${icon('plus', 'ic-sm')}Añadir idea</button>
       </section>`).join('')}</div>`;
     wire(main, draw);
   };
   draw();
   main.addEventListener('click', async (e) => {
-    const rv = e.target.closest('[data-review]'); const ap = e.target.closest('[data-approve]'); const mv = e.target.closest('[data-move]'); const qk = e.target.closest('[data-quick]'); const ro = e.target.closest('[data-reopen]');
+    const rv = e.target.closest('[data-review]'); const ap = e.target.closest('[data-approve]'); const mv = e.target.closest('[data-move]'); const ro = e.target.closest('[data-reopen]');
     if (rv) { e.stopPropagation(); await moveToLane(rv.dataset.review, 'review'); toast('Idea movida a «En valoración»', 'success'); draw(); return; }
     if (ap) { e.stopPropagation(); await tryApprove(ap.dataset.approve, draw); return; }
     if (mv) { e.stopPropagation(); moveMenu(mv.dataset.move, draw); return; }
-    if (qk) { openIdeaNote({ lane: qk.dataset.quick, lockLane: true, onSaved: draw }); return; }
     if (ro) { await moveToLane(ro.dataset.reopen, 'review'); state.lane = 'review'; toast('Idea recuperada en «En valoración»', 'success'); draw(); return; }
     if (e.target.closest('[data-stop]')) return;
     const c = e.target.closest('.note'); if (c) openIdeaNote({ idea: store.get('ideas', c.dataset.id), onSaved: draw });
