@@ -799,8 +799,15 @@ textarea.doc-ta { min-height: 62vh; }
 /* Celular: íconos, pestañas y teleprompter de 44 px, para tocarlos sin fallar (botones y campos, en el bloque de 760 px de arriba) */
 @media (max-width: 760px) {
   .icon-btn, .icon-btn.sm, .prompter .pr-btn { min-width: 44px; min-height: 44px; }
-  .tab, .tp-mini-btn, .tp-ctrl-btn { min-height: 44px; }
-  .wstrip-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -10px -8px; }
+  .prompter .pr-bar { gap: 8px 6px; padding-left: 8px; padding-right: 8px; } /* más juntos: siguen en dos renglones y no tapan más texto */
+  .prompter .pr-group { gap: 4px; }
+  .prompter .pr-btn:not(.main) { padding: 0 8px; }
+  .tab, .tp-mini-btn { min-height: 44px; }
+  .tp-ctrl-btn { min-width: 44px; min-height: 44px; }
+  /* Los márgenes negativos agrandan lo que se toca sin que crezca el renglón ni el aviso */
+  .wstrip-foot a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 8px; margin: -12px -8px; }
+  .toast-x { min-width: 44px; min-height: 44px; margin: -8px -12px -8px -9px; }
+  .toast .btn { margin: -5px 0; }
 }
 /* La inicial blanca se lee sobre cualquier color de marca */
 .bpill .bav { background: color-mix(in srgb, var(--bc) 80%, #000); }
