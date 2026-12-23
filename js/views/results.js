@@ -31,10 +31,10 @@ export function render(main) {
       <div class="grid g-4 kpis" style="margin-bottom:16px">${summaryKpis(rows)}</div>
       <div class="split">
         <section class="card"><div class="card-h"><h3>${icon('layers')}Patrones</h3><div class="row">
-          <select class="input input-sm" data-dim>${DIMENSIONS.map((d) => `<option value="${d.id}" ${d.id === state.dim ? 'selected' : ''}>${d.name}</option>`).join('')}</select>
-          <select class="input input-sm" data-metric>${METRIC_OPTS.map((m) => `<option value="${m.id}" ${m.id === state.metric ? 'selected' : ''}>${m.name}</option>`).join('')}</select></div></div>
+          <select class="input input-sm" data-dim aria-label="Comparar por">${DIMENSIONS.map((d) => `<option value="${d.id}" ${d.id === state.dim ? 'selected' : ''}>${d.name}</option>`).join('')}</select>
+          <select class="input input-sm" data-metric aria-label="Medida">${METRIC_OPTS.map((m) => `<option value="${m.id}" ${m.id === state.metric ? 'selected' : ''}>${m.name}</option>`).join('')}</select></div></div>
           <div class="card-b">${patternTable(rows)}</div></section>
-        <section class="card"><div class="card-h"><h3>${icon('target')}Mejores según objetivo</h3><select class="input input-sm" data-obj>${OBJECTIVES.map((o) => `<option value="${o.id}" ${o.id === state.objective ? 'selected' : ''}>${o.name}</option>`).join('')}</select></div>
+        <section class="card"><div class="card-h"><h3>${icon('target')}Mejores según objetivo</h3><select class="input input-sm" data-obj aria-label="Objetivo">${OBJECTIVES.map((o) => `<option value="${o.id}" ${o.id === state.objective ? 'selected' : ''}>${o.name}</option>`).join('')}</select></div>
           <div class="card-b">${objectiveTop(rows)}</div></section>
       </div>
       <section class="card" style="margin-top:16px"><div class="card-h"><h3>Contenidos medidos</h3><span class="xs muted">${rows.length}</span></div>${contentsTable(rows, bId)}</section>

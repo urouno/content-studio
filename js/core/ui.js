@@ -42,7 +42,12 @@ export function modal({ title, body, size = 'md', actions = [], onClose, dismiss
   const f = wrap.querySelector('.modal-f');
   if (!actions.length) f.remove();
   const prevFocus = document.activeElement;
-  const close = (val) => { wrap.remove(); document.removeEventListener('keydown', onKey); prevFocus?.focus?.(); onClose?.(val); };
+  const close = (val) => {
+    // Al cerrar queda 0.4 s una capa transparente: recibe el segundo toque, que caería en lo que está debajo.
+    const guard = document.createElement('div'); guard.className = 'tap-guard';
+    wrap.replaceWith(guard); setTimeout(() => guard.remove(), 400);
+    document.removeEventListener('keydown', onKey); prevFocus?.focus?.(); onClose?.(val);
+  };
   actions.forEach((a) => {
     const btn = document.createElement('button');
     btn.className = `btn ${a.kind ? 'btn-' + a.kind : ''}`;

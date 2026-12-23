@@ -75,8 +75,11 @@ async function route() {
   try {
     let view = r.view;
     if (typeof view === 'function') {
+      const wait = setTimeout(() => { if (turno === turnos) main.innerHTML = '<p class="muted" role="status">Abriendo…</p>'; }, 300);
       try { view = await view(); } catch (e) { console.error(e); view = null; }
+      clearTimeout(wait);
       if (turno !== turnos) return;                     // ya se pidió otra pantalla
+      main.innerHTML = '';
       if (!view) {                                      // solo en la primera visita: después abre con la copia guardada
         main.innerHTML = `<div class="notice warn">${icon('alert')}<div><b>Esta pantalla no se pudo descargar.</b><p>Revisa tu conexión a internet e inténtalo de nuevo.</p><button type="button" class="btn btn-sm" data-retry>Reintentar</button></div></div>`;
         main.querySelector('[data-retry]').onclick = () => location.reload();

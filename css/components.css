@@ -93,6 +93,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 
 /* Modal */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(10, 12, 20, .45); display: grid; place-items: center; z-index: 200; padding: var(--sp-4); animation: fade .12s; }
+.tap-guard { position: fixed; inset: 0; z-index: 200; }
 .modal { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; outline: none; }
 .modal-sm { max-width: 440px; } .modal-md { max-width: 680px; } .modal-lg { max-width: 980px; } .modal-xl { max-width: 1280px; }
 .modal-h { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }

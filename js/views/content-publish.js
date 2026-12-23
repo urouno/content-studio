@@ -140,7 +140,7 @@ function openCopiesPromptModal(idea, platforms) {
   const body = document.createElement('div');
   body.className = 'stack';
   body.innerHTML = `
-    <div class="field"><label>Destino del prompt</label><select class="input input-sm" data-pmode>
+    <div class="field"><label>Destino del prompt</label><select class="input input-sm" data-pmode aria-label="Destino del prompt">
       <option value="short" ${savedMode === 'short' ? 'selected' : ''}>Proyecto de Claude / Gem de Gemini (corto)</option>
       <option value="full" ${savedMode === 'full' ? 'selected' : ''}>Chat nuevo desde cero (completo con ficha)</option>
     </select></div>
@@ -338,11 +338,11 @@ export function renderPublishing(host, b, ctx) {
                   ${c.status === 'publicado' ? `<span class="badge" style="--bc:var(--ok)">Publicado ${fmtDate(pub?.publishedAt)}</span>` : c.date < todayISO() ? '<span class="badge" style="--bc:var(--danger)">Retrasado</span>' : '<span class="badge" style="--bc:var(--info)">Programado</span>'}
                 </div>
                 <div class="row" style="gap:6px">
-                  <input type="date" class="input input-sm" data-cf="date" value="${esc(c.date)}" style="flex:1">
-                  <input type="time" class="input input-sm" data-cf="time" value="${esc(c.time || '')}" style="width:96px">
+                  <input type="date" class="input input-sm" data-cf="date" aria-label="Fecha" value="${esc(c.date)}" style="flex:1">
+                  <input type="time" class="input input-sm" data-cf="time" aria-label="Hora" value="${esc(c.time || '')}" style="width:96px">
                 </div>
                 <div class="row-between">
-                  <input class="input input-sm" data-cf="owner" value="${esc(c.owner || '')}" placeholder="Responsable" style="flex:1;margin-right:6px">
+                  <input class="input input-sm" data-cf="owner" aria-label="Responsable" value="${esc(c.owner || '')}" placeholder="Responsable" style="flex:1;margin-right:6px">
                   ${c.status === 'publicado' ? (pub?.url ? `<a class="btn btn-sm" href="${esc(pub.url)}" target="_blank" rel="noopener">${icon('link', 'ic-sm')}Ver</a>` : '') : `<button class="btn btn-sm btn-primary" data-pub="${c.id}">${icon('check', 'ic-sm')}Publicar</button>`}
                   <button class="icon-btn sm" data-delcal="${c.id}" title="Quitar">${icon('x', 'ic-sm')}</button>
                 </div>

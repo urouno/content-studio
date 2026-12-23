@@ -46,7 +46,7 @@ textarea.voice { font-size: var(--fs-md); line-height: 1.55; }
 .mh { background: var(--surface-2); padding: 6px 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); text-transform: uppercase; }
 .month .mh:nth-child(8) { text-align: center; padding-inline: 4px; }
 .mday { background: var(--surface); min-height: 112px; padding: 4px; display: flex; flex-direction: column; gap: 3px; transition: background .1s; }
-.mday.out { background: var(--surface-2); } .mday.out .mnum { opacity: .4; }
+.mday.out { background: var(--surface-2); } .mday.out .mnum { color: var(--text-3); }
 .mday.today .mnum { background: var(--accent); color: var(--accent-text); }
 .mday.over, .wday.over { background: var(--accent-soft); }
 .mnum { font-size: var(--fs-xs); font-weight: 600; align-self: flex-start; padding: 1px 6px; border-radius: 10px; }

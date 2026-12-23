@@ -288,10 +288,10 @@ main { padding: 24px 28px 80px; max-width: 1400px; }
   .tabs { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; }
   .content-tabs .tabs { margin: 0 -14px 14px; padding: 2px 14px 6px; }
   .subtabs { margin: 0 -14px 12px; padding: 0 14px 4px; }
-  .input, .input-sm, select.input, textarea.input { min-height: 42px; font-size: 16px; }
+  .input, .input-sm, select.input, textarea.input { min-height: 44px; font-size: 16px; }
   .note-text { font-size: 16px; }
-  .btn { min-height: 40px; height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; white-space: normal; text-align: center; }
-  .btn-sm { min-height: 34px; height: auto; padding-top: 6px; padding-bottom: 6px; }
+  .btn { min-height: 44px; height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; white-space: normal; text-align: center; }
+  .btn-sm { min-height: 44px; height: auto; padding-top: 6px; padding-bottom: 6px; }
   .act { padding: 12px 14px; flex-wrap: wrap; }
   .act > .btn { margin-left: 20px; }
   .ag-day { padding: 0 14px; }
@@ -451,10 +451,10 @@ main:focus, main:focus-visible { outline: none; }
 .pill-row::-webkit-scrollbar { display: none; }
 .fpill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .fpill:hover { background: var(--surface-2); color: var(--text); }
-.fpill span { font-size: 12px; opacity: .75; }
+.fpill span { font-size: 12px; color: var(--text-3); }
 .fpill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc, var(--accent)); flex: none; }
 .fpill.on { background: var(--text); border-color: var(--text); color: var(--bg); }
-.fpill.on span { opacity: .85; }
+.fpill.on span { color: inherit; }
 .ct-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ct-controls .searchbox { flex: 1 1 180px; min-width: 160px; }
 .ct-controls select { width: auto; }
@@ -795,6 +795,12 @@ textarea.doc-ta { min-height: 62vh; }
   .bpill.active .truncate { max-width: 120px; }
   .bpill.add { display: none; }                 /* crear marca está en Más, Marcas */
   .sync-pill.error, .sync-pill.offline { font-size: 12px; gap: 6px; }
+}
+/* Celular: íconos, pestañas y teleprompter de 44 px, para tocarlos sin fallar (botones y campos, en el bloque de 760 px de arriba) */
+@media (max-width: 760px) {
+  .icon-btn, .icon-btn.sm, .prompter .pr-btn { min-width: 44px; min-height: 44px; }
+  .tab, .tp-mini-btn, .tp-ctrl-btn { min-height: 44px; }
+  .wstrip-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -10px -8px; }
 }
 /* La inicial blanca se lee sobre cualquier color de marca */
 .bpill .bav { background: color-mix(in srgb, var(--bc) 80%, #000); }
