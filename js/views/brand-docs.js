@@ -70,8 +70,8 @@ export function tabDocs(host, brandId, docParam) {
     const restHasSelected = rest.some((d) => d.id === selected);
     side.innerHTML = `<section class="card"><div class="card-b stack small">
         <div class="row-between"><span>Con contenido</span><b class="mono-meta">${filled} / ${docs.length}</b></div>
-        <div class="row-between"><span>Contexto al escribir un guion</span><b class="mono-meta" title="${ctx.chars.toLocaleString('es')} caracteres">≈ ${approxTokens(ctx.chars).toLocaleString('es')} tokens</b></div>
-        ${ctx.used.some((u) => u.truncated) || ctx.skipped.some((s) => s.reason === 'sin espacio en el contexto') ? `<p class="xs" style="color:var(--warn);margin:0">${icon('alert', 'ic-sm')} Algún documento supera el límite y se recorta (máx. ${DOC_LIMITS.perDoc.toLocaleString('es')} caracteres por documento y ${DOC_LIMITS.total.toLocaleString('es')} en total). Resume o desactiva lo menos útil.</p>` : ''}
+        <div class="row-between"><span>Contexto al escribir un guion</span><b class="mono-meta" title="${ctx.chars.toLocaleString('es-MX')} caracteres">≈ ${approxTokens(ctx.chars).toLocaleString('es-MX')} tokens</b></div>
+        ${ctx.used.some((u) => u.truncated) || ctx.skipped.some((s) => s.reason === 'sin espacio en el contexto') ? `<p class="xs" style="color:var(--warn);margin:0">${icon('alert', 'ic-sm')} Algún documento supera el límite y se recorta (máx. ${DOC_LIMITS.perDoc.toLocaleString('es-MX')} caracteres por documento y ${DOC_LIMITS.total.toLocaleString('es-MX')} en total). Resume o desactiva lo menos útil.</p>` : ''}
         <div class="docs-io-row">
           <label class="btn btn-sm btn-primary">${icon('upload', 'ic-sm')}Importar .md<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden data-importnew></label>
           <button class="btn btn-sm" data-exportall>${icon('download', 'ic-sm')}Exportar todo</button>
@@ -121,7 +121,7 @@ export function tabDocs(host, brandId, docParam) {
           <textarea class="input mono doc-ta" data-content spellcheck="true" aria-label="Contenido en Markdown">${esc(d.content || '')}</textarea>
           <div class="md doc-preview">${mdToHtml(d.content)}</div>
         </div>
-        <div class="row-between xs muted"><span>Markdown: <code># Título</code>, <code>## Sección</code>, <code>- lista</code>, <code>**negrita**</code>, <code>| tabla |</code>. Marca lo pendiente con <code>[COMPLETAR: …]</code>.</span><span data-count class="${len > MAX_CHARS * 0.9 ? 'late-txt' : ''}">${len.toLocaleString('es')} / ${MAX_CHARS.toLocaleString('es')}</span></div>
+        <div class="row-between xs muted"><span>Markdown: <code># Título</code>, <code>## Sección</code>, <code>- lista</code>, <code>**negrita**</code>, <code>| tabla |</code>. Marca lo pendiente con <code>[COMPLETAR: …]</code>.</span><span data-count class="${len > MAX_CHARS * 0.9 ? 'late-txt' : ''}">${len.toLocaleString('es-MX')} / ${MAX_CHARS.toLocaleString('es-MX')}</span></div>
       </div></section>`;
   }
 
@@ -129,9 +129,9 @@ export function tabDocs(host, brandId, docParam) {
     const ta = e.target.closest('[data-content]');
     if (ta) {
       let v = ta.value;
-      if (v.length > MAX_CHARS) { v = v.slice(0, MAX_CHARS); ta.value = v; toast(`Máximo ${MAX_CHARS.toLocaleString('es')} caracteres por documento. Divide el contenido en otro documento.`, 'error'); }
+      if (v.length > MAX_CHARS) { v = v.slice(0, MAX_CHARS); ta.value = v; toast(`Máximo ${MAX_CHARS.toLocaleString('es-MX')} caracteres por documento. Divide el contenido en otro documento.`, 'error'); }
       pending = { id: selected, content: v }; setSaving('dirty'); save();
-      const c = host.querySelector('[data-count]'); if (c) { c.textContent = `${v.length.toLocaleString('es')} / ${MAX_CHARS.toLocaleString('es')}`; c.classList.toggle('late-txt', v.length > MAX_CHARS * 0.9); }
+      const c = host.querySelector('[data-count]'); if (c) { c.textContent = `${v.length.toLocaleString('es-MX')} / ${MAX_CHARS.toLocaleString('es-MX')}`; c.classList.toggle('late-txt', v.length > MAX_CHARS * 0.9); }
       const pv = host.querySelector('.doc-preview'); if (pv && state.mode === 'split') { clearTimeout(pv._t); pv._t = setTimeout(() => { pv.innerHTML = mdToHtml(v); }, 250); }
     }
   });
@@ -260,7 +260,7 @@ function showContextPreview(brandId) {
   const out = body.querySelector('[data-out]');
   const render = () => {
     const r = docsContext(brandId, body.querySelector('[data-t]').value);
-    out.innerHTML = `<p class="small muted">${r.used.length} documento(s) · ${r.chars.toLocaleString('es')} caracteres (≈ ${approxTokens(r.chars).toLocaleString('es')} tokens).
+    out.innerHTML = `<p class="small muted">${r.used.length} documento(s) · ${r.chars.toLocaleString('es-MX')} caracteres (≈ ${approxTokens(r.chars).toLocaleString('es-MX')} tokens).
       ${r.skipped.length ? `No se envían: ${r.skipped.map((s) => `${esc(s.title)} (${esc(s.reason)})`).join(', ')}.` : ''}</p>
       ${r.text ? `<pre class="xs" style="max-height:55vh;overflow:auto;white-space:pre-wrap">${esc(r.text)}</pre>` : '<p class="muted">Ningún documento con contenido para esta tarea. Rellena al menos los documentos esenciales.</p>'}`;
   };

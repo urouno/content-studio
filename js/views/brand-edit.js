@@ -98,7 +98,7 @@ export function tabEdit(host, brandId) {
           <label class="btn btn-sm">${icon('upload', 'ic-sm')}Importar marcas/….json<input type="file" accept=".json,application/json" hidden data-import></label>
           ${edit.importedAt ? `<p class="xs muted" style="margin:0">Importado ${esc(fmtRelative(edit.importedAt))}${edit.raw ? ` · ${Object.keys(edit.raw).length} claves conservadas` : ''}.</p>` : ''}
           <label class="btn btn-sm">${icon('upload', 'ic-sm')}Importar ${esc(guideFileName(brand, cfg))}<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden data-import-guide></label>
-          <p class="xs muted" style="margin:0">${edit.guide ? `Guía de la skill importada ${esc(fmtRelative(edit.guideImportedAt))} (${edit.guide.length.toLocaleString('es')} caracteres). Al descargarla se conserva entera y solo se añade al final el bloque de Content Studio.` : 'Si la skill ya tiene una guía de esta marca, impórtala: al descargar se conserva entera (con lo «Aprendido en los reels») y solo se añade un bloque al final. Sin importarla, la descarga sería una guía nueva que <b>sustituiría</b> la tuya.'}</p>
+          <p class="xs muted" style="margin:0">${edit.guide ? `Guía de la skill importada ${esc(fmtRelative(edit.guideImportedAt))} (${edit.guide.length.toLocaleString('es-MX')} caracteres). Al descargarla se conserva entera y solo se añade al final el bloque de Content Studio.` : 'Si la skill ya tiene una guía de esta marca, impórtala: al descargar se conserva entera (con lo «Aprendido en los reels») y solo se añade un bloque al final. Sin importarla, la descarga sería una guía nueva que <b>sustituiría</b> la tuya.'}</p>
         </div></section>
       </aside></div>`;
     const form = host.querySelector('[data-eform]');
@@ -173,7 +173,7 @@ export function tabEdit(host, brandId) {
     if (e.target.dataset.importGuide != null && e.target.files?.[0]) {
       const file = e.target.files[0]; e.target.value = '';
       const text = stripGuideBlock(await file.text());
-      if (text.length > GUIDE_MAX) { toast(`La guía tiene ${text.length.toLocaleString('es')} caracteres; el máximo es ${GUIDE_MAX.toLocaleString('es')}.`, 'error'); return; }
+      if (text.length > GUIDE_MAX) { toast(`La guía tiene ${text.length.toLocaleString('es-MX')} caracteres; el máximo es ${GUIDE_MAX.toLocaleString('es-MX')}.`, 'error'); return; }
       await save({ ...editOf(brandConfig(brandId)), guide: text, guideImportedAt: new Date().toISOString() });
       toast(`Guía importada: al descargarla se conservará entera.`, 'success'); draw(); return;
     }

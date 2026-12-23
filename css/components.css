@@ -73,7 +73,7 @@ select.input { padding-right: 28px; }
 .badge.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--bc); }
 .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); font-size: var(--fs-xs); border: 1px solid var(--border); }
 .brand-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.ev { font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: var(--surface-3); color: var(--text-2); vertical-align: 1px; }
+.ev { font-size: 12px; font-weight: 700; padding: 0 5px; border-radius: 3px; background: var(--surface-3); color: var(--text-2); vertical-align: 1px; }
 
 /* Tabs */
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: var(--sp-4); overflow-x: auto; scrollbar-width: thin; }

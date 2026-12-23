@@ -40,8 +40,8 @@ export function fmtRelative(v) {
   if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
   return fmtDate(v);
 }
-export const fmtNum = (n, d = 0) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('es', { maximumFractionDigits: d }));
-export const fmtPct = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : `${(n * 100).toLocaleString('es', { maximumFractionDigits: d })} %`);
+export const fmtNum = (n, d = 0) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('es-MX', { maximumFractionDigits: d }));
+export const fmtPct = (n, d = 1) => (n == null || Number.isNaN(n) ? '—' : `${(n * 100).toLocaleString('es-MX', { maximumFractionDigits: d })} %`);
 
 export function debounce(fn, ms = 400) {
   // flush() solo ejecuta si hay una llamada pendiente (evita guardados sin cambios al salir de una vista).

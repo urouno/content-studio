@@ -12,23 +12,26 @@ import { openIdeaModal } from './views/shared.js';
 import { reviewCount } from './services/ideas.js';
 
 import * as dashboard from './views/dashboard.js';
-import * as ideas from './views/ideas.js';
-import * as contents from './views/contents.js';
-import * as content from './views/content.js';
-import * as recording from './views/recording.js';
-import * as calendar from './views/calendar.js';
-import * as results from './views/results.js';
-import * as brands from './views/brands.js';
-import * as method from './views/method.js';
-import * as settingsView from './views/settings.js';
+// Las demás pantallas se descargan al abrirlas; el modo sin internet las guarda todas al instalarse
+const al = {
+  ideas: () => import('./views/ideas.js'),
+  contents: () => import('./views/contents.js'),
+  content: () => import('./views/content.js'),
+  recording: () => import('./views/recording.js'),
+  calendar: () => import('./views/calendar.js'),
+  results: () => import('./views/results.js'),
+  brands: () => import('./views/brands.js'),
+  method: () => import('./views/method.js'),
+  settingsView: () => import('./views/settings.js'),
+};
 
 const NAV = [
   { path: '/', label: 'Inicio', icon: 'grid', view: dashboard },
-  { path: '/ideas', label: 'Ideas', icon: 'bulb', view: ideas },
-  { path: '/contenidos', label: 'Contenidos', icon: 'columns', view: contents },
-  { path: '/calendario', label: 'Calendario', icon: 'calendar', view: calendar },
-  { path: '/resultados', label: 'Resultados', icon: 'trend', view: results },
-  { path: '/marcas', label: 'Marcas', icon: 'brand', view: brands },
+  { path: '/ideas', label: 'Ideas', icon: 'bulb', view: al.ideas },
+  { path: '/contenidos', label: 'Contenidos', icon: 'columns', view: al.contents },
+  { path: '/calendario', label: 'Calendario', icon: 'calendar', view: al.calendar },
+  { path: '/resultados', label: 'Resultados', icon: 'trend', view: al.results },
+  { path: '/marcas', label: 'Marcas', icon: 'brand', view: al.brands },
 ];
 // Escritorio: barra lateral con NAV + pie (Método y Ajustes).
 const SIDE_FOOT = [
@@ -43,13 +46,13 @@ const MORE = [
 ];
 const ROUTES = [
   ...NAV,
-  { path: '/metodo', view: method },
-  { path: '/contenido', view: content },
-  { path: '/grabar', view: recording },
-  { path: '/ajustes', view: settingsView },
+  { path: '/metodo', view: al.method },
+  { path: '/contenido', view: al.content },
+  { path: '/grabar', view: al.recording },
+  { path: '/ajustes', view: al.settingsView },
 ];
 
-let current = { cleanup: null, path: null };
+let current = { cleanup: null, path: null }, turnos = 0;
 
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 
@@ -66,11 +69,13 @@ async function route() {
   const r = ROUTES.find((x) => x.path === base) || NAV[0];
   const prevPath = current.path;
   try { current.cleanup?.(); } catch (e) { console.error(e); }
-  const main = document.getElementById('main');
+  const main = document.getElementById('main'), turno = ++turnos;
   main.innerHTML = '';
   renderNav(base);
   try {
-    current = { cleanup: (await r.view.render(main, { params, query })) || null, path: base };
+    const view = typeof r.view === 'function' ? await r.view() : r.view;
+    if (turno !== turnos) return;                       // ya se pidió otra pantalla
+    current = { cleanup: (await view.render(main, { params, query })) || null, path: base };
   } catch (e) {
     console.error(e);
     main.innerHTML = `<div class="notice danger">${icon('alert')}<div><b>Error al mostrar esta vista.</b><p>${esc(e.message)}</p></div></div>`;
@@ -111,7 +116,7 @@ function renderBrandSwitch() {
   const host = document.getElementById('brand-switch');
   const cur = app.brandId;
   const brands = app.activeBrands();
-  const pill = (b) => `<button type="button" class="bpill ${cur === b.id ? 'active' : ''}" data-b="${b.id}" style="--bc:${esc(b.color || '#6366f1')}" aria-pressed="${cur === b.id}" title="${esc(b.name)}">
+  const pill = (b) => `<button type="button" class="bpill ${cur === b.id ? 'active' : ''}" data-b="${b.id}" style="--bc:${esc(b.color || '#6366f1')}" aria-pressed="${cur === b.id}" aria-label="${esc(b.name)}" title="${esc(b.name)}">
     <span class="bav">${esc((b.name || '?').trim().charAt(0).toUpperCase())}</span><span class="truncate">${esc(b.name)}</span></button>`;
   host.innerHTML = `<div class="brail">${brands.map(pill).join('')}
     <a class="bpill add" href="#/marcas?new=1" title="Nueva marca" aria-label="Nueva marca">${icon('plus', 'ic-sm')}</a></div>`;
@@ -215,11 +220,11 @@ async function boot() {
   if (location.protocol === 'file:') toast('Abierto como archivo local: el modo sin conexión y algunos módulos no funcionan. Usa un servidor local (ver README).', 'error', { timeout: 12000 });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
+      const offer = (nw) => { if (navigator.serviceWorker.controller) toast('Hay una nueva versión de la app.', 'info', { timeout: 0, action: { label: 'Actualizar', fn: () => { nw.postMessage('skipWaiting'); } } }); };
+      if (reg.waiting) offer(reg.waiting);                // se descargó otro día y sigue esperando
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
-        nw?.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Hay una nueva versión de la app.', 'info', { timeout: 0, action: { label: 'Actualizar', fn: () => { nw.postMessage('skipWaiting'); } } });
-        });
+        nw?.addEventListener('statechange', () => { if (nw.state === 'installed') offer(nw); });
       });
     }).catch((e) => console.warn('SW no registrado', e));
     // Recarga solo cuando una versión nueva reemplaza a otra (no en la primera instalación).

@@ -1,6 +1,6 @@
 // Service Worker: caché del "app shell" para funcionamiento sin conexión.
 // Cambia CACHE_VERSION en cada despliegue para que los clientes reciban la nueva versión.
-const CACHE_VERSION = 'cs-v202612130605';
+const CACHE_VERSION = 'cs-v202612231437';
 const SHELL = [
   './',
   './assets/icons/apple-touch-icon.png',
@@ -79,7 +79,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)));
+    // Solo las versiones viejas de esta app: las demás de urouno.github.io guardan su copia en el mismo lugar
+    await Promise.all(keys.filter((k) => k.startsWith('cs-v') && k !== CACHE_VERSION).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -91,23 +92,19 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return; // POST a Apps Script / Gemini: siempre red
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // APIs externas: nunca se cachean
-  if (req.mode === 'navigate') {
-    event.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./index.html')));
-    return;
-  }
-  // Red primero (siempre la versión más reciente cuando hay internet); la caché solo sin conexión.
+  // Abre siempre con la copia guardada: al instante, con buena señal, mala o ninguna, y sin mezclar archivos de dos
+  // versiones. La nueva se descarga completa detrás y la app ofrece «Actualizar» (por eso hay que correr `npm run sw`).
+  const esApp = req.mode === 'navigate' && (url.href.split(/[?#]/)[0] === self.registration.scope || url.pathname.endsWith('/index.html'));
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_VERSION);
+    const cached = await cache.match(esApp ? './index.html' : req, { ignoreSearch: true });
+    if (cached) return cached;
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
-      clearTimeout(timer);
-      if (res.ok) cache.put(req, res.clone());
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok && req.mode !== 'navigate') cache.put(req, res.clone());
       return res;
     } catch {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      return cached || new Response('Sin conexión', { status: 503, statusText: 'Offline' });
+      return new Response('Sin conexión', { status: 503, statusText: 'Offline' });
     }
   })());
 });

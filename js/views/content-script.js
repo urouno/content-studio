@@ -68,8 +68,8 @@ export function render(host, b, ctx) {
     try { setSaving('saving'); await saveVersionData(current.id, draft); current = store.get('scriptVersions', current.id); setSaving('saved'); } catch (e) { setSaving('error'); toast(e.message, 'error'); }
   }, 700);
 
-  const ta = (path, value, { cls = '', ph = '', rows = 1 } = {}) => `<textarea class="sc-in ${cls}" data-p="${path}" rows="${rows}" placeholder="${esc(ph)}" ${locked() ? 'readonly' : ''}>${esc(value || '')}</textarea>`;
-  const line = (label, path, value, ph) => (locked() && !value ? '' : `<div class="sc-line"><span class="sc-k">${label}</span>${ta(path, value, { ph, rows: 1 })}</div>`);
+  const ta = (path, value, { cls = '', ph = '', rows = 1, name = ph } = {}) => `<textarea class="sc-in ${cls}" data-p="${path}" aria-label="${esc(name)}" rows="${rows}" placeholder="${esc(ph)}" ${locked() ? 'readonly' : ''}>${esc(value || '')}</textarea>`;
+  const line = (label, path, value, ph) => (locked() && !value ? '' : `<div class="sc-line"><span class="sc-k">${label}</span>${ta(path, value, { ph, rows: 1, name: label })}</div>`);
   const shotSel = (path, val) => (locked() ? shotBadge(val) : `<select class="shot-sel shot-${val || 'none'}" data-p="${path}" aria-label="Tipo de toma"><option value="">Toma…</option>${SHOTS.map((s) => `<option value="${s}" ${s === val ? 'selected' : ''}>${esc(SHOT_LABELS[s])}</option>`).join('')}</select>`);
 
   const draw = () => {
@@ -213,7 +213,10 @@ export function render(host, b, ctx) {
     const t = e.target.closest('button'); if (!t || locked()) return;
     const ds = t.dataset;
     if (ds.add != null) { draft.sections.push({ act: 'nudo', beat: '', function: 'explicacion', voice: '', shot: 'acamara', onScreenText: '', visual: '', edit: '', peak: 0, resource: { type: '', what: '', anchor: '' } }); markSave(); draw(); }
-    if (ds.del != null) { if (await confirmDialog({ title: 'Quitar bloque', message: 'Se quita este bloque del guion.', confirm: 'Quitar' })) { draft.sections.splice(Number(ds.del), 1); markSave(); draw(); } }
+    if (ds.del != null) {
+      const i = Number(ds.del), from = draft; const [gone] = draft.sections.splice(i, 1); markSave(); draw();
+      toast(`Se quitó el bloque ${i + 1}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => { if (draft !== from) { toast('Ese bloque es de otra versión del guion', 'info'); return; } draft.sections.splice(i, 0, gone); markSave(); draw(); } } });
+    }
     if (ds.up != null) { const i = Number(ds.up); if (i > 0) { [draft.sections[i - 1], draft.sections[i]] = [draft.sections[i], draft.sections[i - 1]]; markSave(); draw(); } }
     if (ds.down != null) { const i = Number(ds.down); if (i < draft.sections.length - 1) { [draft.sections[i + 1], draft.sections[i]] = [draft.sections[i], draft.sections[i + 1]]; markSave(); draw(); } }
     if (ds.addshot != null) { draft.shotList.push({ type: 'apoyo', what: '', angle: '', where: '' }); markSave(); draw(); }
@@ -280,7 +283,7 @@ export function openPromptModal(idea, { existingDraft = null } = {}) {
       instruction: instrEl?.value?.trim() || '',
     });
     outEl.value = prompt;
-    statsEl.textContent = `${prompt.length.toLocaleString('es')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es')} tokens`;
+    statsEl.textContent = `${prompt.length.toLocaleString('es-MX')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es-MX')} tokens`;
   };
 
   modeEl.addEventListener('change', refreshPrompt);

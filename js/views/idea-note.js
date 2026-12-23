@@ -34,6 +34,8 @@ function refItem(r, i) {
  * lane: columna donde se crea (someday | review | approved).
  * lockLane: si true al crear desde una columna específica, no vuelve a preguntar la columna.
  */
+/* Idea a medias por marca: vuelve si se cerró la ventana sin guardar */
+const drafts = {};
 export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, onSaved } = {}) {
   const brandId = idea?.brandId || app.brandId;
   if (!brandId) { toast('Primero crea una marca.', 'error'); go('/marcas?new=1'); return; }
@@ -45,8 +47,9 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const removed = [];
   const body = document.createElement('div');
   body.className = 'note-form';
-  body.innerHTML = `<label class="sr-only" for="note-text">Idea</label>
-    <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || '')}</textarea>
+  body.innerHTML = `${!idea && drafts[brandId] ? '<div class="row-between small muted" data-back><span>Sigues donde te quedaste.</span><button type="button" class="btn btn-sm btn-ghost" data-fresh>Empezar de cero</button></div>' : ''}
+    <label class="sr-only" for="note-text">Idea</label>
+    <textarea id="note-text" class="input note-text" rows="4" placeholder="Escribe la idea como te llegó: un dolor, un tema, algo que viste…" autofocus>${esc(idea?.title || drafts[brandId] || '')}</textarea>
     ${showAnalyze ? `<div class="note-analyze-bar">
       <button type="button" class="btn btn-sm btn-ai" data-analyze>Analizar idea</button>
       <span class="xs muted">Opcional · revisa afinidad con la marca y propone mejoras</span>
@@ -99,6 +102,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
           </div>`;
           analyzeBox.querySelector('[data-apply-improve]')?.addEventListener('click', () => {
             text.value = res.mejora;
+            text.dispatchEvent(new Event('input', { bubbles: true }));
             text.focus();
             toast('Redacción actualizada con la propuesta', 'success');
           });
@@ -148,12 +152,14 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
   const dup = body.querySelector('.dup-box');
   let t;
   text.addEventListener('input', () => {
+    if (!idea) drafts[brandId] = text.value;
     clearTimeout(t);
     t = setTimeout(() => {
       const sim = text.value.trim().length < 15 ? [] : findSimilarIdeas(brandId, text.value, { excludeId: idea?.id });
       dup.innerHTML = sim.length ? `<div class="notice warn">${icon('alert')}<div><b>Se parece a otra idea</b><p>${sim.slice(0, 3).map((s) => esc(s.idea.title)).join('<br>')}</p></div></div>` : '';
     }, 400);
   });
+  body.querySelector('[data-fresh]')?.addEventListener('click', () => { text.value = ''; text.dispatchEvent(new Event('input', { bubbles: true })); body.querySelector('[data-back]').remove(); text.focus(); });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); m.el.querySelector('.modal-f .btn-primary')?.click(); } });
 
   const save = async () => {
@@ -174,6 +180,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     } else {
       const lf = laneFields(curLane);
       saved = await store.create('ideas', { brandId, title, status: 'idea', priority: lf.priority, platforms: plats, knowledgeLevel: 1, source: 'manual', statusHistory: [] });
+      delete drafts[brandId];
       if (lf.status === 'aprobada') saved = await setStatus(saved.id, 'aprobada', 'Creada como aprobada');
     }
     for (const r of removed) await removeRef(r);
@@ -193,7 +200,7 @@ export function openIdeaNote({ idea = null, lane = 'review', lockLane = false, o
     } });
     if (laneOf(idea) === 'approved') actions.push({ label: `${icon('arrow', 'ic-sm')}Abrir en Contenidos`, onClick: async () => { const s = await save(); if (!s) return false; go(`/contenido/${idea.id}`); return true; } });
     else actions.push({ label: `Desarrollar con IA`, kind: 'ai', onClick: async () => { const s = await save(); if (!s) return false; setTimeout(() => openAiIdeas({ seed: s, onDone: onSaved }), 0); return true; } });
-  } else actions.push({ label: 'Cancelar' });
+  } else actions.push({ label: 'Cancelar', onClick: () => { delete drafts[brandId]; return true; } });
   actions.push({ label: idea ? 'Guardar' : 'Guardar idea', kind: 'primary', onClick: async () => {
     const s = await save(); if (!s) return false;
     toast(idea ? 'Idea guardada' : (curLane === 'approved' ? 'Idea aprobada · disponible en Contenidos' : 'Idea anotada'), 'success'); onSaved?.(s); return true;

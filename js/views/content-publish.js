@@ -161,7 +161,7 @@ function openCopiesPromptModal(idea, platforms) {
     try { localStorage.setItem('cs.promptMode', m); } catch { /* */ }
     const prompt = buildCopiesPrompt(idea, platforms, { mode: m });
     outEl.value = prompt;
-    statsEl.textContent = `${prompt.length.toLocaleString('es')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es')} tokens`;
+    statsEl.textContent = `${prompt.length.toLocaleString('es-MX')} caracteres · ≈ ${Math.round(prompt.length / 4).toLocaleString('es-MX')} tokens`;
   };
   modeEl.addEventListener('change', refresh);
   body.querySelector('[data-dl-guide]').onclick = () => {

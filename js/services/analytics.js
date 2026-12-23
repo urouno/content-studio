@@ -116,7 +116,7 @@ export function topContents(brandId, n = 5) {
   return rows.sort((a, b) => score(b) - score(a)).filter((r) => (seen.has(r.ideaId) ? false : seen.add(r.ideaId))).slice(0, n).map((r) => {
     const script = store.find('scripts', (s) => s.ideaId === r.ideaId);
     const hook = script && store.get('scriptVersions', script.approvedVersionId || script.currentVersionId)?.data?.hook?.narrado;
-    const parts = [r.m.views != null && `${Math.round(r.m.views).toLocaleString('es')} vistas`, r.m.avgPct != null && `${Math.round(r.m.avgPct * 100)} % visto`, r.m.saveRate != null && `${(r.m.saveRate * 100).toFixed(1)} % guardados`].filter(Boolean);
+    const parts = [r.m.views != null && `${Math.round(r.m.views).toLocaleString('es-MX')} vistas`, r.m.avgPct != null && `${Math.round(r.m.avgPct * 100)} % visto`, r.m.saveRate != null && `${(r.m.saveRate * 100).toFixed(1)} % guardados`].filter(Boolean);
     return `«${r.title}»${hook ? ` · gancho: «${hook}»` : ''} · ${r.dims.structure} · ${r.platform} · ${parts.join(', ')}`;
   });
 }

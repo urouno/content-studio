@@ -32,6 +32,9 @@ export function openDB(name = DB_NAME) {
   return dbp;
 }
 
+// Un fallo al guardar se explica en palabras: de aquí sale el aviso que se ve en pantalla
+const explicar = (err) => (err?.name === 'QuotaExceededError' ? new Error('No se guardó: la memoria de este dispositivo está llena. Libera espacio e inténtalo de nuevo.') : err);
+
 function tx(store, mode, fn) {
   return openDB().then((db) => new Promise((resolve, reject) => {
     const stores = Array.isArray(store) ? store : [store];
@@ -39,11 +42,11 @@ function tx(store, mode, fn) {
     let result;
     Promise.resolve().then(() => fn(...stores.map((s) => t.objectStore(s)))).then(
       (r) => { result = r; },
-      (err) => { try { t.abort(); } catch { /* ya abortada */ } reject(err); },
+      (err) => { try { t.abort(); } catch { /* ya abortada */ } reject(explicar(err)); },
     );
     t.oncomplete = () => resolve(result);
-    t.onerror = () => reject(t.error);
-    t.onabort = () => reject(t.error || new Error('Transacción abortada (¿espacio insuficiente?)'));
+    t.onerror = () => reject(explicar(t.error));
+    t.onabort = () => reject(explicar(t.error) || new Error('Transacción abortada (¿espacio insuficiente?)'));
   }));
 }
 const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
