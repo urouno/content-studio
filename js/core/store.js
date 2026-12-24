@@ -130,12 +130,24 @@ export const store = {
   pendingOps() { return [...outbox.values()].sort((a, b) => a.ts.localeCompare(b.ts)); },
   // No cuenta lo de las marcas de demostración (nunca se sube).
   pendingCount() { let n = 0; for (const op of outbox.values()) if (!isDemoBrand(store.recordFor(op)?.brandId)) n++; return n; },
-  async ackOps(keys, serverMeta = {}) {
-    if (!keys?.length) return;
-    keys.forEach((k) => outbox.delete(k));
-    await idb.writeAtomic(keys.map((k) => ({ store: 'outbox', delete: true, key: k })));
+  // `sent` (clave → {op, version}) dice qué se envió: si el registro se volvió a editar mientras subía,
+  // no se quita de la cola; queda pendiente sobre la versión que el servidor ya tiene.
+  async ackOps(keys, sent) {
+    if (!keys?.length) return 0;
+    let again = 0;
+    const entries = keys.map((k) => {
+      const s = sent?.get(k); const cur = outbox.get(k);
+      if (s && cur && cur !== s.op) {
+        const op = { ...cur, baseVersion: s.version };
+        outbox.set(k, op); again++;
+        return { store: 'outbox', value: op };
+      }
+      outbox.delete(k);
+      return { store: 'outbox', delete: true, key: k };
+    });
+    await idb.writeAtomic(entries);
     emit('outbox', outbox.size);
-    if (serverMeta.touched) emit('change', { remote: true });
+    return again;
   },
   // Aplica un registro remoto sin generar operación pendiente.
   async applyRemote(table, rec) {

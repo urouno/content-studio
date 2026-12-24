@@ -24,7 +24,7 @@ export async function call(action, payload = {}, { timeout = 60000 } = {}) {
       body: JSON.stringify({ action, token, deviceId: deviceId(), ...payload }),
     });
   } catch (e) {
-    throw new ApiError(e.name === 'AbortError' ? 'El servidor tardó demasiado en responder.' : 'No se pudo contactar con Apps Script. Revisa la URL y que el despliegue sea "Cualquier usuario".', { code: 'NETWORK' });
+    throw new ApiError(e.name === 'AbortError' ? 'El servidor tardó demasiado en responder.' : 'No se pudo contactar con tu hoja. Revisa tu internet; tus cambios siguen guardados. Si hay buena señal, revisa la URL y que el despliegue sea "Cualquier usuario".', { code: 'NETWORK' });
   } finally { clearTimeout(t); }
   const text = await res.text();
   let data;

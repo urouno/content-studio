@@ -2,7 +2,7 @@
 // 1) PUSH: envía la cola (outbox) con baseVersion para control optimista de concurrencia.
 // 2) El servidor devuelve aplicados + conflictos + cambios remotos desde la última sincronización.
 // 3) PULL: aplica cambios remotos que no choquen con ediciones locales pendientes.
-import { store, meta, conflicts, isDemoBrand } from '../core/store.js';
+import { store, meta, conflicts, isDemoBrand, deviceId } from '../core/store.js';
 import { TABLES } from '../core/schema.js';
 import { settings } from '../core/settings.js';
 import { emit } from '../core/events.js';
@@ -28,7 +28,7 @@ export async function syncNow({ silent = false } = {}) {
   if (!navigator.onLine) { setState({ status: 'offline' }); return { skipped: true }; }
   running = (async () => {
     setState({ status: 'syncing', lastError: null });
-    let pushed = 0; let pulled = 0; let conflictCount = 0; const rejectedMsgs = [];
+    let pushed = 0; let pulled = 0; let conflictCount = 0; let again = 0; const rejectedMsgs = [];
     try {
       let since = await meta.get('lastPull', '');
       // PUSH por lotes
@@ -45,23 +45,31 @@ export async function syncNow({ silent = false } = {}) {
           const rec = store.recordFor(op);
           return rec ? { key: op.opId, table: op.table, id: op.id, baseVersion: op.baseVersion, record: serialize(op.table, rec) } : null;
         }).filter(Boolean);
+        const sent = new Map(payloadOps.map((p) => [p.key, { op: batch.find((b) => b.opId === p.key), version: p.record.version }]));
         const orphan = batch.filter((op) => !store.recordFor(op)).map((op) => op.opId);
         if (orphan.length) await store.ackOps(orphan);
         const res = await call('sync', { ops: payloadOps, since });
         const appliedKeys = res.applied || [];
-        await store.ackOps(appliedKeys);
+        again += await store.ackOps(appliedKeys, sent);
         pushed += appliedKeys.length;
+        const real = [];
         for (const c of res.conflicts || []) {
           const local = store.getAny(c.table, c.id);
           // Si la hoja ya tiene exactamente esta versión, no es un conflicto real.
-          if (local && c.server && Number(c.server.version) === Number(local.version) && String(c.server.updatedAt) === String(local.updatedAt) && String(c.server.updatedBy) === String(local.updatedBy)) continue;
+          if (local && c.server && Number(c.server.version) === Number(local.version) && String(c.server.updatedAt) === String(local.updatedAt) && String(c.server.updatedBy) === String(local.updatedBy)) { real.push(c); continue; }
+          // La hoja tiene un envío anterior de este mismo dispositivo (se perdió la respuesta) y aquí se siguió
+          // editando: no es un conflicto, lo de aquí es lo más nuevo y se vuelve a subir.
+          if (local && c.server && String(c.server.updatedBy) === deviceId() && Number(local.version) > Number(c.server.version)) {
+            await store.replaceLocal(c.table, local, { requeue: true, baseVersion: Number(c.server.version) }); again++; continue;
+          }
+          real.push(c);
           // Documento base creado a la vez en dos dispositivos y sin editar en este: se adopta el de la hoja.
-          if (c.table === 'brandDocs' && local && c.server && Number(local.version) === 1) { await store.replaceLocal(c.table, c.server); continue; }
+          if (c.table === 'brandDocs' && local && c.server && Number(local.version) === 1) { real.pop(); await store.replaceLocal(c.table, c.server); continue; }
           conflictCount++;
           await conflicts.put({ key: `${c.table}:${c.id}`, table: c.table, id: c.id, server: c.server, detectedAt: nowISO() });
         }
         // Las claves en conflicto se retiran de la cola hasta que el usuario decida.
-        await store.ackOps((res.conflicts || []).map((c) => `${c.table}:${c.id}`));
+        await store.ackOps(real.map((c) => `${c.table}:${c.id}`));
         // Los registros en conflicto no se sobrescriben: se conservan ambas versiones hasta que el usuario decida.
         const inConflict = new Set((await conflicts.all()).map((c) => c.key));
         for (const ch of res.changes || []) {
@@ -79,6 +87,7 @@ export async function syncNow({ silent = false } = {}) {
       const ts = nowISO(); await meta.set('lastSyncAt', ts);
       setState({ status: rejectedMsgs.length ? 'error' : 'ok', lastSync: ts, conflicts: nConf, lastError: rejectedMsgs.length ? `${rejectedMsgs.length} cambios rechazados por el servidor: ${rejectedMsgs.slice(0, 3).join(' | ')}` : null });
       if (pulled) emit('change', { remote: true });
+      if (again) window.dispatchEvent(new Event('cs:local-change')); // lo editado mientras subía sale en unos segundos
       return { pushed, pulled, conflicts: conflictCount };
     } catch (e) {
       setState({ status: e.code === 'OFFLINE' ? 'offline' : 'error', lastError: e.message });

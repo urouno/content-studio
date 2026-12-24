@@ -87,6 +87,7 @@ export function openInspirationModal({ onSaved } = {}) {
     if (!aiRes) {
       resultsBox.innerHTML = ai.ok
         ? ''
+        : !navigator.onLine ? `<div class="notice info" style="margin-top:4px">${icon('info', 'ic-sm')}<div>Sin conexión: las búsquedas y la IA necesitan Internet. Sí puedes guardar una idea abajo.</div></div>`
         : `<div class="notice info" style="margin-top:4px">${icon('info', 'ic-sm')}<div>Puedes abrir búsquedas directas en TikTok e Instagram Reels arriba. Para que la IA busque formatos y proponga adaptaciones automáticamente, <a href="#/ajustes/ia" data-go-ai>configura la IA en Ajustes</a>.</div></div>`;
       return;
     }

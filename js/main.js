@@ -187,6 +187,8 @@ function updateOnline() {
 
 async function boot() {
   applyTheme();
+  // Si el dispositivo se llena, se avisa aunque la pantalla que guardaba no lo atrape.
+  window.addEventListener('unhandledrejection', (e) => { if (/^No se guardó/.test(e.reason?.message || '')) toast(e.reason.message, 'error'); });
   try { await initStore(); } catch (e) {
     document.getElementById('main').innerHTML = `<div class="notice danger">${icon('alert')}<div><b>No se pudo abrir la base de datos local.</b><p>${esc(e.message)}. Si estás en modo privado o abriste el archivo con file://, consulta el README (ejecución local).</p></div></div>`;
     return;
