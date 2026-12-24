@@ -10,7 +10,7 @@ del usuario. Cada pedido ya trae TODO el contexto (la marca, sus documentos, la 
 devolver): **no leas nada más** y no preguntes nada; responde y sigue.
 
 **Rutas.** `{R}` = la carpeta «Reels con Claude» (donde trabajas; si no estás en ella, búscala:
-`~/Desktop/Claude Code/Videos Claude/Reels con Claude`). Pedidos: `{R}/Content Studio/pedidos/*.json`. Respuestas:
+`~/Documents/Proyectos Claude/Contenido y Reels/Videos Claude/Reels con Claude`). Pedidos: `{R}/Content Studio/pedidos/*.json`. Respuestas:
 `{R}/Content Studio/respuestas/<id>.json`.
 
 ## Pasos

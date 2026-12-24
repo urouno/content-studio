@@ -228,7 +228,7 @@ async function carpeta(host, redraw) {
   const chk = fs.connected && fs.granted ? await F.checkStructure().catch(() => null) : null;
   const row = (ok, label) => `<div class="row-between"><span>${label}</span><b style="color:var(${ok ? '--ok' : '--warn'})">${ok ? 'sí' : 'no'}</b></div>`;
   host.innerHTML = `<div class="split"><section class="card"><div class="card-h"><h3>${icon('film')}Carpeta «Reels con Claude»</h3></div><div class="card-b stack">
-    <p class="small">Es la carpeta de tu skill <code>editar-reels-claude</code> (normalmente <code>Escritorio/Claude Code/Videos Claude/Reels con Claude</code>). Conectada, la app:</p>
+    <p class="small">Es la carpeta de tu skill <code>editar-reels-claude</code> (normalmente <code>Documentos/Proyectos Claude/Contenido y Reels/Videos Claude/Reels con Claude</code>). Conectada, la app:</p>
     <ul class="small" style="margin:0">
       <li>guarda el estilo de cada marca en <code>Mi estilo/marcas/</code> sin descargar archivos;</li>
       <li>crea el encargo de cada video en <code>Reels/</code> y copia la toma a <code>Tomas/</code>;</li>
