@@ -11,7 +11,7 @@ Claro, neutro y ordenado para manejar mucha información. Resumen para mantenerl
 - **Selector de marca:** una pestaña por marca, siempre hay una elegida (ya no existe «Todas»).
 - **Panel:** cinco totales (ideas, guiones, en proceso, programados, publicados, con su % del total), acciones pendientes ordenadas por urgencia y próximas publicaciones por día con aviso de lo que falta.
 - **Celular:** lo que se toca debe medir 44 px; en un enlace de texto crece el área, no el dibujo.
-- **Quitar** un bloque o una toma no pregunta: se va y ofrece «Deshacer» 6 segundos.
+- **Quitar** un bloque, una toma, un color o una tipografía no pregunta: se va y ofrece «Deshacer» 6 segundos (`offerUndo` en `ui.js`).
 - **Texto sobre el azul:** siempre `--accent-text` (blanco en claro, casi negro en oscuro, donde el azul es más claro).
 - **Ideas:** tablero kanban de post-its (un solo color, sin arcoíris pastel) (Algún día → En valoración → Aprobadas). En celular se ve una columna a la vez.
 

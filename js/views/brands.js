@@ -1,7 +1,7 @@
 import { store } from '../core/store.js';
 import { app, go } from '../core/app.js';
-import { icon, tabs, toast, modal, renderFields, readFields, validateFields, bindAutosave, confirmDialog, emptyState } from '../core/ui.js';
-import { esc, fileToDataUrl, fmtDate, download, normalizeText } from '../core/utils.js';
+import { icon, tabs, toast, modal, renderFields, readFields, validateFields, bindAutosave, confirmDialog, emptyState, doubleTap, offerUndo, putBack } from '../core/ui.js';
+import { esc, clone, fileToDataUrl, fmtDate, download, normalizeText } from '../core/utils.js';
 import { KNOWLEDGE_LEVELS, PLATFORMS, STRUCTURES, CTA_TYPES, HOOK_PATTERNS, HOOK_LAYERS, OBJECTIVES, byId } from '../services/methodology.js';
 import { createBrand, duplicateBrand, brandConfig, ensureBrandConfig } from '../services/workflow.js';
 import { brandSheetTemplate, exportBrandSheet, parseBrandSheet, applyBrandSheet, importBrandSheetAsNew } from '../services/brand-sheet.js';
@@ -338,6 +338,23 @@ function cfgEditor(host, id, fields, extraHtml = '') {
 }
 function tabVoice(host, id) { const a = cfgEditor(host, id, VOICE); return () => a.destroy(); }
 
+// Lo visual de la marca se guarda un cambio a la vez y sobre una copia: si se cambiara lo que está en memoria, la app no vería nada nuevo y no lo guardaría.
+let visualTurn = Promise.resolve();
+function saveVisual(id, fn) {
+  const run = () => { const visual = clone(brandConfig(id).visual); fn(visual); return store.update('brandConfigs', store.find('brandConfigs', (c) => c.brandId === id).id, { visual }); };
+  return (visualTurn = visualTurn.then(run, run));
+}
+// La pestaña que está en pantalla: se redibuja esa, aunque el cambio venga de un «Deshacer» de antes.
+let visualTab = null;
+const visualOnScreen = (id) => (visualTab?.id === id && visualTab.host.isConnected ? visualTab : null);
+let listsPending = 0;                                       // cambios de lista que faltan por guardarse
+async function changeLists(id, fn) {
+  visualOnScreen(id)?.host._auto?.flush();                 // lo que se acaba de escribir abajo se guarda antes de redibujar
+  listsPending += 1;
+  try { await saveVisual(id, fn); } catch (e) { toast(e.message || 'No se pudo guardar', 'error'); return false; } finally { listsPending -= 1; }
+  visualOnScreen(id)?.draw(); return true;
+}
+
 function tabVisual(host, id) {
   const draw = () => {
     const cfg = brandConfig(id);
@@ -347,7 +364,7 @@ function tabVisual(host, id) {
         ${(cfg.visual.colors || []).map((c, i) => `<div class="row"><input type="color" value="${esc(c.hex)}" data-color="${i}" aria-label="Color"><input class="input input-sm" data-cname="${i}" value="${esc(c.name)}" style="width:160px"><input class="input input-sm mono" data-chex="${i}" value="${esc(c.hex)}" style="width:110px" pattern="#[0-9a-fA-F]{6}"><button class="icon-btn sm" data-delcolor="${i}" title="Quitar">${icon('x', 'ic-sm')}</button></div>`).join('')}
       </div></section>
       <section class="card"><div class="card-h"><h3>Tipografías</h3><button class="btn btn-sm" data-addfont>${icon('plus', 'ic-sm')}Tipografía</button></div><div class="card-b stack">
-        ${(cfg.visual.fonts || []).map((f, i) => `<div class="row"><input class="input input-sm" data-frole="${i}" value="${esc(f.role)}" placeholder="Uso" style="width:160px"><input class="input input-sm" data-ffam="${i}" value="${esc(f.family)}" placeholder="Nombre de la fuente" style="flex:1"><span style="font-family:${esc(f.family)};min-width:80px">Aa Bb 123</span><button class="icon-btn sm" data-delfont="${i}">${icon('x', 'ic-sm')}</button></div>`).join('')}
+        ${(cfg.visual.fonts || []).map((f, i) => `<div class="row"><input class="input input-sm" data-frole="${i}" value="${esc(f.role)}" placeholder="Uso" style="width:160px"><input class="input input-sm" data-ffam="${i}" value="${esc(f.family)}" placeholder="Nombre de la fuente" style="flex:1"><span style="font-family:${esc(f.family)};min-width:80px">Aa Bb 123</span><button class="icon-btn sm" data-delfont="${i}" title="Quitar">${icon('x', 'ic-sm')}</button></div>`).join('')}
       </div></section>
       <section class="card"><div class="card-h"><h3>Estilo audiovisual</h3><span class="xs muted">Subtítulos, edición y ritmo los usa la IA de guiones; todo va a la guía de estilo de la skill de edición (pestaña Estilo de edición)</span></div><div class="card-b"><form class="form-grid" data-vform>${renderFields(VISUAL, cfg)}</form></div></section>
     </div>
@@ -357,28 +374,35 @@ function tabVisual(host, id) {
       <p class="xs muted">Los archivos subidos se guardan en este dispositivo (Google Sheets no admite archivos). Para compartirlos entre equipos, usa enlaces.</p>
       <div class="assets">${assets.map((a) => `<div class="asset">${a.dataUrl && /^data:image/.test(a.dataUrl) ? `<img src="${esc(a.dataUrl)}" alt="${esc(a.name)}">` : `<div class="asset-ph">${icon(a.kind === 'audio' ? 'send' : 'link')}</div>`}<div class="xs"><b class="truncate" style="display:block">${esc(a.name)}</b><span class="muted">${esc(a.kind)}${a.dataUrl ? ' · local' : ''}</span>${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">abrir</a>` : ''}</div><button class="icon-btn sm" data-delasset="${a.id}" title="Eliminar">${icon('trash', 'ic-sm')}</button></div>`).join('') || '<p class="xs muted">Sin recursos.</p>'}</div>
     </div></section></aside></div>`;
-    const a = bindAutosave(host.querySelector('[data-vform]'), VISUAL, () => brandConfig(id), (d) => saveVisual({ ...d.visual }));
+    const a = bindAutosave(host.querySelector('[data-vform]'), VISUAL, () => brandConfig(id), (d) => saveVisual(id, (v) => VISUAL.forEach(({ name }) => { const k = name.split('.')[1]; v[k] = d.visual[k]; })));
     host._auto?.destroy(); host._auto = a;
   };
-  const cfgId = () => store.find('brandConfigs', (c) => c.brandId === id).id;
-  const saveVisual = (patch) => store.update('brandConfigs', cfgId(), (r) => ({ ...r, visual: { ...brandConfig(id).visual, ...patch } }));
   draw();
-  const mut = async (fn) => { const v = brandConfig(id).visual; fn(v); await saveVisual({ colors: v.colors, fonts: v.fonts }); draw(); };
+  visualTab = { id, host, draw };
+  const mut = (fn) => changeLists(id, fn);
+  // Lo escrito en un campo ya se ve: se guarda sin redibujar, para no perder el cursor ni el siguiente clic.
+  const edit = (list, i, key, value) => saveVisual(id, (v) => { if (v[list][i]) v[list][i][key] = value; }).catch((e) => toast(e.message || 'No se pudo guardar', 'error'));
   host.addEventListener('change', (e) => {
-    const t = e.target;
-    if (t.dataset.color != null) mut((v) => { v.colors[t.dataset.color].hex = t.value; });
-    if (t.dataset.chex != null && /^#[0-9a-f]{6}$/i.test(t.value)) mut((v) => { v.colors[t.dataset.chex].hex = t.value; });
-    if (t.dataset.cname != null) mut((v) => { v.colors[t.dataset.cname].name = t.value; });
-    if (t.dataset.frole != null) mut((v) => { v.fonts[t.dataset.frole].role = t.value; });
-    if (t.dataset.ffam != null) mut((v) => { v.fonts[t.dataset.ffam].family = t.value; });
+    const t = e.target, d = t.dataset;
+    if (d.color != null) { host.querySelector(`[data-chex="${d.color}"]`).value = t.value; edit('colors', d.color, 'hex', t.value); }
+    if (d.chex != null && /^#[0-9a-f]{6}$/i.test(t.value)) { host.querySelector(`[data-color="${d.chex}"]`).value = t.value; edit('colors', d.chex, 'hex', t.value); }
+    if (d.cname != null) edit('colors', d.cname, 'name', t.value);
+    if (d.frole != null) edit('fonts', d.frole, 'role', t.value);
+    if (d.ffam != null) { t.nextElementSibling.style.fontFamily = t.value; edit('fonts', d.ffam, 'family', t.value); }
     if (t.dataset.file != null) uploadFiles([...t.files]);
   });
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.addcolor != null) mut((v) => v.colors.push({ name: 'Nuevo', hex: '#888888' }));
-    if (t.dataset.delcolor != null) mut((v) => v.colors.splice(Number(t.dataset.delcolor), 1));
     if (t.dataset.addfont != null) mut((v) => v.fonts.push({ role: 'Uso', family: '' }));
-    if (t.dataset.delfont != null) mut((v) => v.fonts.splice(Number(t.dataset.delfont), 1));
+    if ((t.dataset.delcolor != null || t.dataset.delfont != null) && !listsPending && !doubleTap()) { // si algo sigue guardándose, los lugares en pantalla ya no son los buenos
+      const list = t.dataset.delcolor != null ? 'colors' : 'fonts', r = { where: `${id}/${list}`, i: Number(t.dataset.delcolor ?? t.dataset.delfont) };
+      const ok = await mut((v) => { [r.piece] = v[list].splice(r.i, 1); });
+      if (ok && r.piece) offerUndo(list === 'colors' ? `el color ${r.piece.name || r.piece.hex}` : `la tipografía ${r.piece.family || r.piece.role}`, r, async () => {
+        if (!store.get('brands', id)) return;              // la marca se fue a la papelera
+        if (await mut((v) => putBack(v[list], r)) && !visualOnScreen(id)) toast(list === 'colors' ? 'El color volvió a la marca' : 'La tipografía volvió a la marca', 'success');
+      });
+    }
     if (t.dataset.addurl != null) { const url = host.querySelector('[data-aurl]').value.trim(); if (!/^https?:\/\//.test(url)) { toast('Introduce un enlace válido (https://…)', 'error'); return; } await store.create('assets', { brandId: id, kind: host.querySelector('[data-akind]').value, name: url.split('/').filter(Boolean).pop()?.slice(0, 60) || 'Recurso', url, notes: '' }); draw(); }
     if (t.dataset.delasset) { if (await confirmDialog({ title: 'Eliminar recurso', message: 'Irá a la papelera.', confirm: 'Eliminar' })) { await store.remove('assets', t.dataset.delasset); draw(); } }
   });

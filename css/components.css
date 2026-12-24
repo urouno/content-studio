@@ -109,7 +109,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 /* Toasts */
 .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 300; max-width: min(420px, calc(100vw - 32px)); }
 .toast { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--text); color: var(--surface); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); animation: up .15s; }
-.toast span { flex: 1; } .toast.out { opacity: 0; transition: opacity .2s; }
+.toast span { flex: 1; overflow-wrap: anywhere; } .toast.out { opacity: 0; transition: opacity .2s; }
 .toast-error { background: var(--danger); color: var(--on-color); } .toast-success { background: var(--ok); color: var(--on-color); }
 .toast-x { background: none; border: 0; color: inherit; font-size: 18px; opacity: .7; }
 @keyframes up { from { transform: translateY(8px); opacity: 0; } }

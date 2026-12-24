@@ -23,9 +23,30 @@ export function toast(msg, type = 'info', { timeout = 3500, action } = {}) {
   host.append(el);
   const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
   el.querySelector('.toast-x').onclick = close;
-  if (action) el.querySelector('.btn').onclick = () => { action.fn(); close(); };
+  if (action) el.querySelector('.btn').addEventListener('click', () => { action.fn(); close(); }, { once: true }); // un segundo toque no la repite
   if (timeout) setTimeout(close, type === 'error' ? timeout * 2 : timeout);
   return close;
+}
+
+// ---------- Quitar y «Deshacer» ----------
+let removed = [], removedAt = 0;                           // lo quitado hace poco, en orden; `where` dice de qué lista salió
+// Un segundo toque seguido en «×» caería en lo que subió a ese lugar: se ignora 0.4 s.
+export function doubleTap() {
+  const now = Date.now(), twice = now - removedAt < 400;
+  if (!twice) removedAt = now;
+  return twice;
+}
+// Avisa qué se quitó y ofrece «Deshacer» 6 segundos. r = { where, i, piece }; `undo` la regresa con putBack().
+export function offerUndo(what, r, undo) {
+  removed = [...removed.slice(-20), r];
+  toast(`Se quitó ${what}`, 'info', { timeout: 6000, action: { label: 'Deshacer', fn: () => undo(r) } });
+}
+// Regresa la pieza a su lugar, contando lo que se quitó después y sigue fuera: todo vuelve en su orden sin importar cuál se deshaga primero.
+export function putBack(list, r) {
+  let at = r.i;
+  for (const x of removed.slice(removed.indexOf(r) + 1)) if (x.where === r.where) { if (x.i < at) at -= 1; else x.i += 1; }
+  removed = removed.filter((x) => x !== r);
+  list.splice(at, 0, r.piece);
 }
 
 // ---------- Modales ----------
